@@ -12,7 +12,7 @@ on:
       - "client/**"
       - "shared/**"
       - "package.json"
-      - "package-lock.json"
+      - "bun.lock"
       - "vite.config.ts"
       - ".github/workflows/web-deploy.yml"
   workflow_dispatch:
@@ -33,10 +33,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
-      - name: Instalar dependencias
-        run: npm ci --no-audit --no-fund
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Instalar dependencias (bun — el árbol migrado usa bun.lock)
+        run: bun install --frozen-lockfile
 
       - name: Build del cliente (producción)
         env:
