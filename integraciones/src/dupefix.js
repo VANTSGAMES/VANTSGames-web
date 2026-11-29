@@ -31,11 +31,12 @@ export async function analisisDuplicado(env, token) {
   const db = env.DB;
   const { lista } = await identidades(db);
   const emails = await emailPorSub(db);
-  const [fotos, roster, clips, capitanias] = await Promise.all([
+  const [fotos, roster, clips, capitanias, perfilesPub] = await Promise.all([
     todas(db, 'SELECT pid, actualizado FROM integ_foto'),
     todas(db, 'SELECT id, nombre, rol, pid FROM integ_roster'),
     todas(db, 'SELECT auth0_sub, COUNT(*) n FROM integ_clips GROUP BY auth0_sub'),
     todas(db, 'SELECT slug, capitan_sub FROM integ_equipos'),
+    todas(db, 'SELECT auth0_sub, nickname, updated_at FROM perfiles_publicos'),
   ]);
   const out = { ok: true, herramienta: 'dupefix', objetivo: PID_DUPLICADO, conservar: PID_CONSERVAR, identidades: [] };
   for (const id of lista) {
@@ -54,7 +55,7 @@ export async function analisisDuplicado(env, token) {
         discord_user_id: mask(p.discord_user_id), auth_user_id: mask(p.auth_user_id),
       })),
       links: id.links.map((l) => ({ platform: l.platform, handle: l.handle, platform_user_id: mask(l.platform_user_id) })),
-      perfiles: id.perfiles.map((p) => ({ nickname: p.nickname, updated_at: p.updated_at })),
+      perfiles: perfilesPub.filter((p) => id.subs.includes(p.auth0_sub)).map((p) => ({ nickname: p.nickname, updated_at: p.updated_at })),
       ranking: id.ranking ? { nick: id.ranking.nick, nivel: id.ranking.nivel, elo: id.ranking.elo } : null,
       fotos: fotos.filter((f) => f.pid === id.pid).map((f) => f.actualizado),
       clips: clips.filter((c) => id.subs.includes(c.auth0_sub)).reduce((a, c) => a + (c.n || 0), 0),
