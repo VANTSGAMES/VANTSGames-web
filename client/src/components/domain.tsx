@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import type { Match, Team, Tournament, PtPlayer, YtVideo, Stream } from "@/lib/api";
 import { assetUrl } from "@/lib/api";
 import { dinero, fecha, gameLabel, hace, hora } from "@/lib/format";
-import { GameTag, Initials } from "./ui-vants";
+import { AvatarImg, GameTag, Initials } from "./ui-vants";
 
 const ESTADO_T: Record<string, { l: string; c: string }> = {
   upcoming: { l: "Próximo", c: "tag" },
@@ -76,10 +76,10 @@ export function TeamTile({ t }: { t: Team }) {
   );
 }
 
-export function PlayerTile({ p }: { p: PtPlayer }) {
+export function PlayerTile({ p, avatar }: { p: PtPlayer; avatar?: string | null }) {
   return (
     <Link href={"/jugadores/" + p.slug} className="flex items-center gap-3 p-4 transition-colors hover:bg-[var(--grafito-2)]" data-testid={"card-jugador-" + p.slug}>
-      <Initials name={p.nombre} size={44} />
+      <AvatarImg src={avatar} name={p.nombre} size={44} />
       <div className="min-w-0">
         <div className="d-3 truncate">{p.nombre}</div>
         <div className="small muted truncate">{[p.rol, p.pais, gameLabel(p.game)].filter(Boolean).join(" · ") || "Jugador"}</div>
@@ -111,7 +111,7 @@ export function StreamTile({ s }: { s: Stream & { url?: string; plataforma?: "tw
         <span className="absolute right-2 bottom-2 tag num" style={{ background: "rgba(10,10,11,.85)" }}>{new Intl.NumberFormat("es-ES").format(s.vistas || 0)} espectadores</span>
       </div>
       <div className="mt-2.5 flex items-center gap-2">
-        {s.perfil && <img src={s.perfil} alt="" width={24} height={24} loading="lazy" className="rounded-full" />}
+        {s.perfil && <img src={s.perfil} alt="" width={24} height={24} className="rounded-full" />}
         <span className="font-semibold">{s.canalNombre || s.canal}</span>
         {s.juego && <span className="small muted">· {s.juego}</span>}
       </div>

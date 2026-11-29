@@ -1,26 +1,18 @@
-import { useEffect, useState } from "react";
-import { Link, useParams } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Link, useParams, useSearch } from "wouter";
 import { useApi } from "@/lib/useApi";
-import { useAuth } from "@/lib/auth";
-import type { Article, Paged, Stream, YtVideo, Creator } from "@/lib/api";
+import type { Article, Paged, YtVideo, Creator } from "@/lib/api";
 import { PageHead, Section, Empty, Skel, ErrorBox, AuthGate, GameTag } from "@/components/ui-vants";
-import { VideoTile, StreamTile } from "@/components/domain";
+import { VideoTile } from "@/components/domain";
+import { AlertaLiveRoja, DirectosComunidad, useDirectosLive } from "@/components/DirectosLive";
+import type { LiveChannelItem } from "@/lib/liveStreams";
 import { fecha, gameLabel, hace } from "@/lib/format";
 import { JUEGOS } from "@/lib/juegos";
 import { MiBiblioteca, ClipsComunidad } from "./MisClips";
-import { UpsellPlan } from "./Torneos";
+import { TorneosLista, UpsellPlan } from "./Torneos";
+import { TiendaContenido } from "./Tienda";
+import { MisInscripciones } from "./Vants";
 import { useMembresia } from "@/lib/useMembresia";
-import { communityFetch } from "@/lib/communityApi";
-import { formatExpiryCountdown, type LfgListingItem } from "@/lib/lfgHelpers";
-import {
-  formatRelativeTimeEs,
-  forumCategoryLabel,
-  type ForumPostItem,
-} from "@/lib/forumHelpers";
-import type { WeeklyMissionsResponse } from "@/lib/missionsHelpers";
-import type { CommunityVotingResponse } from "@/lib/votingHelpers";
-import { eventTypeLabel, formatEventCountdown, type CommunityEventsResponse } from "@/lib/eventsHelpers";
 
 /* ---------------- Clips ---------------- */
 const CLIP_TABS = [
@@ -37,7 +29,8 @@ function Destacados() {
   const q = useApi<any>("/api/clips/featured");
   const items: any[] = q.data?.clips || q.data?.data || [];
   if (q.isLoading) return <Skel h={160} n={1} />;
-  if (q.error || items.length === 0) return null;
+  if (q.error || items.length === 0)
+    return <Empty code={"clips · " + (q.error?.code || "0")} title="La vitrina de clips destacados está vacía" text="Los clips destacados los selecciona la organización y los publica el servicio de clips (VANTS-Clipper). Mientras tanto puedes ver los clips más recientes." action={<Link href="/clips/recientes" className="link-arrow">Ver recientes →</Link>} />;
   return (
     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((c: any) => (
@@ -62,13 +55,9 @@ function Recientes({ filtro, silencioso = false }: { filtro?: string; silencioso
     cs2: /\bcs2\b|counter[- ]?strike|\bcs\b/i,
     fortnite: /fortnite/i,
     fc27: /\bfc\s?2[0-9]\b|\bfc\b|fifa/i,
-    smash: /smash/i,
-    warzone: /warzone|call of duty|callofduty|\bcod\b/i,
     freefire: /free ?fire/i,
     lol: /\blol\b|league of legends/i,
     wildrift: /wild ?rift/i,
-    mlbb: /mobile legends|mlbb/i,
-    clashroyale: /clash royale/i,
   };
   if (filtro && CLAVES[filtro]) v = v.filter((x) => CLAVES[filtro].test(x.titulo));
   if (q.isLoading) return silencioso ? null : <Skel h={160} n={1} />;
@@ -82,19 +71,31 @@ function Recientes({ filtro, silencioso = false }: { filtro?: string; silencioso
   );
 }
 
-export function Clips({ vista }: { vista: "destacados" | "recientes" | "juego" }) {
+export function Clips({ vista, embedded = false }: { vista: "destacados" | "recientes" | "juego"; embedded?: boolean }) {
+  const [vistaLocal, setVistaLocal] = useState<"destacados" | "recientes" | "juego">(vista);
   const [juego, setJuego] = useState("valorant");
   const mem = useMembresia();
-  const actual = vista === "destacados" ? "/clips" : vista === "recientes" ? "/clips/recientes" : "/clips/juego";
+  const vistaActiva = embedded ? vistaLocal : vista;
+  const actual = vistaActiva === "destacados" ? "/clips" : vistaActiva === "recientes" ? "/clips/recientes" : "/clips/juego";
   return (
     <>
-      <PageHead eyebrow="Clips" title={<>Las mejores <span style={{ color: "var(--rojo)" }}>jugadas</span></>} lead="Clips de la comunidad VANTS. Los clips automáticos de tus directos los edita y publica el bot de clips (VANTS-Clipper); también puedes subir los tuyos desde el ordenador o pegar el enlace de Twitch o Kick." actions={<Link href="/clips/publicar" className="btn btn-sm">Publicar clip</Link>} />
+      {!embedded && (
+        <PageHead eyebrow="Clips" title={<>Las mejores <span style={{ color: "var(--rojo)" }}>jugadas</span></>} lead="Clips de la comunidad VANTS. Los clips automáticos de tus directos los edita y publica el bot de clips (VANTS-Clipper); también puedes subir los tuyos desde el ordenador o pegar el enlace de Twitch o Kick." actions={<Link href="/clips/publicar" className="btn btn-sm">Publicar clip</Link>} />
+      )}
       {mem.sinPlan && <div className="wrap pb-2"><UpsellPlan motivo="clips" /></div>}
       <div className="wrap">
-        <ClipTabs actual={actual} />
-        {vista === "destacados" && <><Destacados /><div className="mt-10"><ClipsComunidad /></div></>}
-        {vista === "recientes" && <><ClipsComunidad /><Recientes /></>}
-        {vista === "juego" && (
+        {embedded ? (
+          <div className="tabs mb-6" role="tablist">
+            <button type="button" role="tab" className="tab" aria-selected={vistaActiva === "destacados"} onClick={() => setVistaLocal("destacados")}>Destacados</button>
+            <button type="button" role="tab" className="tab" aria-selected={vistaActiva === "recientes"} onClick={() => setVistaLocal("recientes")}>Recientes</button>
+            <button type="button" role="tab" className="tab" aria-selected={vistaActiva === "juego"} onClick={() => setVistaLocal("juego")}>Por videojuego</button>
+          </div>
+        ) : (
+          <ClipTabs actual={actual} />
+        )}
+        {vistaActiva === "destacados" && <><Destacados /><div className="mt-10"><ClipsComunidad /></div></>}
+        {vistaActiva === "recientes" && <><ClipsComunidad /><Recientes /></>}
+        {vistaActiva === "juego" && (
           <>
             <div className="flex flex-wrap gap-1.5 mb-6" role="group" aria-label="Juego">
               {JUEGOS.map((j) => (
@@ -176,44 +177,20 @@ export function NoticiaDetalle() {
   );
 }
 
-/* ---------------- Twitch / creadores ---------------- */
-type DirectoInt = { plataforma: "twitch" | "kick"; canal: string; nombre: string; en_vivo: boolean; titulo: string | null; juego: string | null; espectadores: number | null; miniatura: string | null; url: string };
-/** Canales VANTS y de jugadores en Twitch y Kick (vants-integraciones, se revisa cada 2 min). */
-function DirectosVants() {
-  const q = useApi<{ directos: DirectoInt[] }>("/int/directos", { refetchMs: 60_000 });
-  const ds = q.data?.directos || [];
-  if (q.isLoading || q.error || ds.length === 0) return null;
-  return (
-    <div className="mb-10" data-testid="directos-vants">
-      <div className="eyebrow mb-3">Canales VANTS · Twitch y Kick</div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {ds.map((d) => (
-          <a key={d.plataforma + d.canal} href={d.url} target="_blank" rel="noopener noreferrer" className="panel panel-pad hover:bg-[var(--grafito-2)] transition-colors" data-testid={"directo-" + d.plataforma + "-" + d.canal}>
-            {d.en_vivo && d.miniatura ? <img src={d.miniatura} alt="" className="w-full mb-3" loading="lazy" /> : null}
-            <div className="flex items-center justify-between gap-2">
-              <span className="d-3 truncate">{d.nombre}</span>
-              <span className="tag" style={{ color: d.plataforma === "twitch" ? "#a970ff" : "#53fc18" }}>{d.plataforma === "twitch" ? "Twitch" : "Kick"}</span>
-            </div>
-            {d.en_vivo ? <div className="small mt-2"><span className="tag tag-rojo"><span className="dot-live" /> En vivo{d.espectadores != null ? " · " + d.espectadores : ""}</span>{d.titulo ? <p className="muted mt-2 line-clamp-2">{d.titulo}</p> : null}</div> : <span className="tag mt-2">Desconectado</span>}
-          </a>
-        ))}
-      </div>
-    </div>
-  );
-}
-
+/* ---------------- Twitch y Kick en vivo / creadores ---------------- */
 export function EnVivo() {
-  const [juego, setJuego] = useState("");
-  const q = useApi<{ streams: Stream[]; total_canales: number }>("/api/twitch/directos?limite=24" + (juego ? "&juego=" + encodeURIComponent(juego) : ""), { refetchMs: 60_000 });
+  const { liveChannels } = useDirectosLive();
+  const [watching, setWatching] = useState<LiveChannelItem | null>(null);
   return (
     <>
-      <PageHead eyebrow="Twitch en vivo" title={<>En <span style={{ color: "var(--rojo)" }}>directo</span></>} lead="Solo canales registrados en VANTS emitiendo VALORANT o Counter-Strike. Las categorías de Twitch no son torneos de VANTS." />
-      <div className="wrap">
-        <DirectosVants />
-        <div className="flex flex-wrap gap-1.5 mb-6" role="group" aria-label="Categoría de Twitch">{[["", "Todas"], ["VALORANT", "VALORANT"], ["Counter-Strike", "Counter-Strike"]].map(([v, l]) => <button key={v} className={"btn btn-sm " + (juego === v ? "btn-rojo" : "btn-ghost")} aria-pressed={juego === v} onClick={() => setJuego(v)} data-testid={"filter-twitch-" + (v || "todas")}>{l}</button>)}</div>
-        {q.isLoading ? <Skel h={160} n={1} /> : q.error ? <ErrorBox error={q.error} what="los directos" onRetry={() => q.refetch()} /> : (q.data?.streams || []).length === 0 ? (
-          <Empty code={"twitch · " + (q.data?.total_canales ?? 0) + " canales registrados"} title="Ningún canal está en directo ahora" text="La lista se actualiza cada minuto con datos de Twitch. Vincula tu canal desde tu perfil para aparecer aquí cuando emitas." action={<Link href="/creadores" className="link-arrow">Ver creadores →</Link>} />
-        ) : <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{q.data!.streams.map((s) => <StreamTile key={s.canal} s={s} />)}</div>}
+      <PageHead
+        eyebrow="Twitch y Kick en vivo"
+        title={<>En <span style={{ color: "var(--rojo)" }}>directo</span></>}
+        lead="Canales registrados de la comunidad VANTS emitiendo en directo en Twitch y Kick. Haz clic para verlo aquí en VANTS o ir directamente a su canal."
+      />
+      <div className="wrap grid gap-6">
+        <AlertaLiveRoja channels={liveChannels} context="comunidad" onWatchInVants={(s) => setWatching(s)} />
+        <DirectosComunidad activeStream={watching} onSelectStream={setWatching} />
       </div>
     </>
   );
@@ -251,273 +228,133 @@ export function Eventos() {
   );
 }
 
-export function Comunidad() {
-  const news = useApi<{ data: Paged<Article> }>("/api/articles?porPagina=4");
-  const creadores = useApi<{ creadores: Creator[] }>("/api/twitch/creadores");
-  const vivos = useApi<{ jugadores: any[] }>("/api/en-vivo", { refetchMs: 60_000 });
-  const lfg = useQuery<{ listings: LfgListingItem[] }>({
-    queryKey: ["community-lfg", "preview"],
-    queryFn: () => communityFetch<{ listings: LfgListingItem[] }>("/api/community/lfg"),
-    staleTime: 30_000,
-  });
-  const forum = useQuery<{ posts: ForumPostItem[] }>({
-    queryKey: ["community-forum", "preview"],
-    queryFn: () => communityFetch<{ posts: ForumPostItem[] }>("/api/community/forum"),
-    staleTime: 30_000,
-  });
-  const missions = useQuery<WeeklyMissionsResponse>({
-    queryKey: ["community-missions", "preview"],
-    queryFn: () => communityFetch<WeeklyMissionsResponse>("/api/community/missions"),
-    staleTime: 30_000,
-  });
-  const voting = useQuery<CommunityVotingResponse>({
-    queryKey: ["community-voting", "preview"],
-    queryFn: () => communityFetch<CommunityVotingResponse>("/api/community/voting"),
-    staleTime: 30_000,
-  });
-  const eventsQ = useQuery<CommunityEventsResponse>({
-    queryKey: ["community-events", "preview"],
-    queryFn: () => communityFetch<CommunityEventsResponse>("/api/community/events"),
-    staleTime: 30_000,
-  });
-  const lfgItems = lfg.data?.listings || [];
-  const forumItems = forum.data?.posts || [];
-  const missionItems = missions.data?.missions || [];
-  const pollItems = voting.data?.polls || [];
-  const pickemItems = voting.data?.pickemMatches || [];
-  const eventItems = eventsQ.data?.events || [];
-  return (
-    <>
-      <PageHead eyebrow="Comunidad" title={<>Connect<span style={{ color: "var(--rojo)" }}>.</span></>} lead="Lo que pasa en VANTS: buscador de equipos y scrims, muro por juego, misiones semanales, votaciones Pick'em, eventos RSVP, anuncios y creadores." />
-      <div className="wrap">
-        <div className="grid gap-px sm:grid-cols-2 lg:grid-cols-4" style={{ background: "var(--linea-suave)", border: "1px solid var(--linea-suave)" }}>
-          {[
-            ["/comunidad/lfg", "Buscador LFG / Scrims", lfg.isLoading ? "…" : lfgItems.length + " activos"],
-            ["/comunidad/foro", "Muro / Foro", forum.isLoading ? "…" : forumItems.length + " hilos"],
-            ["/comunidad/misiones", "Misiones Semanales", missions.isLoading ? "…" : missionItems.length + " retos · " + (missions.data?.summary.maxWeeklyXp || 0) + " XP"],
-            ["/comunidad/votaciones", "Votaciones y Pick'em", voting.isLoading ? "…" : pollItems.length + " encuestas · " + pickemItems.length + " series"],
-            ["/eventos", "Eventos y Showmatches", eventsQ.isLoading ? "…" : (eventsQ.data?.summary.totalUpcoming ?? 0) + " próximos · RSVP"],
-            ["/noticias", "Noticias y anuncios", news.data ? news.data.data.total + " publicadas" : "…"],
-            ["/en-vivo", "Twitch en vivo", creadores.data ? creadores.data.creadores.filter((c) => c.enVivo).length + " en directo" : "…"],
-            ["/creadores", "Creadores", creadores.data ? creadores.data.creadores.length + " canales" : "…"],
-          ].map(([to, l, n]) => (
-            <Link key={to} href={to} className="p-6 hover:bg-[var(--grafito-2)] transition-colors" style={{ background: "var(--grafito-1)" }} data-testid={"comunidad-card-" + to.replace(/\//g, "-").replace(/^-/, "")}><div className="d-2">{l}</div><div className="num muted mt-2">{n}</div></Link>
-          ))}
-        </div>
-      </div>
-      <Section id="lfg-comunidad" eyebrow="Fase 1 · Equipos y Scrims" title="Buscador LFG / LFT" more={{ to: "/comunidad/lfg", label: "Abrir buscador" }}>
-        {lfg.isLoading ? (
-          <Skel h={84} n={2} />
-        ) : lfgItems.length === 0 ? (
-          <Empty
-            code="lfg · 0"
-            title="Sin anuncios activos en este momento"
-            text="Publica si buscas equipo (LFT), jugadores para tu roster (LFG) o scrims en cualquiera de los 11 juegos de VANTS."
-            action={<Link href="/comunidad/lfg" className="btn btn-sm btn-rojo">Publicar en el buscador →</Link>}
-          />
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {lfgItems.slice(0, 4).map((item) => (
-              <Link
-                key={item.id}
-                href="/comunidad/lfg"
-                className="panel p-5 grid gap-2 hover:bg-[var(--grafito-2)] transition-colors"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className={item.type === "lft" ? "tag tag-rojo" : item.type === "lfg" ? "tag tag-ok" : "tag"}>
-                      {item.type.toUpperCase()}
-                    </span>
-                    <GameTag g={item.gameSlug} />
-                    <span className="tag">{item.region}</span>
-                  </div>
-                  <span className="small muted num">{formatExpiryCountdown(item.expiresAt)}</span>
-                </div>
-                <strong className="d-3">{item.title}</strong>
-                <div className="small muted">
-                  {item.roleNeeded} · {item.rankLevel} · {item.schedule}
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </Section>
-      <Section id="foro-comunidad" eyebrow="Fase 2 · Muro y Foro" title="Conversación por videojuego" more={{ to: "/comunidad/foro", label: "Ir al muro" }}>
-        {forum.isLoading ? (
-          <Skel h={84} n={2} />
-        ) : forumItems.length === 0 ? (
-          <Empty
-            code="foro · 0"
-            title="Aún no hay hilos en el muro"
-            text="Comparte discusiones, guías y lineups, highlights, análisis de torneos o debates en cualquiera de los 11 juegos de VANTS."
-            action={<Link href="/comunidad/foro" className="btn btn-sm btn-rojo">Abrir el muro →</Link>}
-          />
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {forumItems.slice(0, 4).map((post) => (
-              <Link
-                key={post.id}
-                href="/comunidad/foro"
-                className="panel p-5 grid gap-2 hover:bg-[var(--grafito-2)] transition-colors"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="tag">{forumCategoryLabel(post.category)}</span>
-                    {post.gameSlug === "general" ? <span className="tag">General</span> : <GameTag g={post.gameSlug} />}
-                  </div>
-                  <span className="small muted num">{formatRelativeTimeEs(post.createdAt)}</span>
-                </div>
-                <strong className="d-3">{post.title}</strong>
-                <div className="small muted">
-                  {post.authorNick} · GG {post.reactions.gg} · Fuego {post.reactions.fire} · {post.commentsCount} comentarios
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </Section>
-      <Section id="misiones-comunidad" eyebrow="Fase 3 · Retos Semanales" title="Misiones y XP de temporada" more={{ to: "/comunidad/misiones", label: "Ver todas" }}>
-        {missions.isLoading ? (
-          <Skel h={84} n={2} />
-        ) : (
-          <div className="grid gap-4 md:grid-cols-3">
-            {missionItems.slice(0, 3).map((m) => (
-              <Link
-                key={m.code}
-                href="/comunidad/misiones"
-                className="panel p-5 grid gap-2 hover:bg-[var(--grafito-2)] transition-colors"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="tag">{m.badgeTag}</span>
-                  <span className="tag tag-rojo num">+{m.xp} XP</span>
-                </div>
-                <strong className="d-3">{m.title}</strong>
-                <div className="small muted line-clamp-2">{m.description}</div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </Section>
-      <Section id="votaciones-comunidad" eyebrow="Fase 4 · Encuestas y Pick'em" title="Votaciones oficiales y predicciones" more={{ to: "/comunidad/votaciones", label: "Ir a votar" }}>
-        {voting.isLoading ? (
-          <Skel h={84} n={2} />
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {pollItems.slice(0, 2).map((p) => (
-              <Link
-                key={p.id}
-                href="/comunidad/votaciones"
-                className="panel p-5 grid gap-2 hover:bg-[var(--grafito-2)] transition-colors"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="tag tag-rojo">{p.badge}</span>
-                  <span className="small muted num">{p.totalVotes} votos</span>
-                </div>
-                <strong className="d-3">{p.title}</strong>
-                <div className="small muted line-clamp-2">{p.description}</div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </Section>
-      <Section id="eventos-comunidad" eyebrow="Fase 5 · Eventos y Showmatches" title="Agenda con inscripción RSVP" more={{ to: "/eventos", label: "Ver agenda completa" }}>
-        {eventsQ.isLoading ? (
-          <Skel h={84} n={2} />
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {eventItems.slice(0, 2).map((ev) => (
-              <Link
-                key={ev.id}
-                href="/eventos"
-                className="panel p-5 grid gap-2 hover:bg-[var(--grafito-2)] transition-colors"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="tag tag-rojo">{eventTypeLabel(ev.type)}</span>
-                    {ev.gameSlug === "general" ? <span className="tag">General</span> : <GameTag g={ev.gameSlug} />}
-                  </div>
-                  <span className="small muted num">{formatEventCountdown(ev.startsAt)}</span>
-                </div>
-                <strong className="d-3">{ev.title}</strong>
-                <div className="small muted num">
-                  {ev.confirmedCount} / {ev.capacity} confirmados · {ev.location}
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </Section>
-      <Section id="actividad" eyebrow="Actividad reciente" title="Jugadores conectados ahora">
-        {vivos.isLoading ? <Skel n={2} /> : vivos.error ? <ErrorBox error={vivos.error} what="la actividad" /> : (vivos.data?.jugadores || []).length === 0 ? (
-          <Empty code="actividad · 0" title="Nadie conectado en este momento" text="La presencia se registra cuando un jugador con sesión está en la plataforma." />
-        ) : (
-          <div className="grid-auto grid sm:grid-cols-2 lg:grid-cols-4">{vivos.data!.jugadores.map((j: any, i: number) => <div key={i} className="p-4 flex items-center gap-2"><span className="dot-live" style={{ background: "var(--ok)", animation: "none" }} /><span className="font-semibold">{j.nick || j.display_name || j.nombre}</span></div>)}</div>
-        )}
-      </Section>
-      <Section id="noticias-c" eyebrow="Noticias" title="Últimos anuncios" more={{ to: "/noticias", label: "Todas" }}>
-        <div className="panel">
-          {news.isLoading ? <Skel n={3} /> : (news.data?.data.items || []).length === 0 ? <Empty code="noticias · 0" title="Sin anuncios publicados" /> : news.data!.data.items.map((a) => <Link key={a.slug} href={"/noticias/" + a.slug} className="row grid-cols-[120px_1fr]"><span className="small muted num">{fecha(a.publicado_at)}</span><span className="font-semibold">{a.titulo}</span></Link>)}
-        </div>
-      </Section>
-      <Sugerencias />
-    </>
-  );
+type ComunidadTab = "envivo" | "clips" | "torneos" | "tienda";
+
+function readInitialComunidadTab(search: string): ComunidadTab {
+  const sp = new URLSearchParams(search || (typeof window !== "undefined" ? window.location.search : ""));
+  const fromQuery = sp.get("tab");
+  if (fromQuery === "envivo" || fromQuery === "torneos" || fromQuery === "tienda" || fromQuery === "clips") return fromQuery;
+  if (typeof window !== "undefined" && window.location.hash.includes("?")) {
+    const hashSp = new URLSearchParams(window.location.hash.split("?")[1] || "");
+    const fromHash = hashSp.get("tab");
+    if (fromHash === "envivo" || fromHash === "torneos" || fromHash === "tienda" || fromHash === "clips") return fromHash;
+  }
+  return "envivo";
 }
 
-/* ---------------- Sugerencias de la comunidad ---------------- */
-function Sugerencias() {
-  const [mensaje, setMensaje] = useState("");
-  const [st, setSt] = useState<{ k: "idle" | "enviando" | "ok" | "error"; m?: string }>({ k: "idle" });
-  const { status } = useAuth();
-  useEffect(() => { setSt({ k: "idle" }); }, [status]);
-  const enviar = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (mensaje.trim().length < 10) { setSt({ k: "error", m: "Cuéntanos un poco más (mínimo 10 caracteres)." }); return; }
-    setSt({ k: "enviando" });
-    try {
-      const { api } = await import("@/lib/api");
-      await api("/int/sugerencia", { method: "POST", auth: true, body: { mensaje: mensaje.trim() } });
-      setSt({ k: "ok" });
-      setMensaje("");
-    } catch (err: any) {
-      const codigo = err?.code || "";
-      setSt({
-        k: "error",
-        m: codigo === "cuenta_no_verificada"
-          ? "Verifica tu correo electrónico para participar en la comunidad."
-          : codigo === "sin_sesion"
-            ? "Inicia sesión para enviar sugerencias."
-            : "No se pudo enviar ahora mismo. Inténtalo de nuevo.",
-      });
-    }
+export function Comunidad() {
+  const search = useSearch();
+  const [tab, setTab] = useState<ComunidadTab>(() => readInitialComunidadTab(search));
+  const { liveChannels, liveCount } = useDirectosLive();
+  const [watching, setWatching] = useState<LiveChannelItem | null>(null);
+
+  const handleWatchInVants = (stream: LiveChannelItem) => {
+    setWatching(stream);
+    setTab("envivo");
   };
+
   return (
-    <Section id="sugerencias" eyebrow="Mejora la arena" title={<>Sugerencias de la <span style={{ color: "var(--rojo)" }}>comunidad</span></>}>
-      <div className="panel panel-pad chamfer grid gap-3 max-w-2xl" data-testid="sugerencias">
-        <p className="muted small">
-          ¿Qué agregarías a VANTS? Las sugerencias llegan directo al canal privado del equipo.
-          Los mejores pedidos se convierten en misiones, torneos o funciones de la plataforma.
-        </p>
-        <form className="grid gap-3" onSubmit={enviar}>
-          <textarea
-            className="input"
-            rows={3}
-            maxLength={1000}
-            placeholder="Ej.: torneos nocturnos de Clash Royale los viernes…"
-            value={mensaje}
-            onChange={(e) => setMensaje(e.target.value)}
-            data-testid="sugerencia-texto"
+    <>
+      <PageHead
+        eyebrow="Comunidad"
+        title={<>Connect<span style={{ color: "var(--rojo)" }}>.</span></>}
+        lead="Directos de Twitch y Kick en vivo, tus clips privados, torneos del circuito y tienda oficial en un solo lugar."
+      />
+      {liveChannels.length > 0 && (
+        <div className="wrap mb-6">
+          <AlertaLiveRoja
+            channels={liveChannels}
+            context="comunidad"
+            onWatchInVants={handleWatchInVants}
           />
-          <div className="flex flex-wrap items-center gap-3">
-            <button className="btn btn-sm btn-rojo" disabled={st.k === "enviando"} data-testid="btn-sugerencia">
-              {st.k === "enviando" ? "Enviando…" : "Enviar sugerencia"}
-            </button>
-            <span className="small muted num">{mensaje.length}/1000</span>
-          </div>
-        </form>
-        {st.k === "ok" && <p className="small" style={{ color: "var(--ok)" }} role="status" data-testid="sugerencia-ok">¡Gracias! Tu sugerencia ya está con el equipo. 🎮</p>}
-        {st.k === "error" && <p className="small" style={{ color: "#ff5468" }} role="alert">{st.m}</p>}
+        </div>
+      )}
+      <div className="wrap mb-6">
+        <div className="tabs" role="tablist" aria-label="Secciones de Comunidad">
+          <button
+            type="button"
+            role="tab"
+            className="tab flex items-center gap-2"
+            aria-selected={tab === "envivo"}
+            onClick={() => setTab("envivo")}
+            data-testid="comunidad-tab-envivo"
+          >
+            {liveCount > 0 && <span className="dot-live" aria-hidden="true" />}
+            <span>En vivo</span>
+            {liveCount > 0 && (
+              <span
+                className="text-[11px] px-1.5 py-0.5 font-bold num"
+                style={{ background: "rgba(255,13,46,.2)", color: "#ff5468", border: "1px solid rgba(255,13,46,.55)" }}
+              >
+                {liveCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            className="tab"
+            aria-selected={tab === "clips"}
+            onClick={() => setTab("clips")}
+            data-testid="comunidad-tab-clips"
+          >
+            Mis clips
+          </button>
+          <button
+            type="button"
+            role="tab"
+            className="tab"
+            aria-selected={tab === "torneos"}
+            onClick={() => setTab("torneos")}
+            data-testid="comunidad-tab-torneos"
+          >
+            Torneos
+          </button>
+          <button
+            type="button"
+            role="tab"
+            className="tab"
+            aria-selected={tab === "tienda"}
+            onClick={() => setTab("tienda")}
+            data-testid="comunidad-tab-tienda"
+          >
+            Tienda
+          </button>
+        </div>
       </div>
-    </Section>
+
+      {tab === "envivo" && (
+        <Section id="directos-comunidad" eyebrow="Twitch y Kick" title="Directos en vivo">
+          <DirectosComunidad activeStream={watching} onSelectStream={setWatching} />
+        </Section>
+      )}
+
+      {tab === "clips" && (
+        <Section id="mis-clips-privados" eyebrow="Privado · Solo para ti" title="Mis clips">
+          <AuthGate what="tus clips privados">
+            <MiBiblioteca />
+          </AuthGate>
+        </Section>
+      )}
+
+      {tab === "torneos" && (
+        <Section id="torneos-comunidad" eyebrow="Circuito VANTS" title="Torneos">
+          <AuthGate what="los torneos">
+            <div className="grid gap-10">
+              <MisInscripciones />
+              <TorneosLista embedded />
+            </div>
+          </AuthGate>
+        </Section>
+      )}
+
+      {tab === "tienda" && (
+        <Section id="tienda-comunidad" eyebrow="Merch oficial" title="Tienda">
+          <AuthGate what="la tienda oficial">
+            <TiendaContenido embedded />
+          </AuthGate>
+        </Section>
+      )}
+    </>
   );
 }

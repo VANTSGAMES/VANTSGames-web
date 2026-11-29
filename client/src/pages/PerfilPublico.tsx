@@ -9,20 +9,35 @@ import { Link, useParams } from "wouter";
 import { PanelFortnite, type StatsFortnite } from "@/components/Fortnite";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
-import { api, getAuthToken, pub } from "@/lib/api";
-import { PageHead, Section, Empty, Skel, ErrorBox, GameTag, Initials } from "@/components/ui-vants";
-import { VantsScoutCard } from "@/components/ai/VantsScoutCard";
+import { api, pub } from "@/lib/api";
+import { PageHead, Section, Empty, Skel, ErrorBox, GameTag, Initials, AvatarImg } from "@/components/ui-vants";
+import { useAuth } from "@/lib/auth";
 import { useFeedback } from "@/components/FeedbackProvider";
 import { NivelFaceit } from "./PerfilFaceit";
 import { TarjetaClip, type Clip } from "./MisClips";
 import { FotoEquipo, useRol, mensajeError } from "./Vants";
 import { fecha } from "@/lib/format";
-import { FilaInsignias, Sello3D, SelloAvatar, useCatalogoInsignias, Insignia3D } from "@/components/Insignia3D";
-import { JUEGOS, nombreJuego, opcionesJuegos } from "@/lib/juegos";
+import { FilaInsignias, Sello3D, SelloAvatar, AvatarConInsignia, useCatalogoInsignias, Insignia3D } from "@/components/Insignia3D";
+import { useVitrinaGuardada } from "@/components/VitrinaInsignias";
+import { JUEGOS, filtrosJuegos, nombreJuego, opcionesJuegos } from "@/lib/juegos";
 import { computeAchievementPercent } from "@/lib/competitive";
 import { normalizeText } from "@/lib/discovery";
+import { BanderaPais } from "@/components/BanderaPais";
+import { AlertaLiveRoja, ReproductorEnVivo, useDirectosLive } from "@/components/DirectosLive";
+import { findPlayerLiveStreams, type LiveChannelItem } from "@/lib/liveStreams";
+import {
+  DEFAULT_COUNTRY_CODE,
+  formatJoinDateEs,
+  getGrantedBadges,
+  getSavedPlayerAvatar,
+  mergeSalaAccounts,
+  normalizeCountryCode,
+  resolveAvatarBadge,
+  type SalaRawAccount,
+  type SalaRawRosterPlayer,
+} from "@/lib/playerProfileMeta";
 
-type JugadorLista = { pid: string; nick: string; avatar: string | null; fundador: boolean; xp: number; nivel: number | null; elo: number | null; sello?: string | null };
+type JugadorLista = SalaRawAccount;
 type Perfil = {
   pid: string; nick: string; avatar: string | null; fundador: boolean; xp: number; desde: string | null; sello?: string | null; insignias?: string[];
   banner?: string | null; redes?: Record<string, string> | null;
@@ -56,62 +71,128 @@ const urlRed = (k: string, v: string): string | null => {
 };
 
 function Avatar({ src, nombre, size }: { src: string | null; nombre: string; size: number }) {
-  return src ? <img src={src} alt="" width={size} height={size} className="chamfer object-cover" style={{ width: size, height: size }} loading="lazy" /> : <Initials name={nombre} size={size} />;
+  return <AvatarImg src={src} name={nombre} size={size} />;
 }
 
 /* ---------------- Sala → Cuentas registradas ---------------- */
-export function CuentasRegistradas() {
+export function CuentasRegistradas({ extraJugadores = [], loadingExtra = false }: { extraJugadores?: SalaRawRosterPlayer[]; loadingExtra?: boolean }) {
+  const { status, user } = useAuth();
   const q = useApi<{ jugadores: JugadorLista[] }>("/int/jugadores");
+  const perfilPropio = useApi<{ nickname: string | null }>("/api/account/perfil", { auth: true, enabled: status === "autenticado" });
+  const { liveChannels } = useDirectosLive();
   const [busqueda, setBusqueda] = useState("");
-  const xs = q.data?.jugadores || [];
+  const [juego, setJuego] = useState("");
+  const savedAvatar = getSavedPlayerAvatar(user?.sub);
+  const vitrina = useVitrinaGuardada(user?.sub);
+  const myNick = (perfilPropio.data?.nickname || user?.nickname || user?.name || "").trim();
+
+  const xs = useMemo(
+    () =>
+      mergeSalaAccounts({
+        accounts: q.data?.jugadores || [],
+        rosterPlayers: extraJugadores,
+        currentUser: {
+          authenticated: status === "autenticado",
+          sub: user?.sub,
+          nick: myNick,
+          savedAvatar,
+          accountPicture: user?.picture,
+          preferredBadge: vitrina[0] || null,
+        },
+      }),
+    [q.data?.jugadores, extraJugadores, status, user, myNick, savedAvatar, vitrina],
+  );
+
   const visibles = useMemo(() => {
     const query = normalizeText(busqueda);
-    if (!query) return xs;
     return xs.filter((c) => {
-      const hay = normalizeText([c.nick, c.elo != null ? String(c.elo) : "", c.fundador ? "fundador" : "jugador"].join(" "));
+      if (juego && c.gameSlug !== juego) return false;
+      if (!query) return true;
+      const hay = normalizeText(
+        [
+          c.nick,
+          c.elo != null ? String(c.elo) : "",
+          c.fundador ? "fundador" : "jugador",
+          c.rol || "",
+          c.pais || "",
+          c.gameName || "",
+        ].join(" "),
+      );
       return hay.includes(query);
     });
-  }, [xs, busqueda]);
+  }, [xs, busqueda, juego]);
 
-  if (q.isLoading) return <Skel n={2} />;
-  if (q.error) return <ErrorBox error={q.error} what="las cuentas" onRetry={() => q.refetch()} />;
+  if (q.isLoading && loadingExtra && xs.length === 0) return <Skel n={2} />;
+  if (q.error && xs.length === 0) return <ErrorBox error={q.error} what="las cuentas" onRetry={() => q.refetch()} />;
   if (!xs.length) return <Empty code="cuentas · 0" title="Sin cuentas públicas" />;
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <input
-          type="search"
-          className="input h-10 w-full sm:w-72"
-          placeholder="Buscar cuenta por nick o ELO…"
-          aria-label="Buscar cuenta registrada"
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          data-testid="input-buscar-cuenta"
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            type="search"
+            className="input h-10 w-full sm:w-72"
+            placeholder="Buscar jugador por nick, rol o ELO…"
+            aria-label="Buscar cuenta registrada"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            data-testid="input-buscar-cuenta"
+          />
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por juego">
+            {filtrosJuegos().map((j) => (
+              <button
+                key={j.v}
+                type="button"
+                className={"btn btn-sm " + (juego === j.v ? "btn-rojo" : "btn-ghost")}
+                aria-pressed={juego === j.v}
+                onClick={() => setJuego(j.v)}
+              >
+                {j.l}
+              </button>
+            ))}
+          </div>
+        </div>
         <span className="small muted num">
           {visibles.length === xs.length
-            ? `${xs.length} ${xs.length === 1 ? "cuenta" : "cuentas"}`
-            : `${visibles.length} de ${xs.length} ${xs.length === 1 ? "cuenta" : "cuentas"}`}
+            ? `${xs.length} ${xs.length === 1 ? "jugador" : "jugadores"}`
+            : `${visibles.length} de ${xs.length} ${xs.length === 1 ? "jugador" : "jugadores"}`}
         </span>
       </div>
       {visibles.length === 0 ? (
         <Empty
           code="cuentas · filtro"
-          title="Ninguna cuenta coincide con tu búsqueda"
-          action={<button type="button" className="btn btn-sm" onClick={() => setBusqueda("")}>Limpiar búsqueda</button>}
+          title="Ningún jugador coincide con tu búsqueda"
+          action={<button type="button" className="btn btn-sm" onClick={() => { setBusqueda(""); setJuego(""); }}>Limpiar filtros</button>}
         />
       ) : (
         <div className="grid-auto grid sm:grid-cols-2 lg:grid-cols-4" data-testid="cuentas-registradas">
-          {visibles.map((c) => (
-            <Link key={c.pid} href={"/u/" + c.pid} className="p-4 flex items-center gap-3 hover:bg-[var(--grafito-2)] transition-colors" data-testid={"cuenta-" + c.pid}>
-              <Avatar src={c.avatar} nombre={c.nick} size={40} />
-              <div className="min-w-0 grow">
-                <div className="d-3 truncate flex items-center gap-2">{c.nick}<Sello3D s={c.sello} size={26} /></div>
-                <div className="small muted">{c.fundador ? "Fundador" : "Jugador"}{c.elo != null ? " · " + c.elo + " ELO" : ""}</div>
-              </div>
-              {c.nivel ? <NivelFaceit n={c.nivel} size={26} /> : null}
-            </Link>
-          ))}
+          {visibles.map((c) => {
+            const metaParts: string[] = [];
+            if (c.fundador) metaParts.push("Fundador");
+            else if (c.rol) metaParts.push(c.rol);
+            else metaParts.push("Jugador");
+            if (c.pais) metaParts.push(c.pais);
+            if (c.elo != null) metaParts.push(c.elo + " ELO");
+            else if (c.gameName) metaParts.push(c.gameName);
+            const liveHit = findPlayerLiveStreams({ nick: c.nick }, liveChannels)[0];
+            return (
+              <Link key={c.key} href={c.href} className="p-4 flex items-center gap-3.5 hover:bg-[var(--grafito-2)] transition-colors" data-testid={"cuenta-" + c.key}>
+                <AvatarConInsignia src={c.avatar} name={c.nick} size={44} badge={c.sello} badgeSize={22} />
+                <div className="min-w-0 grow">
+                  <div className="d-3 truncate flex items-center gap-2">
+                    <span className="truncate">{c.nick}</span>
+                    {liveHit && (
+                      <span className="tag tag-rojo shrink-0" style={{ fontSize: 10, height: 20, padding: "0 6px" }} data-testid={"sala-live-" + c.key}>
+                        <span className="dot-live" /> LIVE
+                      </span>
+                    )}
+                  </div>
+                  <div className="small muted truncate">{metaParts.join(" · ")}</div>
+                </div>
+                {c.nivel ? <NivelFaceit n={c.nivel} size={26} /> : null}
+              </Link>
+            );
+          })}
         </div>
       )}
     </div>
@@ -128,14 +209,23 @@ const RED: Record<string, { l: string; url?: (h: string) => string }> = {
 
 export function PerfilPublicoPagina() {
   const { pid } = useParams<{ pid: string }>();
+  const { user } = useAuth();
+  const vitrina = useVitrinaGuardada(user?.sub);
   const { toast } = useFeedback();
   const q = useApi<{ perfil: Perfil }>("/int/u/" + pid);
   const cat = useCatalogoInsignias();
+  const { channels: liveCatalog } = useDirectosLive();
   const [bannerError, setBannerError] = useState(false);
+  const [watchingStream, setWatchingStream] = useState<LiveChannelItem | null>(null);
   const perfilData = q.data?.perfil;
+  const playerLive = useMemo(
+    () => findPlayerLiveStreams(perfilData, liveCatalog),
+    [perfilData, liveCatalog],
+  );
 
   useEffect(() => {
     setBannerError(false);
+    setWatchingStream(null);
   }, [perfilData?.banner, pid]);
 
   useEffect(() => {
@@ -149,10 +239,32 @@ export function PerfilPublicoPagina() {
   }, [perfilData]);
 
   if (q.isLoading) return <div className="wrap py-16"><Skel n={4} /></div>;
-  if (q.error) return <div className="wrap py-16">{q.error.status === 404 ? <Empty code="404 · jugador" title="Este jugador no existe" action={<Link href="/ranking" className="link-arrow">Ver ranking →</Link>} /> : <ErrorBox error={q.error} what="el perfil" onRetry={() => q.refetch()} />}</div>;
+  if (q.error) return <div className="wrap py-16">{q.error.status === 404 ? <Empty code="404 · jugador" title="Este jugador no existe" action={<Link href="/ranked" className="link-arrow">Ver Ranked →</Link>} /> : <ErrorBox error={q.error} what="el perfil" onRetry={() => q.refetch()} />}</div>;
   const p = perfilData!;
   const f = p.faceit, v = p.valorant;
-  const minis = (p.insignias || []).filter((c) => c !== "MEMBER").slice(0, 6);
+  const isOwnProfile = Boolean(
+    user &&
+      (user.sub === p.pid ||
+        ((user.nickname || user.name || "").trim().toLowerCase() === p.nick.trim().toLowerCase())),
+  );
+  const baseInsignias = getGrantedBadges({
+    apiBadges: p.insignias,
+    fundador: p.fundador,
+    sello: p.sello,
+    registered: true,
+  });
+  const insigniasPublicas =
+    isOwnProfile && vitrina.length > 0
+      ? [...vitrina, ...baseInsignias.filter((c) => !vitrina.includes(c))]
+      : baseInsignias;
+  const selloAvatar = resolveAvatarBadge({
+    preferredBadge: isOwnProfile ? vitrina[0] : null,
+    sello: p.sello,
+    fundador: p.fundador,
+    conseguidas: insigniasPublicas,
+    registered: true,
+  });
+  const minis = insigniasPublicas.slice(0, 6);
   const redes = Object.entries(p.redes || {}).filter(([, val]) => !!val);
   const logrosPct = computeAchievementPercent(p.logros.total, 1000);
   const winrateClamped = f?.winrate != null ? Math.max(0, Math.min(100, f.winrate)) : null;
@@ -189,29 +301,48 @@ export function PerfilPublicoPagina() {
           <div className="absolute inset-0" style={{ background: "linear-gradient(0deg, var(--grafito-1) 0%, rgba(17,17,19,.55) 55%, rgba(17,17,19,.15) 100%)" }} />
         </div>
         <div className="wrap relative z-10 pb-10 flex flex-wrap items-end gap-6" style={{ marginTop: -56 }}>
-          <span className="relative inline-block shrink-0" style={{ border: "3px solid var(--grafito-1)" }}>
-            <Avatar src={p.avatar} nombre={p.nick} size={112} />
-            <SelloAvatar s={p.sello} size={40} />
+          <span
+            className="relative inline-block shrink-0"
+            style={{
+              border: playerLive.length > 0 ? "3px solid var(--rojo)" : "3px solid var(--grafito-1)",
+              boxShadow: playerLive.length > 0 ? "0 0 22px rgba(255,13,46,.45)" : undefined,
+            }}
+          >
+            <Avatar src={isOwnProfile ? (getSavedPlayerAvatar(user?.sub) || p.avatar || user?.picture || null) : p.avatar} nombre={p.nick} size={112} />
+            <SelloAvatar s={selloAvatar} size={40} />
           </span>
           <div className="min-w-0 grow">
-            <Link href="/ranking" className="link-arrow mb-3 w-fit" style={{ display: "flex" }}>← Ranking</Link>
+            <Link href="/ranked" className="link-arrow mb-3 w-fit" style={{ display: "flex" }}>← Ranked</Link>
             <div className="eyebrow mb-2">{p.fundador ? "Fundador de VANTS" : "Jugador VANTS"}</div>
             <h1 className="d-1 flex flex-wrap items-center gap-3" data-testid="perfil-publico-nick">
-              {p.nick}<Sello3D s={p.sello} size={26} />
+              <span>{p.nick}</span>
+              <BanderaPais code={normalizeCountryCode(f?.pais) || DEFAULT_COUNTRY_CODE} size={30} />
+              <Sello3D s={selloAvatar} size={26} />
+              {playerLive.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setWatchingStream(playerLive[0])}
+                  className="tag tag-rojo cursor-pointer hover:brightness-110 transition-all"
+                  style={{ height: 28, padding: "0 10px", fontSize: 12 }}
+                  data-testid="perfil-publico-live-tag"
+                >
+                  <span className="dot-live" /> EN VIVO · {playerLive[0].plataforma === "kick" ? "KICK" : "TWITCH"}
+                </button>
+              )}
               {minis.length > 0 && (
                 <span className="flex flex-wrap items-center gap-1.5" data-testid="perfil-mininsignias">
                   {minis.map((code) => {
                     const d = (cat.data?.catalogo || []).find((x) => x.code === code);
                     return d ? <Insignia3D key={code} d={d} size={20} titulo={d.nombre} /> : null;
                   })}
-                  {(p.insignias || []).length > minis.length + 1 && <span className="small muted num">+{p.insignias!.length - minis.length - 1}</span>}
+                  {insigniasPublicas.length > minis.length && <span className="small muted num">+{insigniasPublicas.length - minis.length}</span>}
                 </span>
               )}
             </h1>
             <div className="flex flex-wrap gap-1.5 mt-3">
               {p.fundador && <span className="tag tag-rojo">Fundador</span>}
               <span className="tag">{p.xp} XP</span>
-              {p.desde && <span className="tag">Desde {fecha(p.desde)}</span>}
+              {p.desde && <span className="tag" data-testid="perfil-publico-fecha-union">Se unió a VANTS el {formatJoinDateEs(p.desde) || fecha(p.desde)}</span>}
               {p.cuentas.map((c) => { const r = RED[c.plataforma]; const u = r?.url?.(c.handle); return u ? <a key={c.plataforma} href={u} target="_blank" rel="noopener noreferrer" className="tag hover:text-[var(--rojo)]" style={{ gap: 6 }}><IconoMarca plataforma={c.plataforma} />{r.l} · {c.handle}</a> : <span key={c.plataforma} className="tag" style={{ gap: 6 }}><IconoMarca plataforma={c.plataforma} />{r?.l || c.plataforma}{c.plataforma === "steam" ? "" : " · " + c.handle}</span>; })}
             </div>
             {redes.length > 0 && (
@@ -233,6 +364,18 @@ export function PerfilPublicoPagina() {
           </div>
         </div>
       </header>
+      {playerLive.length > 0 && (
+        <div className="wrap pt-6 grid gap-4">
+          <AlertaLiveRoja
+            channels={playerLive}
+            context="perfil"
+            onWatchInVants={(s) => setWatchingStream(s)}
+          />
+          {watchingStream && (
+            <ReproductorEnVivo stream={watchingStream} onClose={() => setWatchingStream(null)} />
+          )}
+        </div>
+      )}
       <div className="wrap py-10 grid gap-6 md:grid-cols-3">
         <div className="panel panel-pad grid gap-3 content-start" data-testid="perfil-publico-faceit">
           <div className="eyebrow">FACEIT · CS2</div>
@@ -280,13 +423,10 @@ export function PerfilPublicoPagina() {
         </div>
         {p.fortnite && <div className="md:col-span-3"><PanelFortnite c={{ vinculada: true, ...p.fortnite }} /></div>}
       </div>
-      <div className="wrap pb-8">
-        <VantsScoutCard getAccessToken={getAuthToken} pid={p.pid} nick={p.nick} />
-      </div>
-      <Section title="Insignias" eyebrow={(p.insignias || []).length + " conseguidas"} more={{ to: "/insignias", label: "Catálogo" }}>
+      <Section title="Insignias" eyebrow={insigniasPublicas.length + " conseguidas"} more={{ to: "/insignias", label: "Catálogo" }}>
         <div className="panel panel-pad grid gap-4" data-testid="perfil-publico-insignias">
-          <FilaInsignias codes={p.insignias || []} size={80} vacio="Este jugador todavía no tiene insignias." />
-          <ConcederInsignias pid={p.pid} tiene={p.insignias || []} />
+          <FilaInsignias codes={insigniasPublicas} size={80} vacio="Este jugador todavía no tiene insignias." />
+          <ConcederInsignias pid={p.pid} tiene={insigniasPublicas} />
         </div>
       </Section>
       <Section title="Equipos" eyebrow={p.equipos.length + " equipos"}>

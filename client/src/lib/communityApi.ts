@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AUTH_ENABLED, useAuth } from "./auth";
 import { getAuthToken } from "./api";
+import { resolveCommunityApiUrl, resolveIntegrationsOrigin } from "./gcpConfig";
 import {
   getCurrentWorkspaceUser,
   getWorkspaceAccessToken,
@@ -9,22 +10,12 @@ import {
   type WorkspaceUser,
 } from "./googleWorkspace";
 
+const INT_ORIGIN = resolveIntegrationsOrigin(import.meta.env.VITE_INT_ORIGIN as string | undefined);
+
 export async function getActiveCommunityToken(): Promise<string | null> {
-  const vantsToken = await getAuthToken();
-  if (vantsToken) return vantsToken;
+  const auth0Token = await getAuthToken();
+  if (auth0Token) return auth0Token;
   return getWorkspaceAccessToken();
-}
-
-const INT_ORIGIN: string = (
-  (import.meta.env.VITE_INT_ORIGIN as string | undefined) || "https://int.vants.cc"
-).replace(/\/$/, "");
-
-function resolveCommunityUrl(path: string): string {
-  // En producción (Cloudflare Workers), toda la API de comunidad vive en vants-integraciones + D1.
-  if (AUTH_ENABLED && /^\/api\/community\/(events|lfg|forum|missions|voting|polls|pickem)(\/|\?|$)/.test(path)) {
-    return INT_ORIGIN + path.slice(4);
-  }
-  return path;
 }
 
 export async function communityFetch<T>(
@@ -48,14 +39,10 @@ export async function communityFetch<T>(
     init.body = JSON.stringify(opts.body);
   }
 
-  const res = await fetch(resolveCommunityUrl(path), init);
-  const ct = res.headers.get("content-type") || "";
-  const data = ct.includes("application/json") ? await res.json().catch(() => null) : null;
+  const res = await fetch(resolveCommunityApiUrl(path, AUTH_ENABLED, INT_ORIGIN), init);
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error((data as { error?: string } | null)?.error || `Error ${res.status}`);
-  }
-  if (!data || typeof data !== "object") {
-    throw new Error("Respuesta inválida del servidor de comunidad.");
+    throw new Error((data as { error?: string }).error || `Error ${res.status}`);
   }
   return data as T;
 }
@@ -63,17 +50,17 @@ export async function communityFetch<T>(
 export interface CommunitySession {
   isAuthenticated: boolean;
   displayName: string | null;
-  provider: "vants" | "google" | null;
+  provider: "auth0" | "google" | null;
   authBusy: boolean;
   signIn: (returnTo?: string) => Promise<void>;
 }
 
 /**
- * Unifica la sesión de VANTS Identity (producción vants.cc) y Google Identity Services (preview/Workspace)
+ * Unifica la sesión de Auth0 (producción vants.cc) y Google Identity Services (preview/Workspace)
  * para las funciones de Comunidad sin requerir Firebase.
  */
 export function useCommunitySession(): CommunitySession {
-  const vants = useAuth();
+  const auth0 = useAuth();
   const [googleUser, setGoogleUser] = useState<WorkspaceUser | null>(() => getCurrentWorkspaceUser());
   const [authBusy, setAuthBusy] = useState(false);
 
@@ -84,26 +71,26 @@ export function useCommunitySession(): CommunitySession {
     );
   }, []);
 
-  const vantsSignedIn = vants.status === "autenticado" && Boolean(vants.user);
+  const auth0SignedIn = auth0.status === "autenticado" && Boolean(auth0.user);
   const googleSignedIn = Boolean(googleUser && getWorkspaceAccessToken());
 
-  const isAuthenticated = vantsSignedIn || googleSignedIn;
-  const provider: "vants" | "google" | null = vantsSignedIn
-    ? "vants"
+  const isAuthenticated = auth0SignedIn || googleSignedIn;
+  const provider: "auth0" | "google" | null = auth0SignedIn
+    ? "auth0"
     : googleSignedIn
       ? "google"
       : null;
 
-  const displayName = vantsSignedIn
-    ? vants.user?.nickname || vants.user?.name || vants.user?.email || "Jugador"
+  const displayName = auth0SignedIn
+    ? auth0.user?.nickname || auth0.user?.name || "Jugador"
     : googleSignedIn
-      ? googleUser?.displayName || googleUser?.email || "Jugador"
+      ? googleUser?.displayName || "Jugador"
       : null;
 
   const signIn = useCallback(
     async (returnTo?: string) => {
-      if (AUTH_ENABLED && vants.status !== "no_disponible") {
-        await vants.login({ returnTo: returnTo || "/comunidad/lfg" });
+      if (AUTH_ENABLED && auth0.status !== "no_disponible") {
+        await auth0.login({ returnTo: returnTo || "/comunidad/lfg" });
         return;
       }
       setAuthBusy(true);
@@ -113,7 +100,7 @@ export function useCommunitySession(): CommunitySession {
         setAuthBusy(false);
       }
     },
-    [vants],
+    [auth0],
   );
 
   return {

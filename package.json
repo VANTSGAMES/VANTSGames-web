@@ -8,13 +8,12 @@
     "build": "tsx script/build.ts",
     "start": "NODE_ENV=production node dist/index.cjs",
     "check": "tsc",
+    "lint": "eslint firestore.rules && tsc --noEmit",
     "db:push": "drizzle-kit push",
-    "build:worker": "VITE_ROUTER=history vite build --base=/ --outDir ../dist/worker-public && node worker/build.mjs",
-    "android:setup": "node script/ci/setup-android.mjs",
-    "cap:sync": "npx cap sync android",
-    "cap:build": "node script/ci/setup-android.mjs && cd android && ./gradlew bundleRelease assembleRelease"
+    "build:worker": "VITE_ROUTER=history vite build --base=/ --outDir ../dist/worker-public && node worker/build.mjs"
   },
   "dependencies": {
+    "@auth0/auth0-spa-js": "^2.30.0",
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@google/genai": "^3.6.1",
     "@hookform/resolvers": "^5.4.0",

@@ -15,7 +15,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
 import { filtrosJuegos, opcionesJuegos } from "@/lib/juegos";
 import { detectKickClipGame, filterClipsByGame } from "@/lib/clipFiltering";
-import { api, apiForm, esAppNativa } from "@/lib/api";
+import { api, apiForm } from "@/lib/api";
 import { Empty, Skel, ErrorBox, GameTag } from "@/components/ui-vants";
 import { useFeedback } from "@/components/FeedbackProvider";
 import { hace } from "@/lib/format";
@@ -224,47 +224,13 @@ async function miniaturaDe(file: File): Promise<{ thumb: Blob; dur: number }> {
   } finally { URL.revokeObjectURL(url); }
 }
 
-type ClipCuotaEstado = {
-  ok?: boolean;
-  fecha: string;
-  resetAt: string;
-  plan: string;
-  label: string;
-  activo: boolean;
-  autoUpload: boolean;
-  autoDiscord: boolean;
-  shorts: { usados: number; limite: number; restantes: number };
-  vidiq: { usados: number; limite: number; restantes: number; globalDisponible?: boolean };
-};
-
-type ClipSeoResponse = {
-  ok: boolean;
-  source: "vidiq_mcp" | "vants_seo";
-  vidiqReason?: string | null;
-  quota?: ClipCuotaEstado;
-  recommendedTitle: string;
-  titleOptions: Array<{ title: string; score: number | null }>;
-  description: string;
-  tags: string[];
-  hashtags: string[];
-};
-
-const VIDIQ_REASON_MSG: Record<string, string> = {
-  requiere_membresia: "Plan Gratis: aplicamos SEO VANTS básico (0 créditos). Activa PASE S4, VANTS PRO o CREATOR para recibir Créditos VANTS IA cada día.",
-  limite_diario_usuario: "Has usado todos tus Créditos VANTS IA de hoy. Aplicamos SEO VANTS básico gratis hasta las 00:00 UTC.",
-  limite_diario_global: "Cupo global diario de Créditos VANTS IA cubierto por hoy. Aplicamos SEO VANTS básico gratis hasta mañana.",
-};
-
 export function SubirClip() {
   const qc = useQueryClient();
   const rol = useRol();
   const [file, setFile] = useState<File | null>(null);
   const [titulo, setTitulo] = useState("");
-  const [juego, setJuego] = useState("valorant");
-  const [seo, setSeo] = useState<ClipSeoResponse | null>(null);
-  const [seoCargando, setSeoCargando] = useState(false);
+  const [juego, setJuego] = useState("");
   const [st, setSt] = useState<{ k: "idle" | "enviando" | "ok" | "error"; m?: string }>({ k: "idle" });
-
   const elegir = (f: File | undefined) => {
     setSt({ k: "idle" });
     if (!f) return setFile(null);
@@ -273,27 +239,6 @@ export function SubirClip() {
     setFile(f);
     if (!titulo) setTitulo(f.name.replace(/\.[^.]+$/, "").slice(0, 80));
   };
-
-  const optimizarConVidiq = async () => {
-    if (!juego) return setSt({ k: "error", m: "Elige primero el juego del clip." });
-    setSeoCargando(true);
-    setSt({ k: "idle" });
-    try {
-      const res = await api<ClipSeoResponse>("/int/clips/seo", {
-        method: "POST",
-        auth: true,
-        body: { titulo: titulo.trim() || file?.name?.replace(/\.[^.]+$/, "") || "", juego, formato: "short" },
-      });
-      setSeo(res);
-      if (res.recommendedTitle) setTitulo(res.recommendedTitle.slice(0, 98));
-      qc.invalidateQueries({ queryKey: ["/int/clips/cuota", true] });
-    } catch (err) {
-      setSt({ k: "error", m: mensaje(err) });
-    } finally {
-      setSeoCargando(false);
-    }
-  };
-
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
     if (!file) return setSt({ k: "error", m: ERR.falta_video });
@@ -310,189 +255,33 @@ export function SubirClip() {
       fd.append("juego", juego);
       fd.append("nick", rol.data?.nick || "JUGADOR");
       fd.append("dur", String(dur));
-      setSt({ k: "enviando", m: "Subiendo a VANTS (" + (file.size / 1048576).toFixed(1) + " MB)…" });
+      setSt({ k: "enviando", m: "Subiendo " + (file.size / 1048576).toFixed(1) + " MB…" });
       await apiForm("/int/clips/subir", fd);
-
-      setFile(null); setTitulo(""); setSeo(null);
-      setSt({ k: "ok", m: "Clip subido a tu biblioteca y a Clips de la comunidad VANTS." });
+      setFile(null); setTitulo(""); setJuego("");
+      setSt({ k: "ok", m: "Clip subido. Ya aparece en tu biblioteca y en Clips de la comunidad VANTS." });
       qc.invalidateQueries({ queryKey: ["/int/clips/mios", true] });
       qc.invalidateQueries({ queryKey: ["/api/clips/featured", false] });
       qc.invalidateQueries({ queryKey: ["/int/clips/comunidad", false] });
-    } catch (err: any) {
-      setSt({ k: "error", m: err?.message && !err?.code ? err.message : mensaje(err) });
-    }
+    } catch (err) { setSt({ k: "error", m: mensaje(err) }); }
   };
   return (
     <form onSubmit={enviar} className="panel panel-pad grid gap-4 min-w-0 overflow-hidden" data-testid="form-subir-clip">
-      <div><h2 className="d-3">Subir desde tu ordenador</h2><p className="small muted mt-1">Sube cualquier clip de tu PC (hasta 50,5 MB) y optimiza el título y tags con <strong>VANTS IA</strong>.</p></div>
+      <div><h2 className="d-3">Subir desde tu ordenador</h2><p className="small muted mt-1">Sube un vídeo de hasta 50,5 MB (MP4, WEBM, MOV o MKV). Se publica en tu biblioteca y en Clips de la comunidad VANTS.</p></div>
       <div className="grid gap-4 sm:grid-cols-2 min-w-0">
         <div className="field sm:col-span-2 min-w-0">
           <label htmlFor="clip-archivo">Vídeo</label>
           <input id="clip-archivo" className="input" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-matroska,.mp4,.webm,.mov,.mkv,.m4v" onChange={(e) => elegir(e.target.files?.[0])} data-testid="input-clip-archivo" />
           {file && <span className="text-xs muted">{file.name} · {(file.size / 1048576).toFixed(1)} MB</span>}
         </div>
-        <div className="field min-w-0">
-          <label htmlFor="clip-titulo-up">Título</label>
-          <input id="clip-titulo-up" className="input" value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={100} placeholder="Clutch 1v3 en Ascent" />
-        </div>
+        <div className="field min-w-0"><label htmlFor="clip-titulo-up">Título</label><input id="clip-titulo-up" className="input" value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={80} placeholder="Clutch 1v3" /></div>
         <div className="field min-w-0"><label htmlFor="clip-juego-up">Juego</label><select id="clip-juego-up" className="input" value={juego} onChange={(e) => setJuego(e.target.value)} required data-testid="select-clip-juego-up"><option value="" disabled>Selecciona el juego</option>{opcionesJuegos().map((j) => <option key={j.value} value={j.value}>{j.label}</option>)}<option value="otro">Otro</option></select></div>
       </div>
-
-      <div className="flex items-center gap-2 flex-wrap">
-        <button type="button" className="btn btn-sm btn-ghost" onClick={optimizarConVidiq} disabled={seoCargando || !juego} data-testid="button-optimizar-vidiq">
-          {seoCargando ? "Optimizando con VANTS IA…" : "✨ Optimizar título y tags (VANTS IA)"}
-        </button>
-        {seo && (
-          <span className="tag" style={{ borderColor: seo.source === "vidiq_mcp" ? "var(--ok)" : "var(--linea)", color: seo.source === "vidiq_mcp" ? "var(--ok)" : undefined }}>
-            {seo.source === "vidiq_mcp" ? "VANTS IA activa" : "SEO VANTS básico"}
-          </span>
-        )}
-        {seo?.quota && seo.quota.vidiq.limite > 0 && (
-          <span className="text-xs muted num">
-            Créditos VANTS hoy: {seo.quota.vidiq.usados}/{seo.quota.vidiq.limite}
-          </span>
-        )}
-      </div>
-
-      {seo?.vidiqReason && VIDIQ_REASON_MSG[seo.vidiqReason] && (
-        <div className="text-xs px-3 py-2 flex items-center justify-between gap-3 flex-wrap" style={{ background: "rgba(255,13,46,0.08)", border: "1px solid var(--linea)" }}>
-          <span>{VIDIQ_REASON_MSG[seo.vidiqReason]}</span>
-          {seo.vidiqReason === "requiere_membresia" && (
-            <Link href="/membresias" className="link-arrow shrink-0">Ver planes VANTS →</Link>
-          )}
-        </div>
-      )}
-
-      {seo && seo.titleOptions.length > 0 && (
-        <div className="grid gap-2 p-3" style={{ background: "var(--grafito)", border: "1px solid var(--linea)" }}>
-          <span className="text-xs uppercase tracking-wider muted">Títulos recomendados (haz clic para aplicar):</span>
-          <div className="grid gap-1.5">
-            {seo.titleOptions.map((opt, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => setTitulo(opt.title.slice(0, 100))}
-                className="text-left text-xs px-2.5 py-2 flex items-center justify-between gap-2 transition-colors"
-                style={{ background: titulo === opt.title ? "rgba(255,13,46,0.14)" : "var(--grafito-2)", border: "1px solid var(--linea)" }}
-              >
-                <span>{opt.title}</span>
-                {opt.score != null && <span className="tag shrink-0 num">{opt.score}/100</span>}
-              </button>
-            ))}
-          </div>
-          {seo.tags.length > 0 && (
-            <span className="text-xs muted">Tags recomendados: {seo.tags.slice(0, 10).join(", ")}</span>
-          )}
-        </div>
-      )}
-
       <div className="flex items-center gap-3 flex-wrap">
         <button className="btn btn-rojo" disabled={st.k === "enviando" || !file || !juego} data-testid="button-subir-clip">{st.k === "enviando" ? "Subiendo…" : "Subir clip"}</button>
         {file && !juego && st.k !== "enviando" && !st.m && <span className="small muted">Elige el juego para poder subir.</span>}
         {st.m && <span className="small" role={st.k === "error" ? "alert" : "status"} style={{ color: st.k === "error" ? "#ff5468" : st.k === "ok" ? "var(--ok)" : undefined }}>{st.m}</span>}
       </div>
     </form>
-  );
-}
-
-/* ---------------- YouTube Shorts por enlace (cero permisos OAuth sensibles) ---------------- */
-function PanelYouTubeCanal() {
-  return (
-    <section className="panel panel-pad grid gap-2" data-testid="clips-youtube-canal">
-      <div className="eyebrow">YouTube Shorts · Sin permisos extra de Google</div>
-      <h2 className="d-3">Publica tus Shorts de YouTube por enlace directo</h2>
-      <p className="small muted">
-        Para proteger tu cuenta y evitar pantallas de permisos adicionales, no solicitamos acceso OAuth a tu canal de YouTube.
-        Pega cualquier enlace de YouTube o YouTube Shorts en «Publicar por enlace» arriba, o captura clips automáticamente con <strong>VANTS PC</strong>.
-      </p>
-    </section>
-  );
-}
-
-/* ---------------- Guía de captura automática (App VANTS PC) ---------------- */
-function GuiaCapturaAutomatica() {
-  const cuota = useApi<ClipCuotaEstado>("/int/clips/cuota", { auth: true });
-  const c = cuota.data;
-  const creditos = c?.vidiq;
-
-  return (
-    <section className="panel panel-pad grid gap-4" data-testid="guia-captura-automatica">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <div className="eyebrow">Captura automática · Apps VANTS PC</div>
-          <h2 className="d-3 mt-1">Cómo capturar tus jugadas en PC y subirlas solas a YouTube Shorts</h2>
-          <p className="small muted mt-1">
-            El recorte vertical 9:16 ocurre en tu propio ordenador (sin lag y gratis). Al entrar cada día, tu membresía VANTS activa tus <strong>Créditos VANTS IA</strong> y tu cupo diario de auto-subida a YouTube Shorts.
-          </p>
-        </div>
-        {c && (
-          <div className="flex items-center gap-2 flex-wrap" data-testid="cuota-clips-badge">
-            <span className={"tag " + (c.activo ? "tag-rojo" : "")}>{c.label}</span>
-            <span className="tag num">Shorts hoy: {c.shorts.usados}/{c.shorts.limite}</span>
-            <span className="tag num">Créditos VANTS hoy: {creditos?.usados ?? 0}/{creditos?.limite ?? 0}</span>
-          </div>
-        )}
-      </div>
-
-      <div className="grid gap-3 md:grid-cols-3">
-        <div className="p-3.5 grid gap-1.5 content-start" style={{ background: "var(--grafito)", border: "1px solid var(--linea)" }}>
-          <span className="eyebrow">{esAppNativa() ? "Paso 1 · En tu móvil o tablet" : "Paso 1 · Canal PC Windows"}</span>
-          <strong className="text-sm">{esAppNativa() ? "Sube clips desde tu galería o enlace" : "VANTS Desktop (PC) o VANTS Clipper"}</strong>
-          <p className="text-xs muted">
-            {esAppNativa()
-              ? "Estás en VANTS Movil: sube tus jugadas directamente desde la galería de tu teléfono/tablet arriba, o instala VANTS Desktop en tu ordenador Windows."
-              : "Instalador exclusivo para PC Windows (independiente de VANTS Movil Android). Se actualiza automáticamente desde el canal de escritorio."}
-          </p>
-          {!esAppNativa() && (
-            <div className="flex gap-2 flex-wrap mt-1">
-              <a
-                href="https://github.com/VANTSGAMES/banter/releases/latest"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-sm btn-rojo"
-              >
-                Descargar VANTS PC (.exe)
-              </a>
-              <a
-                href="https://github.com/VANTSGAMES/VANTS-Clipper/releases/latest"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-sm btn-ghost"
-              >
-                VANTS Clipper PC
-              </a>
-            </div>
-          )}
-        </div>
-
-        <div className="p-3.5 grid gap-1.5 content-start" style={{ background: "var(--grafito)", border: "1px solid var(--linea)" }}>
-          <span className="eyebrow">Paso 2 · Captura tus partidas</span>
-          <strong className="text-sm">Detección automática en tu carpeta de clips</strong>
-          <p className="text-xs muted">
-            Activa la grabación de jugadas en tu PC (compatible con las carpetas de captura de Windows, grabadoras de juegos u OBS). Nuestra app detecta cada clip nuevo y lo recorta a 9:16 automáticamente en tu ordenador.
-          </p>
-          <Link href="/perfil" className="link-arrow text-xs mt-1">
-            Ver tus Créditos VANTS en tu perfil →
-          </Link>
-        </div>
-
-        <div className="p-3.5 grid gap-1.5 content-start" style={{ background: "var(--grafito)", border: "1px solid var(--linea)" }}>
-          <span className="eyebrow">Paso 3 · Créditos VANTS diarios</span>
-          <strong className="text-sm">Shorts + VANTS IA cada día al entrar</strong>
-          <ul className="text-xs muted grid gap-1">
-            <li>▸ <strong>Gratis:</strong> recorte local 9:16 + subida manual</li>
-            <li>▸ <strong>PASE S4:</strong> 2 Shorts/día + 2 Créditos VANTS/día</li>
-            <li>▸ <strong>VANTS PRO:</strong> 3 Shorts/día + 3 Créditos VANTS/día + 0 anuncios</li>
-            <li>▸ <strong>VANTS CREATOR:</strong> 5 Shorts/día + 5 Créditos VANTS/día + Discord</li>
-          </ul>
-          {(!c || !c.activo) && (
-            <Link href="/membresias" className="link-arrow text-xs mt-1">
-              Activar membresía VANTS →
-            </Link>
-          )}
-        </div>
-      </div>
-    </section>
   );
 }
 
@@ -523,14 +312,10 @@ export function MiBiblioteca({ conFormulario = true }: { conFormulario?: boolean
   const enlaces = new Set((q.data?.clips || []).map((c) => c.url));
   const propios = f(q.data?.clips), subidos = f(q.data?.subidos), tw = f(q.data?.twitch);
   const kick = f((q.data?.kick && q.data.kick.length ? q.data.kick : kk.data) || []).filter((c) => !enlaces.has(c.url));
-  // Filtros con contenido real: se ocultan los juegos sin ningún clip activo.
-  const todosLosClips = [...(q.data?.clips || []), ...(q.data?.subidos || []), ...(q.data?.twitch || []), ...kick];
-  const filtros = filtrosJuegos().filter((j) => !j.v || filterClipsByGame(todosLosClips, j.v).length > 0);
+  const filtros = filtrosJuegos();
   return (
     <div className="grid gap-8" data-testid="mi-biblioteca">
-      <GuiaCapturaAutomatica />
       {conFormulario && <div className="grid gap-4 lg:grid-cols-2 items-start [&>*]:min-w-0"><SubirClip /><PublicarClip /></div>}
-      <PanelYouTubeCanal />
       <div className="flex gap-1.5 flex-wrap" role="group" aria-label="Filtrar por juego">
         {filtros.map((j) => (
           <button

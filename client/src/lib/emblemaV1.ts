@@ -8,7 +8,7 @@
 export type DefV1 = { n: string; col: string; trim: string; sh: "oct" | "hex" | "shield" | "star" | "circle"; gl: string; glow: number; r: string };
 
 export const DEF_V1: Record<string, DefV1> = {
-  SOCIO: { n: "SOCIO VANTS", r: "META", col: "#FF0D2E", trim: "#F5C044", sh: "oct", gl: "v", glow: 0.6 },
+  SOCIO: { n: "VANTS", r: "META", col: "#FF0D2E", trim: "#F5C044", sh: "oct", gl: "v", glow: 0.6 },
   PRO: { n: "PRO", r: "ÉPICA", col: "#FF0D2E", trim: "#ff9db0", sh: "hex", gl: "zap", glow: 0.55 },
   PLUS: { n: "PLUS", r: "RARA", col: "#4CC9F0", trim: "#a8e4ff", sh: "hex", gl: "plus", glow: 0.55 },
   CREATOR: { n: "CREADOR", r: "ÉPICA", col: "#B44CFF", trim: "#dcaaff", sh: "hex", gl: "play", glow: 0.55 },

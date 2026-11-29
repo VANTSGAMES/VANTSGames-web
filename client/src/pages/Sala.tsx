@@ -7,11 +7,12 @@ import { filtrosJuegos } from "@/lib/juegos";
 import { filterTeams } from "@/lib/discovery";
 import { api, assetUrl, type Team, type PtPlayer, type AccountPlayer, type Paged } from "@/lib/api";
 import { PageHead, Section, Empty, Skel, ErrorBox, GameTag, Initials } from "@/components/ui-vants";
-import { TeamTile, PlayerTile, MatchRow } from "@/components/domain";
+import { TeamTile, MatchRow } from "@/components/domain";
 import { fecha, gameLabel } from "@/lib/format";
-import { EquiposCTA, MiembrosVants, FaceitDeJugador } from "./Vants";
+import { EquiposCTA, MiembrosVants, FaceitDeJugador, RankingVants } from "./Vants";
 import { UpsellPlan } from "./Torneos";
 import { useMembresia } from "@/lib/useMembresia";
+import type { SalaRawRosterPlayer } from "@/lib/playerProfileMeta";
 
 function useRosters(teams: Team[] | undefined) {
   const qs = useQueries({
@@ -26,27 +27,23 @@ function useRosters(teams: Team[] | undefined) {
 export function SalaJugadores() {
   const teams = useApi<{ data: Team[] }>("/api/teams");
   const { loading, players } = useRosters(teams.data?.data);
-  const [q, setQ] = useState("");
-  const [juego, setJuego] = useState("");
-  const vis = players.filter((p) => (!juego || p.game?.slug === juego) && (!q || p.nombre.toLowerCase().includes(q.toLowerCase())));
+  const rosterPlayers = useMemo<SalaRawRosterPlayer[]>(
+    () =>
+      players.map((p) => ({
+        slug: p.slug,
+        nombre: p.nombre,
+        rol: p.rol || null,
+        pais: p.pais || null,
+        gameSlug: p.game?.slug || null,
+        gameName: gameLabel(p.game) || null,
+      })),
+    [players],
+  );
   return (
     <>
-      <PageHead eyebrow="Sala" title={<>Sala de <span style={{ color: "var(--rojo)" }}>jugadores</span></>} lead="Jugadores en plantillas del circuito y cuentas registradas en VANTS." />
-      <div className="wrap grid gap-4">
-        <div className="flex flex-wrap gap-3 items-center justify-between">
-          <input className="input w-full sm:w-80" placeholder="Buscar jugador" aria-label="Buscar jugador" value={q} onChange={(e) => setQ(e.target.value)} data-testid="input-buscar-jugador" />
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Juego">
-            {filtrosJuegos().map((j) => <button key={j.v} className={"btn btn-sm " + (juego === j.v ? "btn-rojo" : "btn-ghost")} aria-pressed={juego === j.v} onClick={() => setJuego(j.v)}>{j.l}</button>)}
-          </div>
-        </div>
-        {teams.isLoading || loading ? <Skel /> : teams.error ? <ErrorBox error={teams.error} what="los jugadores" onRetry={() => teams.refetch()} /> : vis.length === 0 ? (
-          <Empty code="jugadores · 0" title={q || juego ? "Ningún jugador coincide con el filtro" : "Todavía no hay jugadores en plantillas"} />
-        ) : (
-          <div className="grid-auto grid sm:grid-cols-2 lg:grid-cols-3">{vis.map((p) => <PlayerTile key={p.slug} p={p} />)}</div>
-        )}
-      </div>
-      <Section title="Cuentas registradas" eyebrow="Plataforma">
-        <CuentasRegistradas />
+      <PageHead eyebrow="Sala" title={<>Dominate<span style={{ color: "var(--rojo)" }}>.</span></>} lead="Cuentas registradas y jugadores activos en VANTS." />
+      <Section id="cuentas-registradas" title="Cuentas registradas" eyebrow="Plataforma" className="pt-2 md:pt-4">
+        <CuentasRegistradas extraJugadores={rosterPlayers} loadingExtra={teams.isLoading || loading} />
       </Section>
     </>
   );
@@ -59,7 +56,7 @@ export function Equipos() {
   const vis = useMemo(() => filterTeams(q.data?.data || [], { juego, query: busqueda }), [q.data, juego, busqueda]);
   return (
     <>
-      <PageHead eyebrow="Circuito" title="Equipos del circuito" lead="Equipos registrados en VANTS con su plantilla y sus partidas. Crea el tuyo e invita a tus compañeros con un código." />
+      <PageHead eyebrow="Equipos" title={<>Connect<span style={{ color: "var(--rojo)" }}>.</span></>} lead="Equipos registrados en VANTS con su plantilla y sus partidas. Crea el tuyo e invita a tus compañeros con un código." />
       <div className="wrap grid gap-4">
         <div className="flex flex-wrap gap-3 items-center justify-between">
           <input
@@ -177,12 +174,12 @@ export function Ranked() {
   const mem = useMembresia();
   return (
     <>
-      <PageHead eyebrow="VANTS Ranked" title={<>VANTS <span style={{ color: "var(--rojo)" }}>Ranked</span></>} lead="Partidas con rango propio de VANTS para VALORANT y CS2. El emparejamiento y los puntos se calculan en el servidor." />
+      <PageHead eyebrow="VANTS Ranked" title={<>Compete<span style={{ color: "var(--rojo)" }}>.</span></>} lead="Clasificación competitiva de jugadores registrados en VANTS por ELO de FACEIT (CS2) y XP de plataforma." />
       <div className="wrap grid gap-6 md:grid-cols-3">
         {[
           ["01", "Vincula tu cuenta", "Conecta FACEIT o Riot para verificar tu identidad competitiva."],
           ["02", "Entra en cola", "El servidor empareja jugadores por nivel y región."],
-          ["03", "Sube de rango", "Cada resultado verificado suma o resta puntos de temporada."],
+          ["03", "Sube de rango", "Cada resultado verificado suma o resta puntos y actualiza tu posición."],
         ].map(([n, t, d]) => <div key={n} className="panel panel-pad"><div className="num muted">{n}</div><div className="d-3 mt-2">{t}</div><p className="small muted mt-2">{d}</p></div>)}
       </div>
       {mem.sinPlan && (
@@ -190,8 +187,8 @@ export function Ranked() {
           <UpsellPlan motivo="ranked" />
         </div>
       )}
-      <Section title="Clasificación de la temporada">
-        <Empty code="ranked · sin temporada" title="La temporada de Ranked todavía no ha empezado" text="La tabla aparecerá cuando el backend publique la primera temporada. No se muestran posiciones provisionales." />
+      <Section eyebrow="VANTS Ranked" title="Clasificación de jugadores">
+        <RankingVants embedded />
       </Section>
     </>
   );

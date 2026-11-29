@@ -14,7 +14,7 @@ describe("urlFilters — parsing de ?juego= en history y hash routing", () => {
 
   it("lee ?juego= desde window.location.hash (hash routing)", () => {
     assert.equal(parseQueryParam("juego", "", "#/torneos?juego=cs2"), "cs2");
-    assert.equal(parseQueryParam("juego", "", "#/torneos?estado=ongoing&juego=clashroyale"), "clashroyale");
+    assert.equal(parseQueryParam("juego", "", "#/torneos?estado=ongoing&juego=freefire"), "freefire");
   });
 
   it("prioriza search si ambos existen y devuelve vacío si no existe", () => {
@@ -22,9 +22,13 @@ describe("urlFilters — parsing de ?juego= en history y hash routing", () => {
     assert.equal(parseQueryParam("juego", "", "#/torneos"), "");
   });
 
-  it("normaliza slugs válidos de los 11 juegos y descarta slugs inválidos", () => {
+  it("normaliza slugs válidos de los 7 juegos y descarta eliminados o inválidos", () => {
     assert.equal(normalizeJuegoSlug("VALORANT"), "valorant");
     assert.equal(normalizeJuegoSlug("  wildrift "), "wildrift");
+    assert.equal(normalizeJuegoSlug("clashroyale"), "");
+    assert.equal(normalizeJuegoSlug("smash"), "");
+    assert.equal(normalizeJuegoSlug("warzone"), "");
+    assert.equal(normalizeJuegoSlug("mlbb"), "");
     assert.equal(normalizeJuegoSlug("juego-inexistente"), "");
     assert.equal(normalizeJuegoSlug(null), "");
   });

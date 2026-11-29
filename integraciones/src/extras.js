@@ -10,11 +10,10 @@
 //   máximo (todos los planes) sin caducidad.
 
 import { esOwner } from './comunidad.js';
-import { webhookDiscord } from './comms.js';
-import { identidadDe, invalidarIdentidades, perfilPublico, jugadoresPublicos, rosterOficial, editarRoster } from './perfiles.js'
-import { rutasInsignias, invalidarInsignias, evaluar } from './insignias.js';
+import { identidadDe, invalidarIdentidades, perfilPublico, jugadoresPublicos, rosterOficial, editarRoster } from './perfiles.js';
+import { rutasInsignias, invalidarInsignias } from './insignias.js';
 
-const INT_URL = 'https://int.vants.cc';
+const INT_URL = 'https://vants-integraciones.vants.workers.dev';
 const JUEGOS = ['valorant', 'cs2', 'fortnite', 'fc27', 'smash', 'warzone', 'freefire', 'lol', 'wildrift', 'mlbb', 'clashroyale', 'otro'];
 const normalizarJuego = (v) => {
   const s = String(v || '').trim().toLowerCase();
@@ -39,7 +38,6 @@ async function preparar(env) {
   await asegurar(env.DB);
   await env.DB.prepare('ALTER TABLE integ_clips ADD COLUMN video TEXT').run().catch(() => null); // ya existe
   await env.DB.prepare('ALTER TABLE perfiles_publicos ADD COLUMN banner TEXT').run().catch(() => null); // ya existe
-  await env.DB.prepare('ALTER TABLE perfiles_publicos ADD COLUMN vitrina TEXT').run().catch(() => null); // ya existe
   listo = true;
 }
 
@@ -63,7 +61,7 @@ export function analizarClip(raw) {
   try { u = new URL(String(raw || '').trim()); } catch { return null; }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
   const h = u.hostname.replace(/^www\.|^m\./, '').toLowerCase();
-  const parent = 'vants.cc&parent=www.vants.cc';
+  const parent = 'vants.vants.workers.dev';
   let m;
   if (h === 'youtu.be' && (m = u.pathname.match(/^\/([\w-]{11})/))) return yt(m[1]);
   if (h === 'youtube.com') {
@@ -151,7 +149,7 @@ async function clipsTwitchCanal(env, H, login) {
     const cs = (await rc.json().catch(() => ({}))).data || [];
     return cs.map((c) => ({
       id: 'tw_' + c.id, origen: 'twitch', plataforma: 'twitch', url: c.url, titulo: c.title, juego: juegoTwitch(c.game_id),
-      miniatura: c.thumbnail_url || null, embed: 'https://clips.twitch.tv/embed?clip=' + c.id + '&parent=vants.cc&parent=www.vants.cc&autoplay=false',
+      miniatura: c.thumbnail_url || null, embed: 'https://clips.twitch.tv/embed?clip=' + c.id + '&parent=vants.vants.workers.dev&autoplay=false',
       vistas: c.view_count, duracion: c.duration, creado: c.created_at, autor: c.creator_name, propio: false,
     }));
   });
@@ -208,7 +206,7 @@ async function canalKickDe(db, sub) {
 // Clips subidos desde el ordenador (vitrina vants-clips del Worker principal).
 async function clipsSubidos(H, subs) {
   const j = await H.cacheado('featured', 60_000, async () => {
-    const r = await fetch('https://vants.cc/api/clips/featured', { headers: { 'User-Agent': UA_NAV, Accept: 'application/json' }, signal: AbortSignal.timeout(9000) });
+    const r = await fetch('https://vants.vants.workers.dev/api/clips/featured', { headers: { 'User-Agent': UA_NAV, Accept: 'application/json' } });
     return r.ok ? r.json() : { clips: [] };
   }).catch(() => ({ clips: [] }));
   return ((j && j.clips) || []).filter((c) => c && subs.includes(c.sub)).map((c) => ({
@@ -369,7 +367,7 @@ export async function rutasExtras(req, env, url, p, m, H) {
     return H.json(r, r.ok ? 200 : st);
   }
 
-  const privadas = ['/clips/mios', '/clips', '/clips/borrar', '/clips/subir', '/clips/editar', '/equipos/logo', '/membresia', '/perfil/foto', '/perfil/publico', '/perfil/vitrina'];
+  const privadas = ['/clips/mios', '/clips', '/clips/borrar', '/clips/subir', '/clips/editar', '/equipos/logo', '/membresia', '/perfil/foto', '/perfil/publico'];
   if (!privadas.includes(p)) return null;
   await preparar(env);
   const sub = await H.usuario(req, env);
@@ -380,27 +378,18 @@ export async function rutasExtras(req, env, url, p, m, H) {
   const REDES_OK = ['twitch', 'youtube', 'x', 'tiktok', 'instagram'];
   if (p === '/perfil/publico') {
     if (m === 'GET') {
-      const fila = await env.DB.prepare('SELECT banner, redes, vitrina FROM perfiles_publicos WHERE auth0_sub = ?').bind(sub).first().catch(() => null);
+      const fila = await env.DB.prepare('SELECT banner, redes FROM perfiles_publicos WHERE auth0_sub = ?').bind(sub).first().catch(() => null);
       let redes = null;
       try { redes = fila && fila.redes ? JSON.parse(fila.redes) : null; } catch { redes = null; }
-      let vitrina = null;
-      try { vitrina = fila && fila.vitrina ? JSON.parse(fila.vitrina) : null; } catch { vitrina = null; }
-      return H.json({ ok: true, banner: fila ? fila.banner : null, redes, vitrina: Array.isArray(vitrina) ? vitrina : null });
+      return H.json({ ok: true, banner: fila ? fila.banner : null, redes });
     }
     if (m !== 'POST') return H.json({ ok: false, error: 'metodo' }, 405);
     const b = await req.json().catch(() => ({}));
-    // Banner: imagen subida (data URL ≤ 500 KB; el cliente la recorta a 3:1 y
-    // la comprime antes de enviar) o URL https válida. Null = quitar.
+    // Banner: URL https válida o null (quitar).
     let banner = null;
     if (typeof b.banner === 'string' && b.banner.trim()) {
-      const v = b.banner.trim();
-      const mt = v.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
-      if (mt) {
-        if (mt[2].length > 500_000) return H.json({ ok: false, error: 'banner_grande' }, 413);
-        banner = v;
-      } else if (/^https:\/\/[^\s"'<>]{4,600}$/.test(v)) {
-        banner = v;
-      } else return H.json({ ok: false, error: 'banner_invalido' }, 400);
+      if (!/^https:\/\/[^\s"'<>]{4,600}$/.test(b.banner.trim())) return H.json({ ok: false, error: 'banner_invalido' }, 400);
+      banner = b.banner.trim();
     }
     // Redes: solo claves permitidas, valores usuario/url de hasta 120 chars.
     const redes = {};
@@ -417,25 +406,6 @@ export async function rutasExtras(req, env, url, p, m, H) {
     ).bind(sub, nick, JSON.stringify(redes), banner).run();
     invalidarIdentidades();
     return H.json({ ok: true, banner, redes });
-  }
-
-  // Vitrina de insignias: cuáles mostrar en la ficha pública y en qué orden.
-  // Solo se aceptan insignias conseguidas por el propio usuario; máx. 6.
-  if (p === '/perfil/vitrina' && m === 'POST') {
-    const b = await req.json().catch(() => ({}));
-    const pedidas = Array.isArray(b.codigos) ? [...new Set(b.codigos.map((c) => String(c || '').slice(0, 40)))].filter(Boolean) : [];
-    if (pedidas.length > 6) return H.json({ ok: false, error: 'vitrina_maxima' }, 400);
-    const ident = await identidadDe(env.DB, sub).catch(() => null);
-    if (!ident) return H.json({ ok: false, error: 'sin_perfil' }, 409);
-    const ins = await evaluar(env, ident).catch(() => null);
-    const conseguidas = new Set([...(((ins && ins.conseguidas) || [])), 'MEMBER']);
-    const codigos = pedidas.filter((c) => conseguidas.has(c));
-    const nick = await nickDe(env.DB, sub);
-    await env.DB.prepare(
-      "INSERT INTO perfiles_publicos (auth0_sub, nickname, vitrina, updated_at) VALUES (?, ?, ?, datetime('now')) ON CONFLICT(auth0_sub) DO UPDATE SET vitrina = excluded.vitrina, updated_at = datetime('now')"
-    ).bind(sub, nick, JSON.stringify(codigos)).run();
-    invalidarIdentidades();
-    return H.json({ ok: true, codigos });
   }
 
   // Foto del perfil principal: subida (data URL ≤ 300 KB), enlace https (p. ej. la foto de Google/Twitch) o quitar.
@@ -545,10 +515,6 @@ export async function rutasExtras(req, env, url, p, m, H) {
       'INSERT INTO integ_clips (id, auth0_sub, nick, url, plataforma, embed, miniatura, titulo, juego, publico, video) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(auth0_sub, url) DO NOTHING'
     ).bind(id, sub, await nickDe(env.DB, sub), limpio, info.plataforma, info.embed, miniatura, titulo || 'Clip de ' + (info.plataforma === 'faceit' ? 'FACEIT' : info.plataforma), juego === 'otro' && juegoDet ? juegoDet : juego, b.publico === false ? 0 : 1, video).run();
     if (!r.meta || !r.meta.changes) return H.json({ ok: false, error: 'clip_repetido' }, 409);
-    // Comunidad: aviso del clip publicado al canal de creadores.
-    await webhookDiscord(env, 'comunidad', {
-      embeds: [{ title: '🎬 Nuevo clip: ' + (titulo || 'Clip'), description: 'Por **' + (await nickDe(env.DB, sub) || 'un jugador') + '** · ' + info.plataforma, url: limpio, color: 0xff0d2e, footer: { text: 'VANTS GAMES · comunidad-y-creadores' } }],
-    }).catch(() => null);
     return H.json({ ok: true, id });
   }
 

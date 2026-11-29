@@ -7,6 +7,7 @@ import { useApi } from "@/lib/useApi";
 import type { DefInsignia } from "@/lib/insignia3d";
 import { DEF_V1, slugInsignia } from "@/lib/emblemaV1";
 import { pub } from "@/lib/api";
+import { AvatarImg } from "./ui-vants";
 
 export type Insignia = DefInsignia & {
   nombre: string; categoria: string; descripcion: string; requisito: string; titulares?: number; manual?: boolean; meta?: number;
@@ -63,8 +64,52 @@ export const rareza = (r: string) => RAREZA[r] || r;
 export function FilaInsignias({ codes, size = 56, vacio }: { codes: string[]; size?: number; vacio?: string }) {
   const cat = useCatalogoInsignias();
   const [abierta, setAbierta] = useState<Insignia | null>(null);
-  const xs = (cat.data?.catalogo || []).filter((b) => codes.includes(b.code));
-  if (cat.isLoading) return <div className="flex gap-2">{Array.from({ length: 5 }, (_, i) => <span key={i} className="sk" style={{ width: size, height: size }} />)}</div>;
+  const byCode = new Map((cat.data?.catalogo || []).map((b) => [b.code.toUpperCase(), b]));
+  const xs: Insignia[] = [];
+  const seen = new Set<string>();
+  for (const rawCode of codes) {
+    const code = rawCode.trim().toUpperCase();
+    if (!code || seen.has(code)) continue;
+    seen.add(code);
+    const fromApi = byCode.get(code);
+    if (fromApi) {
+      xs.push(
+        code === "SOCIO"
+          ? { ...fromApi, nombre: "VANTS", requisito: "Owner Oficial de la Organización." }
+          : fromApi,
+      );
+      continue;
+    }
+    const v1 = DEF_V1[code];
+    if (v1) {
+      xs.push({
+        code,
+        nombre: code === "FOUNDER" ? "FOUNDER" : code === "SOCIO" ? "VANTS" : v1.n,
+        categoria: code === "FOUNDER" || code === "MEMBER" ? "identidad" : "comunidad",
+        descripcion:
+          code === "SOCIO"
+            ? "Owner Oficial de la Organización."
+            : code === "FOUNDER"
+              ? "Otorgada automáticamente a los primeros 1000 jugadores registrados en VANTS."
+              : code === "MEMBER"
+                ? "Otorgada automáticamente al registrarte en VANTS."
+                : "Insignia oficial de VANTS GAMES.",
+        requisito:
+          code === "SOCIO"
+            ? "Owner Oficial de la Organización."
+            : code === "FOUNDER"
+              ? "Registrarte entre los primeros 1000 jugadores de VANTS."
+              : code === "MEMBER"
+                ? "Crear tu cuenta en VANTS."
+                : "Cumplir el requisito oficial en la plataforma.",
+        color: v1.col,
+        forma: v1.sh,
+        icono: v1.gl,
+        rareza: code === "FOUNDER" || code === "SOCIO" ? "mythic" : "common",
+      });
+    }
+  }
+  if (cat.isLoading && xs.length === 0) return <div className="flex gap-2">{Array.from({ length: 4 }, (_, i) => <span key={i} className="sk" style={{ width: size, height: size }} />)}</div>;
   if (!xs.length) return <p className="small muted">{vacio || "Sin insignias todavía."}</p>;
   return (
     <>
@@ -134,21 +179,26 @@ export function Sello({ s }: { s: string | null | undefined }) {
   return <span className="tag" style={{ color: "#fff", background: c, borderColor: c, letterSpacing: ".08em" }} title={"Sello " + s} data-testid={"sello-" + s}>{s}</span>;
 }
 
-/** Sello del plan junto al nombre: PNG V1 + entrada 3D con destello (como el video) + brillo CSS. Clic → visor 3D. */
+/** Sello del plan o insignia junto al nombre: PNG V1 + entrada 3D con destello + brillo CSS. Clic → visor 3D. */
 export function Sello3D({ s, size = 26 }: { s: string | null | undefined; size?: number }) {
-  const d = s ? SELLOS[s.toUpperCase()] : undefined;
+  const key = s?.trim().toUpperCase();
+  const v1 = key ? DEF_V1[key] : undefined;
+  const d: DefInsignia | undefined = key
+    ? SELLOS[key] || (v1 ? { code: key, color: v1.col, forma: v1.sh, icono: v1.gl, rareza: "epic" } : undefined)
+    : undefined;
   const [abierto, setAbierto] = useState(false);
-  if (!s) return null;
-  if (!d) return <Sello s={s} />;
+  if (!key) return null;
+  if (!d) return <Sello s={key} />;
   const src = pngInsignia(d.code, size * 2);
+  const titulo = key === "CREATOR" ? "VANTS CREADOR" : key === "SOCIO" ? "VANTS" : key === "FOUNDER" ? "FOUNDER VANTS" : v1?.n || key;
   return (
     <>
-      <button type="button" className="sello-entrada inline-grid" onClick={() => setAbierto(true)} title={"Sello " + s + " · ver en 3D"} aria-label={"Sello " + s + ", ver en 3D"}>
+      <button type="button" className="sello-entrada inline-grid" onClick={() => setAbierto(true)} title={key === "SOCIO" ? "VANTS — Owner Oficial de la Organización" : "Insignia " + titulo + " · ver en 3D"} aria-label={"Insignia " + titulo + ", ver en 3D"}>
         <SelloBrillo src={src} color={d.color}>
-          <img src={src} alt={"Sello " + s} width={size} height={size} style={{ width: size, height: size, filter: "drop-shadow(0 3px 8px rgba(0,0,0,.45))" }} data-testid={"sello-" + s} draggable={false} />
+          <img src={src} alt={"Insignia " + titulo} width={size} height={size} style={{ width: size, height: size, filter: "drop-shadow(0 3px 8px rgba(0,0,0,.45))" }} data-testid={"sello-" + key} draggable={false} />
         </SelloBrillo>
       </button>
-      {abierto && <VisorModal d={d} titulo={s === "CREATOR" ? "VANTS CREADOR" : s === "SOCIO" ? "SOCIO VANTS" : "VANTS PRO"} onCerrar={() => setAbierto(false)} />}
+      {abierto && <VisorModal d={d} titulo={titulo} onCerrar={() => setAbierto(false)} />}
     </>
   );
 }
@@ -167,17 +217,47 @@ function VisorModal({ d, titulo, onCerrar }: { d: DefInsignia; titulo: string; o
   );
 }
 
-/** Sello del plan en la esquina del avatar. */
+/** Sello del plan o insignia destacada en la esquina superior derecha del avatar. */
 export function SelloAvatar({ s, size = 36 }: { s: string | null | undefined; size?: number }) {
-  const d = s ? SELLOS[s.toUpperCase()] : undefined;
-  if (!s || !d) return null;
-  const p = Math.round(size * 0.22), inner = size - 8;
-  const src = pngInsignia(d.code, inner * 2);
+  const key = s?.trim().toUpperCase();
+  const d = key ? SELLOS[key] : undefined;
+  const v1 = key ? DEF_V1[key] : undefined;
+  if (!key || (!d && !v1)) return null;
+  const color = d?.color || v1?.col || "#FF0D2E";
+  const label = key === "SOCIO" ? "VANTS — Owner Oficial de la Organización" : key === "FOUNDER" ? "FOUNDER" : d ? "Plan " + key : (v1?.n || key);
+  const p = Math.round(size * 0.22);
+  const inner = Math.max(12, size - (size <= 22 ? 4 : 8));
+  const src = pngInsignia(key, inner * 2);
   return (
-    <span className="absolute z-10 grid place-items-center rounded-full sello-entrada" style={{ top: -p, right: -p, width: size, height: size, background: "var(--grafito-1, #111318)", border: "2px solid rgba(255,255,255,.16)", boxShadow: "0 4px 12px rgba(0,0,0,.6)" }} title={"Plan " + s} data-testid={"sello-avatar-" + s}>
-      <SelloBrillo src={src} color={d.color}>
-        <img src={src} alt={"Plan " + s} width={inner} height={inner} style={{ width: inner, height: inner }} draggable={false} />
+    <span className="absolute z-10 grid place-items-center rounded-full sello-entrada pointer-events-none" style={{ top: -p, right: -p, width: size, height: size, background: "var(--grafito-1, #111318)", border: "2px solid rgba(255,255,255,.16)", boxShadow: "0 4px 12px rgba(0,0,0,.6)" }} title={label} data-testid={"sello-avatar-" + key}>
+      <SelloBrillo src={src} color={color}>
+        <img src={src} alt={label} width={inner} height={inner} style={{ width: inner, height: inner }} draggable={false} />
       </SelloBrillo>
+    </span>
+  );
+}
+
+/** Avatar del jugador con su insignia otorgada en la esquina superior derecha (mismo estilo en Perfil, Sala y Ranked). */
+export function AvatarConInsignia({
+  src,
+  name,
+  size = 44,
+  shape = "chamfer",
+  badge,
+  badgeSize,
+}: {
+  src?: string | null;
+  name: string;
+  size?: number;
+  shape?: "chamfer" | "round";
+  badge?: string | null;
+  badgeSize?: number;
+}) {
+  const resolvedBadgeSize = badgeSize ?? Math.max(18, Math.round(size * 0.48));
+  return (
+    <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
+      <AvatarImg src={src} name={name} size={size} shape={shape} />
+      <SelloAvatar s={badge} size={resolvedBadgeSize} />
     </span>
   );
 }

@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "wouter";
-import { useAuth, AUTH_ENABLED } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
 import { gameLabel } from "@/lib/format";
 import { pub } from "@/lib/api";
 
@@ -34,14 +34,13 @@ export function PageHead({ eyebrow, title, lead, actions }: { eyebrow: string; t
   );
 }
 
-export function Section({ id, eyebrow, title, more, children, className = "", nivel = 2 }: { id?: string; eyebrow?: string; title: ReactNode; more?: { to: string; label: string }; children: ReactNode; className?: string; nivel?: 1 | 2 }) {
-  const Titulo = nivel === 1 ? "h1" : "h2";
+export function Section({ id, eyebrow, title, more, children, className = "" }: { id?: string; eyebrow?: string; title: ReactNode; more?: { to: string; label: string }; children: ReactNode; className?: string }) {
   return (
     <section id={id} className={"wrap py-10 md:py-14 " + className} aria-labelledby={id ? id + "-t" : undefined}>
       <div className="flex items-end justify-between gap-4 mb-6">
         <div>
           {eyebrow && <div className="eyebrow mb-2">{eyebrow}</div>}
-          <Titulo id={id ? id + "-t" : undefined} className="d-2">{title}</Titulo>
+          <h2 id={id ? id + "-t" : undefined} className="d-2">{title}</h2>
         </div>
         {more && <Link href={more.to} className="link-arrow shrink-0" data-testid={"link-more-" + (id || "x")}>{more.label} <span aria-hidden>→</span></Link>}
       </div>
@@ -105,32 +104,29 @@ export function GameTag({ g }: { g?: any }) {
   return <span className="tag">{l}</span>;
 }
 
-/** Puerta de autenticación: lo privado solo se muestra con sesión validada por el servidor. */
+/** Puerta de autenticación: lo privado solo se muestra con sesión iniciada. */
 export function AuthGate({ children, what }: { children: ReactNode; what: string }) {
-  const { status, login } = useAuth();
+  const { status, login, signingIn, authError } = useAuth();
   if (status === "autenticado") return <>{children}</>;
   if (status === "cargando") return <div className="wrap py-10"><Skel n={2} /></div>;
   return (
     <div className="wrap py-10">
-      <div className="panel panel-pad chamfer grid gap-4 max-w-2xl" data-testid="auth-gate">
-        <div className="eyebrow">Acceso con cuenta</div>
+      <div className="panel panel-pad chamfer grid gap-4 max-w-2xl" style={{ boxShadow: "inset 0 2px 0 var(--rojo)" }} data-testid="auth-gate">
+        <div className="eyebrow">Acceso privado</div>
         <h2 className="d-2">Inicia sesión para ver {what}</h2>
-        {status === "no_disponible" ? (
-          <p className="muted">
-            El inicio de sesión funciona en el dominio oficial de VANTS. En esta vista previa no hay sesión,
-            así que no se muestra ningún dato privado.
-          </p>
-        ) : status === "error" ? (
-          <p className="muted">El servicio de identidad no respondió. Vuelve a intentarlo en unos minutos.</p>
-        ) : (
-          <p className="muted">Tus datos se guardan en VANTS y se validan en el servidor en cada petición.</p>
-        )}
-        {AUTH_ENABLED && status === "anonimo" && (
-          <div className="flex flex-wrap gap-2">
-            <button className="btn btn-rojo" onClick={() => login()} data-testid="button-login-gate">Iniciar sesión</button>
-            <button className="btn" onClick={() => login({ signup: true })} data-testid="button-signup-gate">Crear cuenta</button>
-          </div>
-        )}
+        <p className="muted">Esta sección es privada de cada jugador. Inicia sesión con tu cuenta para acceder de inmediato.</p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="btn btn-rojo"
+            disabled={signingIn}
+            onClick={() => login()}
+            data-testid="button-login-gate"
+          >
+            {signingIn ? "Conectando…" : "Continuar con Google"}
+          </button>
+        </div>
+        {authError && <p className="small" role="alert" style={{ color: "#ff5468" }}>{authError}</p>}
       </div>
     </div>
   );
@@ -145,6 +141,66 @@ export function Initials({ name, size = 40 }: { name: string; size?: number }) {
       style={{ width: size, height: size, background: "var(--grafito-3)", fontFamily: "var(--f-display)", fontWeight: 800, fontSize: size * 0.4, color: "var(--gris-1)" }}
     >
       {t}
+    </span>
+  );
+}
+
+/** Foto de jugador con referrerPolicy="no-referrer" (requerido para Google) y respaldo automático a iniciales. */
+export function AvatarImg({
+  src,
+  name,
+  size = 40,
+  shape = "chamfer",
+}: {
+  src?: string | null;
+  name: string;
+  size?: number;
+  shape?: "chamfer" | "round";
+}) {
+  const [broken, setBroken] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    setBroken(false);
+    setLoaded(false);
+  }, [src]);
+  const shapeClass = shape === "round" ? "rounded-full" : "chamfer";
+  if (!src || broken) {
+    return (
+      <span
+        aria-hidden="true"
+        className={`inline-grid place-items-center shrink-0 ${shapeClass}`}
+        style={{ width: size, height: size, background: "var(--grafito-3)", fontFamily: "var(--f-display)", fontWeight: 800, fontSize: size * 0.4, color: "var(--gris-1)" }}
+      >
+        {(name || "?").replace(/[^A-Za-z0-9ÁÉÍÓÚÑ ]/gi, "").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?"}
+      </span>
+    );
+  }
+  return (
+    <span className={`relative inline-block shrink-0 overflow-hidden ${shapeClass}`} style={{ width: size, height: size, background: "var(--grafito-3)" }}>
+      {!loaded && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 grid place-items-center"
+          style={{ fontFamily: "var(--f-display)", fontWeight: 800, fontSize: size * 0.4, color: "var(--gris-1)" }}
+        >
+          {(name || "?").replace(/[^A-Za-z0-9ÁÉÍÓÚÑ ]/gi, "").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?"}
+        </span>
+      )}
+      <img
+        src={src}
+        alt=""
+        width={size}
+        height={size}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onLoad={(e) => {
+          if (e.currentTarget.naturalWidth === 0) setBroken(true);
+          else setLoaded(true);
+        }}
+        onError={() => setBroken(true)}
+        className="w-full h-full object-cover block relative"
+        style={{ opacity: loaded ? 1 : 0, transition: "opacity 150ms ease" }}
+      />
     </span>
   );
 }

@@ -186,7 +186,7 @@ export function CanalesForm() {
     }
   };
   return (
-    <form onSubmit={submit} className="panel panel-pad grid gap-4 max-w-xl" data-testid="form-canales">
+    <form onSubmit={submit} className="panel panel-pad grid gap-4" data-testid="form-canales">
       <h2 className="d-3">Canales de directo</h2>
       <p className="small muted">Cuando entres en directo, la web lo muestra en tu perfil, avisa en la campana y publica en el canal #directos de Discord.</p>
       <div className="field"><label htmlFor="tw">Twitch</label><input id="tw" className="input" value={tw} onChange={(e) => setTw(e.target.value)} placeholder="tu_canal" maxLength={60} data-testid="input-twitch" /></div>
