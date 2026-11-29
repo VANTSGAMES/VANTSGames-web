@@ -355,6 +355,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
   }, [status, unifiedUser?.sub, unifiedUser?.picture, qc]);
 
+  useEffect(() => {
+    if (!USE_VANTS_IDENTITY || typeof window === "undefined") return;
+    const onPageShow = () => setVantsSigningIn(false);
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
+
   const effectiveSigningIn = USE_VANTS_IDENTITY ? vantsSigningIn : signingIn;
   const effectiveAuthError = USE_VANTS_IDENTITY ? vantsError : authError;
 
@@ -369,7 +376,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (USE_VANTS_IDENTITY) {
           setVantsError(null);
           setVantsSigningIn(true);
-          window.location.assign(buildGoogleStartUrl(opts?.returnTo || currentAppPath()));
+          const targetUrl = buildGoogleStartUrl(opts?.returnTo || currentAppPath());
+          try {
+            const sw = navigator.serviceWorker;
+            if (sw?.getRegistrations) {
+              await Promise.race([
+                sw.getRegistrations().then((regs) =>
+                  Promise.all(regs.map((r) => r.update().catch(() => {}))),
+                ),
+                new Promise((resolve) => setTimeout(resolve, 400)),
+              ]);
+            }
+          } catch {
+            // Continuar directamente hacia /auth/google/start
+          }
+          window.location.assign(targetUrl);
           return;
         }
         await signInWithGoogle();

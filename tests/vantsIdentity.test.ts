@@ -54,3 +54,14 @@ test("AuthProvider usa VANTS Identity (/auth/refresh, /auth/logout, buildGoogleS
   assert.ok(src.includes('credentials: "include"'), "auth.tsx debe enviar cookies HttpOnly first-party");
   assert.ok(src.includes("/int/perfil/foto"), "auth.tsx debe preservar la sincronización automática de foto");
 });
+
+test("Service Worker en vite.config.ts excluye /auth/* y main.tsx autorrecupera SW antiguos", () => {
+  const viteCfg = fs.readFileSync(path.resolve("vite.config.ts"), "utf8");
+  assert.ok(viteCfg.includes("navigateFallback: null"), "vite.config.ts debe desactivar navigateFallback para no interceptar /auth/google/start");
+  assert.ok(viteCfg.includes("/^\\/auth\\//"), "vite.config.ts debe excluir /auth/ del caché de navegación");
+  assert.ok(viteCfg.includes("skipWaiting: true"), "vite.config.ts debe activar skipWaiting");
+  assert.ok(viteCfg.includes("clientsClaim: true"), "vite.config.ts debe activar clientsClaim");
+
+  const mainSrc = fs.readFileSync(path.resolve("client/src/main.tsx"), "utf8");
+  assert.ok(mainSrc.includes('pathname.startsWith("/auth/")'), "main.tsx debe autorrecuperar navegaciones /auth/ atrapadas por un SW obsoleto");
+});

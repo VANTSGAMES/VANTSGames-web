@@ -133,7 +133,7 @@ export function VantsAiAssistant() {
           onClick={() => setOpen(true)}
           aria-label="Abrir asistente IA de VANTS GAMES"
           data-testid="vants-ai-assistant-fab"
-          className="fixed bottom-20 right-4 z-40 inline-flex items-center gap-2 px-4 h-11 chamfer border cursor-pointer transition-transform hover:scale-[1.03]"
+          className="fixed bottom-20 right-4 z-[60] inline-flex items-center gap-2 px-4 h-11 chamfer border cursor-pointer transition-transform hover:scale-[1.03]"
           style={{
             background: "var(--grafito-1)",
             borderColor: "var(--rojo)",
@@ -150,7 +150,7 @@ export function VantsAiAssistant() {
         <aside
           aria-label="Asistente IA de VANTS GAMES"
           data-testid="vants-ai-assistant-panel"
-          className="fixed bottom-20 right-4 z-50 w-[min(390px,calc(100vw-2rem))] max-h-[min(560px,calc(100vh-7rem))] flex flex-col chamfer border overflow-hidden"
+          className="fixed bottom-20 right-4 z-[60] w-[min(390px,calc(100vw-2rem))] max-h-[min(560px,calc(100vh-7rem))] flex flex-col chamfer border overflow-hidden"
           style={{
             background: "var(--grafito-1)",
             borderColor: "var(--linea)",
