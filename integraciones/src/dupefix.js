@@ -134,9 +134,10 @@ export async function borrarDuplicado(env, token, confirmar) {
     // Accesos (subs) del duplicado sin fila de vínculo (p. ej. segundo Twitch): crear uno para que
     // esos logins se fusionen con la cuenta conservada en el futuro en lugar de duplicarse.
     const esquema = await todas(db, 'PRAGMA table_info(vants_links)');
-    const nombres = new Set(esquema.map((c) => c.name));
     const obligatorias = esquema.filter((c) => c.notnull && c.dflt_value === null).map((c) => c.name);
-    const permitido = obligatorias.every((c) => ['auth0_sub', 'platform', 'platform_user_id', 'handle'].includes(c)) && nombres.has('handle');
+    const permitido = obligatorias.every((c) => ['auth0_sub', 'platform', 'handle'].includes(c) || c.name === 'platform_user_id');
+    const handlePlat = {};
+    for (const l of linksDup) if (l.handle) handlePlat[l.platform] = handlePlat[l.platform] || l.handle;
     for (const s of subs) {
       const m = String(s).match(/^(?:oauth2\|)?(twitch|discord)\|(\d+)$/);
       if (!m) continue;
@@ -144,7 +145,8 @@ export async function borrarDuplicado(env, token, confirmar) {
       if (existentes.has(clave) || vistas.has(clave)) continue;
       if (!permitido) { resumen.vinculos_nuevos = 'omitido_esquema'; continue; }
       vistas.add(clave);
-      ops.push(db.prepare('INSERT INTO vants_links (auth0_sub, platform, handle, platform_user_id) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING').bind(conservadaSub, m[1], null, m[2]));
+      ops.push(db.prepare('INSERT INTO vants_links (id, auth0_sub, platform, handle, platform_user_id) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING')
+        .bind(crypto.randomUUID(), conservadaSub, m[1], handlePlat[m[1]] || '', m[2]));
       resumen.vinculos_nuevos = (resumen.vinculos_nuevos || 0) + 1;
     }
     // Canales Twitch/Kick guardados: si la cuenta conservada no tenía, hereda los del duplicado.
