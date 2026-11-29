@@ -23,10 +23,6 @@ const todas = async (db, sql, ...a) => ((await db.prepare(sql).bind(...a).all().
 
 export async function identidades(db) {
   if (cache.val && Date.now() - cache.at < TTL) return cache.val;
-  // Garantiza la columna vitrina (idempotente): sin ella el SELECT de abajo
-  // falla en silencio (todas() traga errores) y desaparecen TODOS los
-  // perfiles — fichas, insignias, banner y logros — durante el TTL de caché.
-  await db.prepare('ALTER TABLE perfiles_publicos ADD COLUMN vitrina TEXT').run().catch(() => null);
   const padre = new Map();
   const raiz = (x) => { let r = x; while (padre.get(r) !== r) r = padre.get(r); let y = x; while (padre.get(y) !== r) { const n = padre.get(y); padre.set(y, r); y = n; } return r; };
   const nodo = (x) => { if (!padre.has(x)) padre.set(x, x); return x; };
@@ -34,9 +30,9 @@ export async function identidades(db) {
 
   const fotos = new Map((await todas(db, 'SELECT pid, url, actualizado, datos IS NOT NULL AS tiene FROM integ_foto')).map((f) => [f.pid, f]));
   const [links, players, perfiles, ranking, miembros, riot] = await Promise.all([
-    todas(db, 'SELECT auth0_sub, platform, handle, platform_user_id, avatar_url, verified FROM vants_links'),
+    todas(db, 'SELECT auth0_sub, platform, handle, platform_user_id, avatar_url FROM vants_links'),
     todas(db, 'SELECT id, auth0_sub, discord_user_id, auth_user_id, display_name, username, xp, role, avatar_url, creado_at, stats FROM players'),
-    todas(db, 'SELECT auth0_sub, nickname, redes, banner, vitrina, updated_at FROM perfiles_publicos'),
+    todas(db, 'SELECT auth0_sub, nickname, redes, banner, updated_at FROM perfiles_publicos'),
     todas(db, 'SELECT auth0_sub, faceit_id, nick, avatar, pais, nivel, elo, partidas, winrate, kd, actualizado FROM integ_ranking'),
     todas(db, 'SELECT auth0_sub FROM integ_equipo_miembros'),
     todas(db, 'SELECT auth0_sub FROM integ_riot'),
@@ -86,7 +82,7 @@ export async function identidades(db) {
     const nick = (perf && perf.nickname) || (conSub[0] && (conSub[0].display_name || conSub[0].username)) || (rk && rk.nick) || (conXp[0] && (conXp[0].display_name || conXp[0].username)) || null;
     if (!nick) continue;
     const foto = fotos.get(pid);
-    const fotoUrl = foto ? (foto.tiene ? 'https://int.vants.cc/foto/' + pid + '?v=' + encodeURIComponent(String(foto.actualizado || '').replace(/\D/g, '')) : foto.url) : null;
+    const fotoUrl = foto ? (foto.tiene ? 'https://vants-integraciones.vants.workers.dev/foto/' + pid + '?v=' + encodeURIComponent(String(foto.actualizado || '').replace(/\D/g, '')) : foto.url) : null;
     const avatar = fotoUrl || (rk && rk.avatar) || gr.links.find((l) => l.avatar_url)?.avatar_url || conXp.find((p) => p.avatar_url && !/embed\/avatars/.test(p.avatar_url))?.avatar_url || null;
     const ident = {
       pid, principal, nick, avatar, fotoPropia: !!fotoUrl,
@@ -97,18 +93,11 @@ export async function identidades(db) {
       desde: gr.players.map((p) => p.creado_at).filter(Boolean).sort()[0] || null,
       redes: (() => { try { return perf && perf.redes ? JSON.parse(perf.redes) : null; } catch { return null; } })(),
       banner: gr.perfiles.map((x) => x.banner).find(Boolean) || null,
-      vitrina: (() => { try { const v = gr.perfiles.map((x) => x.vitrina).find(Boolean); return v ? JSON.parse(v) : null; } catch { return null; } })(),
     };
     for (const s of gr.subs) porSub.set(s, ident);
     for (const p of gr.players) if (!p.auth0_sub) porSub.set('p:' + p.id, ident);
     porPid.set(pid, ident);
     lista.push(ident);
-  }
-  // Protección anti-vaciamiento: todas() se traga los errores, así que si la
-  // tabla de perfiles vino vacía pero ya había identidades en caché, se
-  // conserva la anterior en vez de cachear un borrado en cascada.
-  if (perfiles.length === 0 && cache.val && cache.val.lista.length > 0) {
-    return cache.val;
   }
   cache = { at: Date.now(), val: { porSub, porPid, lista } };
   return cache.val;
@@ -134,25 +123,19 @@ export async function perfilPublico(env, pid) {
   const roster = await todas(db, "SELECT r.rol, r.juego, t.slug, t.nombre, t.tag, t.logo_url FROM integ_roster r LEFT JOIN pt_teams t ON t.slug = 'vants' WHERE r.pid = ?", pid);
   const codigos = new Set(logros.map((l) => l.code));
   const nF = [...codigos].filter((c) => c.startsWith('f.')).length, nV = [...codigos].filter((c) => c.startsWith('v.')).length;
-  // VALORANT: únicamente con consentimiento explícito (opt-in) vía Riot Sign On (RSO) y API oficial.
+  // VALORANT: Riot ID guardado en la web (HenrikDev) o rango que sincronizó el bot.
   let valorant = null;
-  const riotLink = (id.links || []).find((l) => l.platform === 'riot' && Number(l.verified) && l.platform_user_id);
-  const subRiot = riotLink ? riotLink.auth0_sub : (riot[0] ? riot[0].auth0_sub : id.subs.find((x) => x.startsWith('google-oauth2|')) || id.subs[0]);
+  const subRiot = riot[0] ? riot[0].auth0_sub : id.subs.find((x) => x.startsWith('google-oauth2|')) || id.subs[0];
   if (subRiot) {
     const d = await datosValorant(env, subRiot).catch(() => null);
-    if (d && d.ok && d.opt_in && d.fuente === 'riot_official' && (d.tier_id || d.riot)) {
-      valorant = { riot: d.riot || null, tier: d.tier || null, tier_id: d.tier_id || null, rr: d.rr ?? null, icono: iconoTier(d.tier_id), pico: d.pico || null, fuente: d.fuente };
-    }
+    if (d && (d.tier_id || d.riot)) valorant = { riot: d.riot || null, tier: d.tier || null, tier_id: d.tier_id || null, rr: d.rr ?? null, icono: iconoTier(d.tier_id), pico: d.pico || null, fuente: d.fuente || null };
   }
   const fortnite = await fortnitePublico(env, id.subs).catch(() => null);
   const rk = id.ranking;
   const ins = await evaluar(env, id).catch(() => null);
-  // Vitrina personalizada (máx. 6, solo conseguidas) o las primeras automáticas.
-  const conseguidas = ins ? ins.conseguidas : ['MEMBER'];
-  const vitrina = Array.isArray(id.vitrina) ? id.vitrina.filter((c) => conseguidas.includes(c) || c === 'MEMBER').slice(0, 6) : [];
   return {
     pid: id.pid, nick: id.nick, avatar: id.avatar, fundador: id.fundador, xp: id.xp, desde: id.desde, redes: id.redes, banner: id.banner,
-    sello: ins ? ins.sello : null, insignias: vitrina.length ? vitrina : conseguidas,
+    sello: ins ? ins.sello : null, insignias: ins ? ins.conseguidas : ['MEMBER'],
     faceit: rk ? { nick: rk.nick, nivel: rk.nivel, elo: rk.elo, partidas: rk.partidas, winrate: rk.winrate, kd: rk.kd, pais: rk.pais, avatar: rk.avatar, url: 'https://www.faceit.com/es/players/' + encodeURIComponent(rk.nick) } : null,
     valorant,
     fortnite,

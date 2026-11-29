@@ -8,13 +8,15 @@ import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
 import { opcionesJuegos } from "@/lib/juegos";
-import { api, getAuthToken } from "@/lib/api";
+import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { PageHead, Section, Empty, Skel, ErrorBox, AuthGate, GameTag, Initials } from "@/components/ui-vants";
-import { VantsAiConsole } from "@/components/ai/VantsAiConsole";
+import { PageHead, Section, Empty, Skel, ErrorBox, GameTag, Initials, AuthGate } from "@/components/ui-vants";
+import { AvatarConInsignia } from "@/components/Insignia3D";
+import { useVitrinaGuardada } from "@/components/VitrinaInsignias";
 import { useFeedback } from "@/components/FeedbackProvider";
 import { NivelFaceit } from "./PerfilFaceit";
 import { fecha, hora, gameLabel } from "@/lib/format";
+import { getSavedPlayerAvatar, resolveAvatarBadge, resolveSyncedAvatar } from "@/lib/playerProfileMeta";
 import {
   filterAndSortRankingFaceit,
   filterRankingXp,
@@ -24,8 +26,8 @@ import {
 
 /* ------------------------------------------------------------------ tipos */
 export type EquipoRef = { slug: string; nombre: string; tag: string | null; juego: string };
-export type FilaFaceit = { pos: number; pid?: string | null; vants?: string | null; fundador?: boolean; nick: string; avatar: string | null; pais: string | null; nivel: number | null; elo: number | null; partidas: number | null; winrate: number | null; kd: number | null; url: string; equipo: EquipoRef | null; actualizado: string };
-export type FilaXp = { pos: number; pid?: string | null; avatar?: string | null; nick: string; xp: number; fundador: boolean; equipo: EquipoRef | null };
+export type FilaFaceit = { pos: number; pid?: string | null; vants?: string | null; fundador?: boolean; sello?: string | null; nick: string; avatar: string | null; pais: string | null; nivel: number | null; elo: number | null; partidas: number | null; winrate: number | null; kd: number | null; url: string; equipo: EquipoRef | null; actualizado: string };
+export type FilaXp = { pos: number; pid?: string | null; avatar?: string | null; sello?: string | null; nick: string; xp: number; fundador: boolean; equipo: EquipoRef | null };
 type Miembro = { id?: string; nick: string; rol: string; unido: string; yo?: boolean };
 type MiEquipo = { slug: string; nombre: string; tag: string | null; juego: string; region: string | null; logo_url?: string | null; capitan: boolean; codigo: string | null; miembros: Miembro[] };
 type Inscripcion = { id: string; slug: string; name: string; tag: string; status: string; created_at: string; torneo: string | null; starts_at: string | null; estado: string | null; game_slug: string | null };
@@ -101,8 +103,8 @@ export function TablaRankingFaceit({ filas, max }: { filas: FilaFaceit[]; max?: 
         {vis.map((r) => (
           <li key={r.nick + r.pos} className="row grid-cols-[40px_1fr_auto] md:grid-cols-[48px_1fr_180px_56px_80px_70px] items-center">
             <span className="num" style={{ color: r.pos <= 3 ? "var(--rojo)" : "var(--gris-2)" }}>{String(r.pos).padStart(2, "0")}</span>
-            <EnlaceJugador pid={r.pid} url={r.url} className="flex items-center gap-3 min-w-0 hover:text-[var(--rojo)]" testid={"ranking-jugador-" + r.pos}>
-              {r.avatar ? <img src={r.avatar} alt="" width={32} height={32} className="rounded-full" loading="lazy" /> : <Initials name={r.vants || r.nick} size={32} />}
+            <EnlaceJugador pid={r.pid} url={r.url} className="flex items-center gap-3.5 min-w-0 hover:text-[var(--rojo)]" testid={"ranking-jugador-" + r.pos}>
+              <AvatarConInsignia src={r.avatar} name={r.vants || r.nick} size={36} shape="round" badge={r.sello || resolveAvatarBadge({ fundador: r.fundador, registered: true })} badgeSize={18} />
               <span className="min-w-0 grid">
                 <span className="font-semibold truncate">{r.vants || r.nick}</span>
                 {r.vants && r.vants.toLowerCase() !== r.nick.toLowerCase() && <span className="text-xs muted truncate">FACEIT · {r.nick}</span>}
@@ -133,12 +135,8 @@ function PodioFaceit({ top }: { top: FilaFaceit[] }) {
           className="panel panel-pad chamfer grid gap-4 content-between hover:bg-[var(--grafito-2)] transition-colors"
         >
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              {r.avatar ? (
-                <img src={r.avatar} alt="" width={48} height={48} className="chamfer object-cover shrink-0" style={{ width: 48, height: 48 }} loading="lazy" />
-              ) : (
-                <Initials name={r.vants || r.nick} size={48} />
-              )}
+            <div className="flex items-center gap-3.5 min-w-0">
+              <AvatarConInsignia src={r.avatar} name={r.vants || r.nick} size={48} badge={r.sello || resolveAvatarBadge({ fundador: r.fundador, registered: true })} badgeSize={22} />
               <div className="min-w-0">
                 <div className="eyebrow" style={{ color: idx === 0 ? "var(--rojo)" : "var(--gris-2)" }}>
                   #{String(r.pos).padStart(2, "0")} · {idx === 0 ? "Líder ELO" : "Top 3"}
@@ -179,15 +177,98 @@ const TEAM_FILTERS: { v: TeamPresenceFilter; l: string }[] = [
   { v: "agentes_libres", l: "Agentes libres" },
 ];
 
-export function RankingVants() {
+export function RankingVants({ embedded = false }: { embedded?: boolean }) {
+  const { status, user } = useAuth();
   const q = useRanking();
+  const cuentasQ = useApi<{ jugadores: { pid: string; nick: string; avatar: string | null; sello?: string | null; fundador?: boolean }[] }>("/int/jugadores");
+  const perfilPropio = useApi<{ nickname: string | null }>("/api/account/perfil", { auth: true, enabled: status === "autenticado" });
   const [tab, setTab] = useState<"faceit" | "xp">("faceit");
   const [busqueda, setBusqueda] = useState("");
   const [teamFilter, setTeamFilter] = useState<TeamPresenceFilter>("todos");
   const [sort, setSort] = useState<RankingSort>("elo");
 
-  const f = q.data?.faceit || [];
-  const x = q.data?.xp || [];
+  const savedAvatar = getSavedPlayerAvatar(user?.sub);
+  const vitrina = useVitrinaGuardada(user?.sub);
+  const myNick = (perfilPropio.data?.nickname || user?.nickname || user?.name || "").trim();
+  const myNickLower = myNick.toLowerCase();
+
+  const cuentaLookup = useMemo(() => {
+    const byPid = new Map<string, { avatar: string | null; sello?: string | null; fundador?: boolean }>();
+    const byNick = new Map<string, { avatar: string | null; sello?: string | null; fundador?: boolean }>();
+    for (const c of cuentasQ.data?.jugadores || []) {
+      byPid.set(c.pid, c);
+      byNick.set(c.nick.trim().toLowerCase(), c);
+    }
+    return { byPid, byNick };
+  }, [cuentasQ.data?.jugadores]);
+
+  const f = useMemo(() => {
+    const raw = q.data?.faceit || [];
+    return raw.map((r) => {
+      const matched = (r.pid && cuentaLookup.byPid.get(r.pid)) || cuentaLookup.byNick.get((r.vants || r.nick).trim().toLowerCase());
+      const isMe =
+        status === "autenticado" &&
+        Boolean(
+          (user?.sub && r.pid === user.sub) ||
+            (myNickLower && ((r.vants || "").trim().toLowerCase() === myNickLower || r.nick.trim().toLowerCase() === myNickLower)),
+        );
+      return {
+        ...r,
+        avatar: resolveSyncedAvatar({
+          apiAvatar: r.avatar || matched?.avatar || null,
+          isCurrentUser: isMe,
+          savedAvatar,
+          accountPicture: user?.picture,
+        }),
+        sello: resolveAvatarBadge({
+          preferredBadge: isMe ? vitrina[0] : null,
+          sello: r.sello || matched?.sello,
+          fundador: r.fundador || matched?.fundador,
+          registered: true,
+        }),
+      };
+    });
+  }, [q.data?.faceit, cuentaLookup, status, user, myNickLower, savedAvatar, vitrina]);
+
+  const x = useMemo(() => {
+    const raw = q.data?.xp || [];
+    let matchedSelf = false;
+    const mapped = raw.map((r) => {
+      const matched = (r.pid && cuentaLookup.byPid.get(r.pid)) || cuentaLookup.byNick.get(r.nick.trim().toLowerCase());
+      const isMe =
+        status === "autenticado" &&
+        Boolean((user?.sub && r.pid === user.sub) || (myNickLower && r.nick.trim().toLowerCase() === myNickLower));
+      if (isMe) matchedSelf = true;
+      return {
+        ...r,
+        avatar: resolveSyncedAvatar({
+          apiAvatar: r.avatar || matched?.avatar || null,
+          isCurrentUser: isMe,
+          savedAvatar,
+          accountPicture: user?.picture,
+        }),
+        sello: resolveAvatarBadge({
+          preferredBadge: isMe ? vitrina[0] : null,
+          sello: r.sello || matched?.sello,
+          fundador: r.fundador || matched?.fundador,
+          registered: true,
+        }),
+      };
+    });
+    if (status === "autenticado" && user && myNick && !matchedSelf) {
+      mapped.push({
+        pos: mapped.length + 1,
+        pid: null,
+        avatar: resolveSyncedAvatar({ isCurrentUser: true, savedAvatar, accountPicture: user.picture }),
+        sello: resolveAvatarBadge({ preferredBadge: vitrina[0], registered: true }),
+        nick: myNick,
+        xp: 0,
+        fundador: false,
+        equipo: null,
+      });
+    }
+    return mapped;
+  }, [q.data?.xp, cuentaLookup, status, user, myNick, myNickLower, savedAvatar, vitrina]);
 
   const fFiltered = useMemo(
     () => filterAndSortRankingFaceit(f, { query: busqueda, teamFilter, sort }),
@@ -208,8 +289,10 @@ export function RankingVants() {
 
   return (
     <>
-      <PageHead eyebrow="Ranking global" title={<>Ranking <span style={{ color: "var(--rojo)" }}>VANTS</span></>} lead="Clasificación de los jugadores registrados en VANTS. Pulsa un jugador para ver su perfil. El ELO y el nivel salen de FACEIT (CS2) al vincular la cuenta; la XP se gana en la plataforma." />
-      <div className="wrap grid gap-4">
+      {!embedded && (
+        <PageHead eyebrow="VANTS Ranked" title={<>Ranking <span style={{ color: "var(--rojo)" }}>VANTS</span></>} lead="Clasificación de los jugadores registrados en VANTS. Pulsa un jugador para ver su perfil. El ELO y el nivel salen de FACEIT (CS2) al vincular la cuenta; la XP se gana en la plataforma." />
+      )}
+      <div className={embedded ? "grid gap-4" : "wrap grid gap-4"}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="tabs" role="tablist">
             <button role="tab" className="tab" aria-selected={tab === "faceit"} onClick={() => setTab("faceit")} data-testid="tab-ranking-faceit">ELO FACEIT</button>
@@ -300,7 +383,7 @@ export function RankingVants() {
                 {xFiltered.map((r) => (
                   <li key={r.nick + r.pos} className="row grid-cols-[48px_1fr_auto] md:grid-cols-[48px_1fr_180px_90px] items-center">
                     <span className="num" style={{ color: r.pos <= 3 ? "var(--rojo)" : "var(--gris-2)" }}>{String(r.pos).padStart(2, "0")}</span>
-                    <EnlaceJugador pid={r.pid} className="flex items-center gap-2 min-w-0 hover:text-[var(--rojo)]" testid={"ranking-xp-" + r.pos}>{r.avatar ? <img src={r.avatar} alt="" width={28} height={28} className="rounded-full" loading="lazy" /> : <Initials name={r.nick} size={28} />}<span className="font-semibold truncate">{r.nick}</span>{r.fundador && <span className="tag tag-rojo">Fundador</span>}</EnlaceJugador>
+                    <EnlaceJugador pid={r.pid} className="flex items-center gap-3 min-w-0 hover:text-[var(--rojo)]" testid={"ranking-xp-" + r.pos}><AvatarConInsignia src={r.avatar} name={r.nick} size={32} shape="round" badge={r.sello || resolveAvatarBadge({ fundador: r.fundador, registered: true })} badgeSize={17} /><span className="font-semibold truncate">{r.nick}</span>{r.fundador && <span className="tag tag-rojo">Fundador</span>}</EnlaceJugador>
                     <span className="hidden md:block min-w-0"><EquipoMini e={r.equipo} /></span>
                     <span className="num text-right">{r.xp}</span>
                   </li>
@@ -824,18 +907,10 @@ export function Publicar() {
         ) : (
           <div className="wrap grid gap-6">
             <div className="tabs" role="tablist">
-              {[
-                ["torneos", "Torneos"],
-                ["inscripciones", "Inscripciones" + (r ? " (" + r.inscripciones.filter((i) => i.status === "pendiente").length + ")" : "")],
-                ["anuncios", "Anuncios"],
-                ["eventos", "Eventos"],
-                ["ai", "VANTS Core AI"],
-              ].map(([v, l]) => <button key={v} role="tab" className="tab" aria-selected={tab === v} onClick={() => setTab(v)} data-testid={"tab-publicar-" + v}>{l}</button>)}
+              {[["torneos", "Torneos"], ["inscripciones", "Inscripciones" + (r ? " (" + r.inscripciones.filter((i) => i.status === "pendiente").length + ")" : "")], ["anuncios", "Anuncios"], ["eventos", "Eventos"]].map(([v, l]) => <button key={v} role="tab" className="tab" aria-selected={tab === v} onClick={() => setTab(v)} data-testid={"tab-publicar-" + v}>{l}</button>)}
             </div>
             {aviso}
-            {tab === "ai" ? (
-              <VantsAiConsole getAccessToken={getAuthToken} />
-            ) : res.isLoading ? <Skel n={3} /> : res.error ? <ErrorBox error={res.error} what="el panel" /> : r && (
+            {res.isLoading ? <Skel n={3} /> : res.error ? <ErrorBox error={res.error} what="el panel" /> : r && (
               <>
                 {tab === "torneos" && (
                   <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr] items-start">

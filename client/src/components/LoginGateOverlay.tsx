@@ -1,0 +1,157 @@
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "wouter";
+import { useAuth } from "@/lib/auth";
+import { Mark } from "./ui-vants";
+import { LOGIN_PROMPT_STORAGE_KEY, shouldShowLoginPrompt } from "@/lib/loginPrompt";
+
+function readDismissed(): boolean {
+  try {
+    return sessionStorage.getItem(LOGIN_PROMPT_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function saveDismissed(): void {
+  try {
+    sessionStorage.setItem(LOGIN_PROMPT_STORAGE_KEY, "1");
+  } catch {
+    // Entornos sin sessionStorage disponible
+  }
+}
+
+export function GoogleIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3.01h3.87c2.26-2.08 3.56-5.15 3.56-8.66z" />
+      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3.01c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A12 12 0 0 0 12 24z" />
+      <path fill="#FBBC05" d="M5.29 14.28A7.2 7.2 0 0 1 4.91 12c0-.79.14-1.56.38-2.28V6.62H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.38l4-3.1z" />
+      <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.62l4 3.1c.94-2.84 3.59-4.95 6.71-4.95z" />
+    </svg>
+  );
+}
+
+/**
+ * Apartado de inicio de sesión inmediato al entrar en la página.
+ * Pide iniciar sesión nada más abrir VANTS GAMES y permite continuar con cuenta VANTS (Auth0) o Google.
+ */
+export function LoginGateOverlay() {
+  const [path] = useLocation();
+  const { status, login, signingIn, authError } = useAuth();
+  const [dismissed, setDismissed] = useState<boolean>(() => readDismissed());
+
+  const visible = shouldShowLoginPrompt({
+    authStatus: status,
+    firebaseSignedIn: status === "autenticado",
+    firebaseReady: status !== "cargando",
+    path,
+    dismissed,
+  });
+
+  useEffect(() => {
+    if (!visible) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        saveDismissed();
+        setDismissed(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [visible]);
+
+  if (!visible) return null;
+
+  const cerrarVisitante = () => {
+    saveDismissed();
+    setDismissed(true);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
+      style={{ background: "rgba(5, 5, 7, 0.9)", backdropFilter: "blur(10px)" }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="login-entry-title"
+      data-testid="login-entry-gate"
+    >
+      <div
+        className="relative w-full max-w-md chamfer border overflow-hidden my-auto"
+        style={{
+          background: "var(--grafito-1)",
+          borderColor: "var(--linea)",
+          boxShadow: "0 28px 80px rgba(0, 0, 0, 0.85), inset 0 2px 0 var(--rojo)",
+        }}
+      >
+        <div className="hero-fondo absolute inset-0 opacity-45 pointer-events-none" aria-hidden="true" />
+        <div className="relative p-7 sm:p-8 grid gap-6">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Mark size={30} />
+              <span className="d-3" style={{ letterSpacing: "0.14em", fontSize: "1.1rem" }}>
+                VANTS<span style={{ color: "var(--gris-2)", fontWeight: 600 }}> GAMES</span>
+              </span>
+            </div>
+            <span className="eyebrow">Acceso</span>
+          </div>
+
+          <div className="grid gap-2">
+            <h2 id="login-entry-title" className="d-2">
+              Inicia sesión para entrar a <span style={{ color: "var(--rojo)" }}>VANTS</span>
+            </h2>
+            <p className="small muted">
+              Conecta tu cuenta para acceder a tu perfil de jugador, clips privados, torneos, planes, tienda y estadísticas del circuito.
+            </p>
+          </div>
+
+          <div className="grid gap-2.5">
+            <button
+              type="button"
+              className="btn btn-rojo w-full justify-center flex items-center gap-2.5"
+              disabled={signingIn}
+              onClick={() => login()}
+              data-testid="entry-login-google"
+            >
+              <GoogleIcon />
+              <span>{signingIn ? "Conectando con Google…" : "Continuar con Google"}</span>
+            </button>
+          </div>
+
+          {authError && (
+            <p className="small" role="alert" style={{ color: "#ff5468" }} data-testid="entry-login-error">
+              {authError}
+            </p>
+          )}
+
+          <div
+            className="pt-4 border-t flex flex-wrap items-center justify-between gap-3 text-xs"
+            style={{ borderColor: "var(--linea-suave)" }}
+          >
+            <button
+              type="button"
+              className="underline muted hover:text-white cursor-pointer"
+              onClick={cerrarVisitante}
+              data-testid="entry-continue-guest"
+            >
+              Explorar sin cuenta
+            </button>
+            <div className="flex items-center gap-3 muted">
+              <Link href="/privacidad" className="hover:text-white" onClick={cerrarVisitante}>
+                Privacidad
+              </Link>
+              <Link href="/terminos" className="hover:text-white" onClick={cerrarVisitante}>
+                Términos
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

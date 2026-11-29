@@ -19,19 +19,3 @@ worker/assets.js
 !client/.env
 client/dist-web/
 dist-web/
-
-# IDE & Android build artifacts / signing keys
-.idea/
-android/.gradle/
-android/build/
-android/app/build/
-android/local.properties
-*.jks
-*.keystore
-*.aab
-*.exe
-/VANTSMovil*.apk
-client/public/*.apk
-client/public/*.aab
-client/public/*.exe
-dist-app/

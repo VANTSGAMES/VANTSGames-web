@@ -64,22 +64,19 @@ import {
 import { validateMissionProgressNote } from "../client/src/lib/missionsHelpers.ts";
 import { validateCustomPollDraft } from "../client/src/lib/votingHelpers.ts";
 import { validateEventDraft, validateRsvpRoleNote } from "../client/src/lib/eventsHelpers.ts";
+import { getGcpRuntimeConfig } from "./lib/geminiClient.ts";
+import {
+  getPagerDutyStatus,
+  sendPagerDutyEvent,
+  validatePagerDutyEventInput,
+} from "./lib/pagerduty.ts";
 
 /**
  * Proxy de desarrollo/preview hacia la API de Vantsgames (Cloudflare Worker)
- * + endpoints /api/pro/* respaldados por Cloud SQL (PostgreSQL) y Google OAuth 2.0.
+ * + endpoints /api/pro/* y /api/community/* con Google OAuth 2.0 (semiotic-ion-508913-r1) y Auth0.
  */
 const API_ORIGIN = (process.env.VANTS_API_ORIGIN || "https://vants.cc").replace(/\/$/, "");
-const FN_ORIGIN = (
-  process.env.VANTS_FN_ORIGIN ||
-  process.env.VITE_FN_ORIGIN ||
-  "https://fn.vants.cc"
-).replace(/\/$/, "");
-const INT_ORIGIN = (
-  process.env.VANTS_INT_ORIGIN ||
-  process.env.VITE_INT_ORIGIN ||
-  "https://int.vants.cc"
-).replace(/\/$/, "");
+const FN_ORIGIN = (process.env.VANTS_FN_ORIGIN || "https://fn.vants.cc").replace(/\/$/, "");
 const UA_FALLBACK = "Mozilla/5.0 (compatible; VantsgamesWeb/1.0; +https://github.com/VANTSGAMES/vantsgames-web)";
 
 const VALID_SERVICES = new Set([
@@ -128,52 +125,52 @@ async function resolveDbUser(req: AuthRequest) {
 }
 
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
-  // Diagnóstico público (sin exponer valores secretos) del proyecto 238603325169 y los 10 servicios Workspace
-  app.get("/api/pro/config-status", (_req: Request, res: Response) => {
-    res.json({
-      project: {
-        gcpProjectId: process.env.GCP_PROJECT_ID || process.env.VITE_GOOGLE_CLOUD_PROJECT_ID || "semiotic-ion-508913-r1",
-        gcpProjectNumber: process.env.GCP_PROJECT_NUMBER || "238603325169",
-        resourceName: `projects/${process.env.GCP_PROJECT_NUMBER || "238603325169"}`,
-      },
-      secretsConfiguredInEnv: {
-        VITE_INT_ORIGIN: Boolean(process.env.VITE_INT_ORIGIN),
-        VITE_FN_ORIGIN: Boolean(process.env.VITE_FN_ORIGIN),
-        VITE_GOOGLE_CLOUD_PROJECT_ID: Boolean(process.env.VITE_GOOGLE_CLOUD_PROJECT_ID),
-        VITE_GOOGLE_OAUTH_CLIENT_ID: Boolean(process.env.VITE_GOOGLE_OAUTH_CLIENT_ID),
-        GCP_PROJECT_ID: Boolean(process.env.GCP_PROJECT_ID),
-        GCP_PROJECT_NUMBER: Boolean(process.env.GCP_PROJECT_NUMBER),
-        GEMINI_API_KEY: Boolean(process.env.GEMINI_API_KEY),
-      },
-      effectiveDefaultsActive: {
-        VITE_INT_ORIGIN: INT_ORIGIN,
-        VITE_FN_ORIGIN: FN_ORIGIN,
-        VITE_GOOGLE_CLOUD_PROJECT_ID: process.env.VITE_GOOGLE_CLOUD_PROJECT_ID || process.env.GCP_PROJECT_ID || "semiotic-ion-508913-r1",
-        VITE_GOOGLE_OAUTH_CLIENT_ID:
-          process.env.VITE_GOOGLE_OAUTH_CLIENT_ID ||
-          "238603325169-k1kv9sd18gj09skun2570etpdnnkqj5b.apps.googleusercontent.com",
-        GCP_PROJECT_ID: process.env.GCP_PROJECT_ID || "semiotic-ion-508913-r1",
-        GCP_PROJECT_NUMBER: process.env.GCP_PROJECT_NUMBER || "238603325169",
-      },
-      workspaceServices: Array.from(VALID_SERVICES),
-      requiredGoogleCloudApis: [
-        "drive.googleapis.com",
-        "picker.googleapis.com",
-        "docs.googleapis.com",
-        "sheets.googleapis.com",
-        "slides.googleapis.com",
-        "gmail.googleapis.com",
-        "calendar-json.googleapis.com",
-        "tasks.googleapis.com",
-        "chat.googleapis.com",
-        "forms.googleapis.com",
-        "meet.googleapis.com",
-        "games.googleapis.com",
-      ],
-    });
+  // ---------------- Runtime GCP / Cloudflare / PagerDuty Config (solo metadatos públicos, sin secretos) ----------------
+  app.get("/api/runtime/config", (_req: Request, res: Response) => {
+    res.setHeader("cache-control", "no-store");
+    res.json({ ok: true, ...getGcpRuntimeConfig(), pagerduty: getPagerDutyStatus() });
   });
 
-  // ---------------- VANTS Pro API (Cloud SQL + Google OAuth 2.0) ----------------
+  // ---------------- Operaciones · Envío controlado de eventos a PagerDuty (solo administradores) ----------------
+  app.post("/api/ops/pagerduty/event", requireAuth, async (req: AuthRequest, res: Response) => {
+    try {
+      if (!req.user?.uid) return res.status(401).json({ error: "Inicia sesión para continuar." });
+      if (!isCommunityModerator(req.user?.email)) {
+        return res.status(403).json({ error: "Solo administradores u owners pueden enviar alertas operativas." });
+      }
+      const validated = validatePagerDutyEventInput({
+        action: req.body?.action,
+        severity: req.body?.severity,
+        summary: req.body?.summary,
+        source: req.body?.source,
+        component: req.body?.component,
+        group: req.body?.group,
+        dedupKey: req.body?.dedupKey,
+        url: req.body?.url,
+        customDetails: req.body?.customDetails,
+      });
+      if (!validated.ok) return res.status(400).json({ error: validated.error });
+      const result = await sendPagerDutyEvent(validated.data);
+      if (result.skipped) {
+        return res.status(503).json({
+          ok: false,
+          error: "PAGERDUTY_ROUTING_KEY no está configurada en el servidor.",
+        });
+      }
+      if (!result.sent) {
+        return res.status(502).json({
+          ok: false,
+          error: result.message || "PagerDuty rechazó el evento.",
+        });
+      }
+      res.status(202).json({ ok: true, dedupKey: result.dedupKey || null });
+    } catch (error: any) {
+      console.error("POST /api/ops/pagerduty/event failed:", error);
+      res.status(500).json({ error: "No se pudo despachar el evento a PagerDuty." });
+    }
+  });
+
+  // ---------------- VANTS Pro API (PostgreSQL / fallback local + Google OAuth 2.0) ----------------
   app.get("/api/pro/me", requireAuth, async (req: AuthRequest, res: Response) => {
     try {
       const user = await resolveDbUser(req);

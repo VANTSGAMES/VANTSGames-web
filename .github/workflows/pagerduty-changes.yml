@@ -1,0 +1,71 @@
+name: "PagerDuty · GitHub Changes"
+
+# Registra cambios en PagerDuty (Change Events API v2) cuando se fusiona un PR
+# o se integra código en `main`, siguiendo https://docs.pagerduty.com/integrations/github-changes
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pagerduty-change-event:
+    if: github.event_name == 'push' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enviar Change Event a PagerDuty
+        env:
+          PD_CHANGE_KEY: ${{ secrets.PAGERDUTY_CHANGE_ROUTING_KEY || secrets.PAGERDUTY_ROUTING_KEY }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          ACTOR: ${{ github.actor }}
+          COMMIT_SHA: ${{ github.sha }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          COMPARE_URL: ${{ github.event.compare }}
+        run: |
+          if [ -z "$PD_CHANGE_KEY" ]; then
+            echo "PAGERDUTY_CHANGE_ROUTING_KEY / PAGERDUTY_ROUTING_KEY no configurada; omitiendo."
+            exit 0
+          fi
+
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            SUMMARY="PR #$PR_NUMBER fusionado en $REPO: $PR_TITLE"
+            LINK_URL="$PR_URL"
+            LINK_TEXT="Ver Pull Request #$PR_NUMBER en GitHub"
+          else
+            FIRST_LINE="$(printf '%s' "$COMMIT_MSG" | head -n 1)"
+            SUMMARY="Push en main ($REPO): ${FIRST_LINE:-$COMMIT_SHA}"
+            LINK_URL="${COMPARE_URL:-https://github.com/$REPO/commit/$COMMIT_SHA}"
+            LINK_TEXT="Ver cambio en GitHub"
+          fi
+
+          jq -n \
+            --arg key "$PD_CHANGE_KEY" \
+            --arg summary "${SUMMARY:0:1024}" \
+            --arg repo "$REPO" \
+            --arg actor "$ACTOR" \
+            --arg sha "$COMMIT_SHA" \
+            --arg event "$EVENT_NAME" \
+            --arg href "$LINK_URL" \
+            --arg text "$LINK_TEXT" \
+            '{
+              routing_key: $key,
+              payload: {
+                summary: $summary,
+                source: $repo,
+                custom_details: {
+                  repository: $repo,
+                  actor: $actor,
+                  commit: $sha,
+                  trigger: $event
+                }
+              },
+              links: [{ href: $href, text: $text }]
+            }' | curl -fsS -X POST -H "Content-Type: application/json" -d @- https://events.pagerduty.com/v2/change/enqueue

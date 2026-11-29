@@ -1,0 +1,210 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { NAV, PERFIL_LINKS } from "../client/src/lib/nav";
+
+test("NAV pública expone exactamente Ranked, Equipos, Sala y Comunidad sin desplegables", () => {
+  const allBases = NAV.map((g) => g.base);
+  const allTos = NAV.flatMap((g) => g.links.map((l) => l.to));
+  const forbidden = ["/torneos", "/clips", "/membresias", "/tienda"];
+
+  for (const route of forbidden) {
+    assert.equal(
+      allBases.some((b) => b === route || b.startsWith(route + "/")),
+      false,
+      `NAV base no debe incluir ${route}`,
+    );
+    assert.equal(
+      allTos.some((to) => to === route || to.startsWith(route + "/")),
+      false,
+      `NAV links no deben incluir ${route}`,
+    );
+  }
+  assert.deepEqual(
+    NAV.map((g) => ({ label: g.label, base: g.base, sublinks: g.links.length })),
+    [
+      { label: "Ranked", base: "/ranked", sublinks: 0 },
+      { label: "Equipos", base: "/equipos", sublinks: 0 },
+      { label: "Sala", base: "/sala", sublinks: 0 },
+      { label: "Comunidad", base: "/comunidad", sublinks: 0 },
+    ],
+    "NAV pública debe ser exactamente Ranked, Equipos, Sala y Comunidad sin desplegables",
+  );
+});
+
+test("PERFIL_LINKS mantiene solo Mi perfil, Estadísticas, Planes e Insignias y logros", () => {
+  const tos = PERFIL_LINKS.map((l) => l.to);
+  const labels = PERFIL_LINKS.map((l) => l.label);
+  assert.deepEqual(
+    PERFIL_LINKS.map((l) => ({ label: l.label, to: l.to })),
+    [
+      { label: "Mi perfil", to: "/perfil" },
+      { label: "Estadísticas", to: "/perfil/estadisticas" },
+      { label: "Planes", to: "/perfil/membresia" },
+      { label: "Insignias y logros", to: "/perfil/logros" },
+    ],
+  );
+  for (const forbiddenTo of ["/perfil/torneos", "/perfil/equipos", "/perfil/clips", "/perfil/tienda", "/workspace", "/perfil/cuentas", "/nube", "/perfil/ajustes"]) {
+    assert.equal(tos.includes(forbiddenTo), false, `PERFIL_LINKS no debe incluir ${forbiddenTo}`);
+  }
+  for (const forbiddenLabel of ["Torneos", "Mis equipos", "Clips", "Tienda", "Workspace Pro", "Cuentas vinculadas", "Mi Nube VANTS", "VANTS Cloud", "Configuración"]) {
+    assert.equal(labels.includes(forbiddenLabel), false, `PERFIL_LINKS no debe incluir ${forbiddenLabel}`);
+  }
+  const perfil = fs.readFileSync(path.resolve("client/src/pages/Perfil.tsx"), "utf8");
+  assert.ok(perfil.includes('data-testid="perfil-card-planes"'), "Mi perfil debe tener acceso a Planes");
+  assert.ok(perfil.includes('data-testid="perfil-card-estadisticas"'), "Mi perfil debe tener acceso a Estadísticas");
+  assert.ok(perfil.includes('data-testid="perfil-card-cuentas"'), "Mi perfil debe tener acceso a Cuentas vinculadas");
+  assert.ok(perfil.includes('data-testid="perfil-card-cloud"') && perfil.includes("VANTS Cloud"), "Mi perfil debe tener acceso a VANTS Cloud");
+  assert.ok(perfil.includes('data-testid="perfil-card-configuracion"'), "Mi perfil debe tener acceso a Configuración");
+  assert.ok(perfil.includes('data-testid="perfil-card-soporte"') && perfil.includes('href="/perfil/soporte"'), "Mi perfil debe tener acceso a Soporte");
+  assert.ok(perfil.includes('data-testid="ajustes-perfil-preview"'), "Nombre público debe mostrar vista previa del perfil con insignia");
+  assert.ok(perfil.includes("<SelloAvatar s={sello} size={40} />") && perfil.includes("<SelloAvatar s={selloAvatar} size={36} />"), "La insignia debe ir en la esquina del avatar en Mi perfil y Nombre público");
+  const nube = fs.readFileSync(path.resolve("client/src/pages/NubeFirebase.tsx"), "utf8");
+  assert.ok(nube.includes('title="VANTS Cloud"'), "NubeFirebase debe llamarse VANTS Cloud");
+  assert.equal(nube.includes("Mi Nube VANTS"), false, "NubeFirebase no debe conservar el nombre Mi Nube VANTS");
+});
+
+test("Home.tsx no muestra secciones públicas de Planes, Tienda, Clips, Torneos, Comunidad ni Ranking global", () => {
+  const home = fs.readFileSync(path.resolve("client/src/pages/Home.tsx"), "utf8");
+  for (const forbiddenId of ['id="membresias"', 'id="tienda"', 'id="clips"', 'id="torneos"', 'id="eventos"', 'id="noticias"', 'id="twitch"', 'id="agenda"', 'id="ranking"', "Ranking global"]) {
+    assert.equal(home.includes(forbiddenId), false, `Home.tsx no debe incluir ${forbiddenId}`);
+  }
+  const sala = fs.readFileSync(path.resolve("client/src/pages/Sala.tsx"), "utf8");
+  assert.ok(sala.includes("<RankingVants embedded />"), "Ranked en Sala.tsx debe incluir RankingVants embebido");
+  assert.ok(sala.includes("<EquiposCTA />"), "Equipos en Sala.tsx debe incluir gestión de equipos");
+});
+
+test("Comunidad incluye Mis clips (privado), Torneos y Tienda, sin las secciones antiguas de CONNECT", () => {
+  const comunidad = fs.readFileSync(path.resolve("client/src/pages/Comunidad.tsx"), "utf8");
+  assert.ok(comunidad.includes('id="mis-clips-privados"'), "Comunidad debe incluir la sección mis-clips-privados");
+  assert.ok(comunidad.includes('<AuthGate what="tus clips privados">'), "Clips dentro de Comunidad debe estar protegido con AuthGate");
+  assert.ok(comunidad.includes("<MiBiblioteca />"), "Clips dentro de Comunidad debe mostrar la biblioteca privada del jugador");
+  assert.ok(comunidad.includes('id="torneos-comunidad"'), "Comunidad debe incluir la sección de Torneos");
+  assert.ok(comunidad.includes("<TorneosLista embedded />"), "Comunidad debe renderizar TorneosLista embebido");
+  assert.ok(comunidad.includes('id="tienda-comunidad"'), "Comunidad debe incluir la sección de Tienda");
+  assert.ok(comunidad.includes("<TiendaContenido embedded />"), "Comunidad debe renderizar TiendaContenido embebido");
+  for (const removed of [
+    "Buscador LFG / Scrims",
+    "Muro / Foro",
+    "Misiones Semanales",
+    "Votaciones y Pick'em",
+    "Eventos y Showmatches",
+    'id="lfg-comunidad"',
+    'id="foro-comunidad"',
+    'id="misiones-comunidad"',
+    'id="votaciones-comunidad"',
+    'id="eventos-comunidad"',
+    'id="actividad"',
+    'id="noticias-c"',
+  ]) {
+    assert.equal(comunidad.includes(removed), false, `Comunidad.tsx no debe incluir ${removed}`);
+  }
+});
+
+test("App.tsx protege con Privado/AuthGate las rutas privadas y redirige /workspace", () => {
+  const app = fs.readFileSync(path.resolve("client/src/App.tsx"), "utf8");
+  for (const routePath of [
+    'path="/membresias"',
+    'path="/tienda"',
+    'path="/clips"',
+    'path="/torneos"',
+  ]) {
+    const line = app.split("\n").find((l) => l.includes(routePath));
+    assert.ok(line, `Debe existir la ruta ${routePath}`);
+    assert.ok(line.includes("<Privado"), `La ruta ${routePath} debe estar protegida con <Privado>`);
+  }
+  assert.equal(app.includes("component={Workspace}"), false, "App.tsx no debe montar Workspace Pro");
+});
+
+test("Perfil y PerfilPublico muestran la bandera del país junto al nombre y el día en que se unió a VANTS", () => {
+  const perfil = fs.readFileSync(path.resolve("client/src/pages/Perfil.tsx"), "utf8");
+  const publico = fs.readFileSync(path.resolve("client/src/pages/PerfilPublico.tsx"), "utf8");
+  assert.ok(perfil.includes("<BanderaPais"), "Perfil.tsx debe mostrar BanderaPais junto al nombre");
+  assert.ok(perfil.includes("Se unió a VANTS el"), "Perfil.tsx debe mostrar la fecha en que se unió a VANTS");
+  assert.ok(publico.includes("<BanderaPais"), "PerfilPublico.tsx debe mostrar BanderaPais junto al nombre");
+  assert.ok(publico.includes("Se unió a VANTS el"), "PerfilPublico.tsx debe mostrar la fecha en que se unió a VANTS");
+  assert.ok(perfil.includes('data-testid="ajustes-grid"'), "Configuración debe usar la grilla de dos columnas");
+  assert.ok(perfil.includes("lg:grid-cols-2"), "Configuración debe mostrar Ficha pública al lado de Nombre público en escritorio");
+  assert.ok(perfil.includes('data-testid="input-banner-file"'), "Banner debe subirse desde el ordenador con input file");
+  assert.equal(perfil.includes("Banner (URL de imagen)"), false, "No debe pedir URL de imagen para el banner");
+});
+
+test("JUEGOS excluye Clash Royale, Super Smash, Call of Duty Warzone y Mobile Legends", async () => {
+  const { JUEGOS } = await import("../client/src/lib/juegos");
+  const slugs = JUEGOS.map((j) => j.slug);
+  assert.deepEqual(slugs, ["valorant", "cs2", "fortnite", "fc27", "freefire", "lol", "wildrift"]);
+  for (const removed of ["clashroyale", "smash", "warzone", "mlbb"]) {
+    assert.equal(slugs.includes(removed), false, `JUEGOS no debe incluir ${removed}`);
+  }
+  const fortnite = fs.readFileSync(path.resolve("client/src/components/Fortnite.tsx"), "utf8");
+  assert.ok(fortnite.includes('<span className="d-3">Epic Games</span>'), "TarjetaEpic debe mostrar solo Epic Games");
+  assert.equal(fortnite.includes("Epic Games · Fortnite"), false, "TarjetaEpic no debe mostrar · Fortnite");
+  const perfil = fs.readFileSync(path.resolve("client/src/pages/Perfil.tsx"), "utf8");
+  assert.ok(perfil.includes('data-testid="valorant-arriba-riot"'), "Cuenta de VALORANT (Riot ID) debe ir arriba de Riot Games");
+  assert.equal(perfil.includes('data-testid="perfil-insignias"'), false, "Mis insignias no debe mostrarse en el resumen del perfil");
+  assert.equal(perfil.includes("<ResumenLogros />"), false, "Logros conseguidos no debe mostrarse en el resumen del perfil");
+  const membresias = fs.readFileSync(path.resolve("client/src/pages/Membresias.tsx"), "utf8");
+  assert.ok(membresias.includes('data-testid="logros-mis-insignias"'), "Mis insignias debe mostrarse en Insignias y logros");
+  assert.ok(membresias.includes('data-testid="logros-resumen"'), "Logros conseguidos debe mostrarse en Insignias y logros");
+  assert.equal(perfil.includes("user?.email"), false, "Perfil.tsx no debe mostrar el correo de la cuenta");
+  assert.ok(perfil.includes('data-testid="cuentas-col-izq"'), "Cuentas debe usar columnas independientes para evitar huecos verticales");
+  assert.ok(perfil.includes('["faceit", "steam", "twitch"]'), "Steam debe ir inmediatamente debajo de FACEIT en la columna izquierda");
+  const nube = fs.readFileSync(path.resolve("client/src/pages/NubeFirebase.tsx"), "utf8");
+  assert.equal(nube.includes("user.email"), false, "NubeFirebase.tsx no debe mostrar el correo de la cuenta");
+  const layout = fs.readFileSync(path.resolve("client/src/components/Layout.tsx"), "utf8");
+  assert.equal(layout.includes('data-testid="button-menu"'), false, "Layout.tsx no debe mostrar botón Menú en móvil");
+  assert.equal(layout.includes('"Menú"'), false, "Layout.tsx no debe mostrar el texto Menú en móvil");
+  assert.ok(layout.includes('data-testid="nav-movil"'), "Layout.tsx debe incluir navegación directa en móvil");
+  assert.equal(layout.includes('data-testid="button-open-search"'), false, "Layout.tsx no debe mostrar el botón Buscar");
+  assert.equal(layout.includes(">Buscar<"), false, "Layout.tsx no debe mostrar el texto Buscar en la barra superior");
+});
+
+test("Fotos de jugadores registrados se sincronizan y muestran con referrerPolicy no-referrer en Sala, Ranked y Perfil", () => {
+  const uiVants = fs.readFileSync(path.resolve("client/src/components/ui-vants.tsx"), "utf8");
+  assert.ok(uiVants.includes("export function AvatarImg"), "ui-vants.tsx debe exportar AvatarImg");
+  assert.ok(uiVants.includes('referrerPolicy="no-referrer"'), "AvatarImg debe incluir referrerPolicy no-referrer para fotos de Google");
+
+  const auth = fs.readFileSync(path.resolve("client/src/lib/auth.tsx"), "utf8");
+  assert.ok(auth.includes("/int/perfil/foto"), "AuthProvider debe sincronizar automáticamente la foto de cuenta al registrarse/iniciar sesión");
+  assert.ok(auth.includes('queryKey: ["/int/ranking", false]'), "AuthProvider debe invalidar el caché de ranking al sincronizar la foto");
+
+  const domain = fs.readFileSync(path.resolve("client/src/components/domain.tsx"), "utf8");
+  assert.ok(domain.includes("<AvatarImg"), "PlayerTile en Sala debe renderizar AvatarImg cuando el jugador tiene foto");
+
+  const sala = fs.readFileSync(path.resolve("client/src/pages/Sala.tsx"), "utf8");
+  assert.ok(sala.includes("<CuentasRegistradas extraJugadores={rosterPlayers}"), "Sala debe fusionar los jugadores de plantillas dentro de CuentasRegistradas");
+  assert.equal(sala.includes('id="jugadores-plantillas"'), false, "Sala no debe mostrar dos listas separadas de jugadores");
+
+  const vants = fs.readFileSync(path.resolve("client/src/pages/Vants.tsx"), "utf8");
+  assert.ok(vants.includes("<AvatarConInsignia"), "Ranked en Vants.tsx debe renderizar AvatarConInsignia con foto e insignia en podio, tabla FACEIT y XP VANTS");
+  assert.ok(vants.includes("resolveSyncedAvatar"), "Ranked debe mostrar la foto sincronizada del jugador registrado");
+
+  const publico = fs.readFileSync(path.resolve("client/src/pages/PerfilPublico.tsx"), "utf8");
+  assert.ok(publico.includes("<AvatarConInsignia"), "CuentasRegistradas en Sala debe mostrar la insignia en la esquina del avatar igual que en Perfil");
+  assert.ok(publico.includes("mergeSalaAccounts"), "CuentasRegistradas en Sala debe fusionar cuentas registradas y jugadores de plantillas con sus fotos");
+
+  const membresias = fs.readFileSync(path.resolve("client/src/pages/Membresias.tsx"), "utf8");
+  assert.ok(membresias.includes("<VitrinaInsignias"), "Insignias y logros debe incluir VitrinaInsignias para elegir y ordenar insignias");
+  assert.ok(membresias.includes("getGrantedBadges"), "Insignias y logros debe otorgar automáticamente FOUNDER y MEMBER");
+
+  const vitrina = fs.readFileSync(path.resolve("client/src/components/VitrinaInsignias.tsx"), "utf8");
+  assert.ok(vitrina.includes("VITRINA DE INSIGNIAS"), "VitrinaInsignias debe mostrar el título VITRINA DE INSIGNIAS");
+  assert.ok(vitrina.includes("GUARDAR VITRINA"), "VitrinaInsignias debe incluir el botón GUARDAR VITRINA");
+  assert.ok(vitrina.includes('label: "VANTS"') && vitrina.includes("Owner Oficial de la Organización"), "La insignia SOCIO debe llamarse VANTS con tooltip Owner Oficial de la Organización");
+  assert.equal(vitrina.includes("SOCIO VANTS"), false, "VitrinaInsignias no debe mostrar SOCIO VANTS");
+  assert.ok(membresias.includes('data-testid="plan-activo-unico"'), "Membresias debe mostrar solo el plan activo cuando el jugador ya tiene un plan");
+  assert.ok(membresias.includes('data-testid="membresia-owner-total"'), "Membresias debe mostrar acceso total sin planes comerciales para el Owner");
+
+  const comunidad = fs.readFileSync(path.resolve("client/src/pages/Comunidad.tsx"), "utf8");
+  assert.ok(comunidad.includes('id="directos-comunidad"'), "Comunidad debe incluir la sección de directos en vivo Twitch y Kick");
+  assert.ok(comunidad.includes("<AlertaLiveRoja"), "Comunidad debe mostrar la alerta roja cuando alguien está en vivo");
+  assert.ok(comunidad.includes("<DirectosComunidad"), "Comunidad debe incluir el hub de directos Twitch y Kick");
+
+  assert.ok(publico.includes("<AlertaLiveRoja"), "PerfilPublico debe mostrar alerta roja cuando el jugador está en vivo");
+  assert.ok(publico.includes("<ReproductorEnVivo"), "PerfilPublico debe permitir ver el directo dentro de VANTS");
+  assert.ok(publico.includes('data-testid="perfil-publico-live-tag"'), "PerfilPublico debe mostrar el indicador rojo EN VIVO en la cabecera");
+});
+
+
+

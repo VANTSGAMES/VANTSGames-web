@@ -1,13 +1,12 @@
 {
   "projectId": "semiotic-ion-508913-r1",
-  "projectNumber": "238603325169",
-  "appId": "1:238603325169:web:vantsgamesweb",
-  "apiKey": "",
+  "appId": "1:238603325169:web:532490a91118bcbd236350",
+  "apiKey": "AIzaSyDWCkj9n9BL56z7n3hqjS8zqrVFMqiGIMI",
   "authDomain": "semiotic-ion-508913-r1.firebaseapp.com",
-  "firestoreDatabaseId": "(default)",
+  "firestoreDatabaseId": "ai-studio-vantsgamesweb-ba128e10-3124-4199-bc0b-2872b129cc2b",
   "storageBucket": "semiotic-ion-508913-r1.firebasestorage.app",
   "messagingSenderId": "238603325169",
   "measurementId": "",
-  "oAuthClientId": "238603325169-k1kv9sd18gj09skun2570etpdnnkqj5b.apps.googleusercontent.com",
+  "oAuthClientId": "238603325169-gsr0mvn1pqqa90bpdobaomqccva8ehb6.apps.googleusercontent.com",
   "recaptchaSiteKey": ""
 }

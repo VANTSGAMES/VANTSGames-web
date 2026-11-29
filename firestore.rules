@@ -2,11 +2,24 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Global default deny
+    // ===============================================================
+    // VANTS GAMES — Firestore Security Rules (semiotic-ion-508913-r1)
+    // ===============================================================
+    // Collections:
+    //   - /users/{userId}
+    //       Private UserPreferences (owner-only get/create/update/delete; list denied)
+    //   - /users/{userId}/tactical_notes/{noteId}
+    //       Private TacticalNote docs (owner-only get/list/create/update/delete)
+    //   - /users/{userId}/saved_tournaments/{bookmarkId}
+    //       Private SavedTournament docs (owner-only get/list/create/update/delete)
+    // ===============================================================
+
+    // Pillar 1: Global Default-Deny Catch-All
     match /{document=**} {
       allow read, write: if false;
     }
 
+    // --- Auth & Ownership Helpers ---
     function isAuthenticated() {
       return request.auth != null;
     }
@@ -19,109 +32,250 @@ service cloud.firestore {
       return isVerifiedUser() && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() == 'geimerjhoan099@gmail.com';
+    }
+
+    // --- Primitive Validators ---
     function isValidId(id) {
-      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_-]+$');
     }
 
     function isValidString(val, minLen, maxLen) {
       return val is string && val.size() >= minLen && val.size() <= maxLen;
     }
 
-    function isValidOptionalString(val, maxLen) {
-      return val == null || (val is string && val.size() <= maxLen);
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
     }
 
-    function isValidAiSessionData(data, userId) {
-      return data.keys().hasAll(['ownerId', 'title', 'model', 'mode', 'summary', 'messageCount', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerId', 'title', 'model', 'mode', 'summary', 'messageCount', 'createdAt', 'updatedAt'])
+    function isValidGameSlug(slug) {
+      return slug in [
+        'valorant',
+        'cs2',
+        'lol',
+        'fortnite',
+        'fc',
+        'warzone',
+        'apex',
+        'rl',
+        'r6',
+        'sf6',
+        'dota2'
+      ];
+    }
+
+    function isValidRegion(region) {
+      return region in ['LATAM-N', 'LATAM-S', 'NA', 'EU', 'BR'];
+    }
+
+    function isValidNoteCategory(category) {
+      return category in ['estrategia', 'scrim', 'torneo', 'mapa', 'general'];
+    }
+
+    function isValidTournamentStatus(status) {
+      return status in ['seguimiento', 'inscrito', 'completado'];
+    }
+
+    // --- Domain Schema Validators ---
+    function isValidUserPreferences(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'gamerTag',
+          'mainGame',
+          'region',
+          'notifyTournaments',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'gamerTag',
+          'mainGame',
+          'region',
+          'preferredRole',
+          'bio',
+          'notifyTournaments',
+          'createdAt',
+          'updatedAt'
+        ])
         && data.ownerId == userId
-        && isValidString(data.title, 1, 140)
-        && data.model in ['gemini-4-hydrogen', 'gemini-3.1-flash-lite', 'gemini-4-neon', 'gemini-4-carbon']
-        && data.mode in ['coach', 'search', 'maps']
-        && isValidString(data.summary, 1, 4000)
-        && data.messageCount is int
-        && data.messageCount >= 1
-        && data.messageCount <= 200
+        && isValidString(data.gamerTag, 1, 32)
+        && isValidGameSlug(data.mainGame)
+        && isValidRegion(data.region)
+        && isValidOptionalString(data, 'preferredRole', 40)
+        && isValidOptionalString(data, 'bio', 280)
+        && data.notifyTournaments is bool
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
-    function isValidVoiceNoteData(data, userId) {
-      return data.keys().hasAll(['ownerId', 'title', 'transcript', 'durationSec', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerId', 'title', 'transcript', 'gameSlug', 'durationSec', 'createdAt', 'updatedAt'])
+    function isValidTacticalNote(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'title',
+          'content',
+          'gameSlug',
+          'category',
+          'pinned',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'title',
+          'content',
+          'gameSlug',
+          'category',
+          'pinned',
+          'createdAt',
+          'updatedAt'
+        ])
         && data.ownerId == userId
-        && isValidString(data.title, 1, 140)
-        && isValidString(data.transcript, 1, 8000)
-        && (!('gameSlug' in data) || isValidOptionalString(data.gameSlug, 40))
-        && (data.durationSec is int || data.durationSec is float)
-        && data.durationSec >= 0
-        && data.durationSec <= 600
+        && isValidString(data.title, 1, 120)
+        && isValidString(data.content, 1, 4000)
+        && isValidGameSlug(data.gameSlug)
+        && isValidNoteCategory(data.category)
+        && data.pinned is bool
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
-    function isValidArenaSpotData(data, userId) {
-      return data.keys().hasAll(['ownerId', 'placeId', 'userLabel', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerId', 'placeId', 'userLabel', 'userNote', 'gameSlug', 'createdAt', 'updatedAt'])
+    function isValidSavedTournament(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'tournamentSlug',
+          'tournamentName',
+          'gameSlug',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'tournamentSlug',
+          'tournamentName',
+          'gameSlug',
+          'reminderNote',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
         && data.ownerId == userId
-        && isValidString(data.placeId, 1, 200)
-        && isValidString(data.userLabel, 1, 140)
-        && (!('userNote' in data) || isValidOptionalString(data.userNote, 1000))
-        && (!('gameSlug' in data) || isValidOptionalString(data.gameSlug, 40))
+        && isValidId(data.tournamentSlug)
+        && data.tournamentSlug.size() <= 120
+        && isValidString(data.tournamentName, 1, 140)
+        && isValidGameSlug(data.gameSlug)
+        && isValidOptionalString(data, 'reminderNote', 500)
+        && isValidTournamentStatus(data.status)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
+    // --- Collection Rules ---
     match /users/{userId} {
-      match /ai_sessions/{sessionId} {
-        allow read: if isOwner(userId) && isValidId(sessionId);
+      // Never allow listing /users to prevent enumeration
+      allow list: if false;
+      allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserPreferences(request.resource.data, userId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && resource.data.ownerId == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'gamerTag',
+          'mainGame',
+          'region',
+          'preferredRole',
+          'bio',
+          'notifyTournaments',
+          'updatedAt'
+        ])
+        && isValidUserPreferences(request.resource.data, userId)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isOwner(userId)
+        && isValidId(userId)
+        && resource.data.ownerId == userId;
+
+      match /tactical_notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(noteId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
         allow create: if isOwner(userId)
-          && isValidId(sessionId)
-          && isValidAiSessionData(request.resource.data, userId)
+          && isValidId(userId)
+          && isValidId(noteId)
+          && isValidTacticalNote(request.resource.data, userId)
           && request.resource.data.createdAt == request.time
           && request.resource.data.updatedAt == request.time;
+
         allow update: if isOwner(userId)
-          && isValidId(sessionId)
+          && isValidId(userId)
+          && isValidId(noteId)
           && resource.data.ownerId == userId
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'summary', 'messageCount', 'updatedAt'])
-          && isValidAiSessionData(request.resource.data, userId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'title',
+            'content',
+            'gameSlug',
+            'category',
+            'pinned',
+            'updatedAt'
+          ])
+          && isValidTacticalNote(request.resource.data, userId)
+          && request.resource.data.ownerId == resource.data.ownerId
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
-        allow delete: if isOwner(userId) && isValidId(sessionId) && resource.data.ownerId == userId;
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(noteId)
+          && resource.data.ownerId == userId;
       }
 
-      match /voice_notes/{noteId} {
-        allow read: if isOwner(userId) && isValidId(noteId);
-        allow create: if isOwner(userId)
-          && isValidId(noteId)
-          && isValidVoiceNoteData(request.resource.data, userId)
-          && request.resource.data.createdAt == request.time
-          && request.resource.data.updatedAt == request.time;
-        allow update: if isOwner(userId)
-          && isValidId(noteId)
-          && resource.data.ownerId == userId
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'transcript', 'gameSlug', 'updatedAt'])
-          && isValidVoiceNoteData(request.resource.data, userId)
-          && request.resource.data.createdAt == resource.data.createdAt
-          && request.resource.data.updatedAt == request.time;
-        allow delete: if isOwner(userId) && isValidId(noteId) && resource.data.ownerId == userId;
-      }
+      match /saved_tournaments/{bookmarkId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(bookmarkId);
+        allow list: if isOwner(userId) && isValidId(userId);
 
-      match /arena_spots/{spotId} {
-        allow read: if isOwner(userId) && isValidId(spotId);
         allow create: if isOwner(userId)
-          && isValidId(spotId)
-          && isValidArenaSpotData(request.resource.data, userId)
+          && isValidId(userId)
+          && isValidId(bookmarkId)
+          && isValidSavedTournament(request.resource.data, userId)
           && request.resource.data.createdAt == request.time
           && request.resource.data.updatedAt == request.time;
+
         allow update: if isOwner(userId)
-          && isValidId(spotId)
+          && isValidId(userId)
+          && isValidId(bookmarkId)
           && resource.data.ownerId == userId
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['userLabel', 'userNote', 'gameSlug', 'updatedAt'])
-          && isValidArenaSpotData(request.resource.data, userId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'tournamentName',
+            'gameSlug',
+            'reminderNote',
+            'status',
+            'updatedAt'
+          ])
+          && isValidSavedTournament(request.resource.data, userId)
+          && request.resource.data.ownerId == resource.data.ownerId
+          && request.resource.data.tournamentSlug == resource.data.tournamentSlug
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
-        allow delete: if isOwner(userId) && isValidId(spotId) && resource.data.ownerId == userId;
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(bookmarkId)
+          && resource.data.ownerId == userId;
       }
     }
   }

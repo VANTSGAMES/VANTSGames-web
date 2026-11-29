@@ -39,21 +39,10 @@ SITE_URL = "https://vants.cc"
 TWITCH_CLIENT_ID = "x6zeqc8b632zlqz21dm88cw5tna8mj"
 KICK_CLIENT_ID = "01M4W9NBXSXR43BP4T2KD8KCX1"
 EPIC_CLIENT_ID = "xyza7891Z6aDFRRrUpYMO0Hi3cf2Lmni"
-# Dominios oficiales (rutas de worker en la zona vants.cc):
-#   int.vants.cc  -> este Worker (vants-integraciones)
-#   fn.vants.cc   -> vants-functions (linker OAuth)
-#   bot.vants.cc  -> vantsbot (Discord)
-#   recursos.vants.cc -> vants-recursos
-#   bus.vants.cc  -> vants-bus (bus interno de eventos)
-# (vants-kick, vants-riot-verify, vants-google-verify y vants-faceit-webhook ya cuelgan de
-#  vants.cc mediante rutas: /kick/*, /riot.txt, /google*.html y /api/webhooks/faceit*)
 EPIC_REDIRECT_URI = "https://int.vants.cc/epic/callback"
 CANALES_TWITCH = "feisreal"
 CANALES_KICK = "feispla"
-# Tope diario global de llamadas a vidIQ MCP (5 créditos/llamada; 20 = máx 100 créditos/día).
-# Sube este número cuando el plan de vidIQ escale con los ingresos de membresías.
 VIDIQ_DAILY_GLOBAL_CAP = "20"
-VANTS_BUS_PROJECT = "vants-ai"
 
 # Clips subidos desde el ordenador (vÃ­deo en trozos de 20 MB + miniatura).
 [[kv_namespaces]]
@@ -65,13 +54,3 @@ id = "41ab2fde4424430c9702509ed3b4236f"
 binding = "ACH_DB"
 database_name = "vants-logros-db"
 database_id = "481584c7-bc47-434b-aa73-3aa066b440f7"
-
-# Service Binding hacia vants-bus (misma cuenta Cloudflare, sin error 1042).
-[[services]]
-binding = "VANTS_BUS_SERVICE"
-service = "vants-bus"
-
-# Service Binding hacia vants-recursos (torneos-realtime) para expulsión RPC desde Sentinel AI.
-[[services]]
-binding = "TORNEOS_REALTIME"
-service = "vants-recursos"

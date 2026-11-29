@@ -28,13 +28,9 @@ export const JUEGOS: DefJuego[] = [
   { slug: "cs2", label: "CS2", nombre: "Counter-Strike 2", plataforma: "PC", integrado: true, img: "img/juegos/cs2.jpg" },
   { slug: "fortnite", label: "FORTNITE", nombre: "Fortnite", plataforma: "PC", img: "img/juegos/fortnite.jpg" },
   { slug: "fc27", label: "FC 27", nombre: "EA SPORTS FC 27", plataforma: "Consola", img: "img/juegos/fc27.jpg" },
-  { slug: "smash", label: "SMASH ULTIMATE", nombre: "Super Smash Bros. Ultimate", plataforma: "Consola", img: "img/juegos/smash.jpg" },
-  { slug: "warzone", label: "WARZONE", nombre: "Call of Duty: Warzone", plataforma: "PC", img: "img/juegos/warzone.jpg" },
   { slug: "freefire", label: "FREE FIRE", nombre: "Free Fire", plataforma: "Móvil", img: "img/juegos/freefire.jpg" },
   { slug: "lol", label: "LOL", nombre: "League of Legends", plataforma: "PC", img: "img/juegos/lol.jpg" },
   { slug: "wildrift", label: "WILD RIFT", nombre: "League of Legends: Wild Rift", plataforma: "Móvil", img: "img/juegos/wildrift.jpg" },
-  { slug: "mlbb", label: "MOBILE LEGENDS", nombre: "Mobile Legends: Bang Bang", plataforma: "Móvil", img: "img/juegos/mlbb.jpg" },
-  { slug: "clashroyale", label: "CLASH ROYALE", nombre: "Clash Royale", plataforma: "Móvil", img: "img/juegos/clashroyale.jpg" },
 ];
 
 /** Mapa slug → definición. */

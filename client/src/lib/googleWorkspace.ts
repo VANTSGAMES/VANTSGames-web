@@ -1,22 +1,18 @@
-// client/src/lib/googleWorkspace.ts
-// Google Workspace unificado en 1 solo inicio de sesión (cero scopes sensibles/restringidos).
-// Scopes activos: openid, email, profile, https://www.googleapis.com/auth/drive.file
-import { classifyGoogleOAuthError, type AuthErrorDetail } from "./googleOAuthErrors";
+import {
+  classifyGoogleOAuthError,
+  type AuthErrorDetail,
+} from "./googleOAuthErrors";
 import { AUTH_ENABLED } from "./auth";
-import { getAuthToken } from "./api";
+import {
+  resolveGcpProjectId,
+  resolveGoogleOAuthClientId,
+  resolveIntegrationsOrigin,
+  resolveProApiUrl,
+} from "./gcpConfig";
 
 export type { AuthErrorDetail };
 
-const INT_ORIGIN: string = (
-  (import.meta.env.VITE_INT_ORIGIN as string | undefined) || "https://int.vants.cc"
-).replace(/\/$/, "");
-
-function resolveProUrl(path: string): string {
-  if (AUTH_ENABLED && path.startsWith("/api/pro/")) {
-    return INT_ORIGIN + path.slice(4);
-  }
-  return path;
-}
+const INT_ORIGIN = resolveIntegrationsOrigin(import.meta.env.VITE_INT_ORIGIN as string | undefined);
 
 export interface WorkspaceUser {
   uid: string;
@@ -37,72 +33,49 @@ export class GoogleAuthClientError extends Error {
   }
 }
 
-export const GOOGLE_CLOUD_PROJECT_ID =
-  (import.meta.env.VITE_GOOGLE_CLOUD_PROJECT_ID as string) || "semiotic-ion-508913-r1";
+export const GOOGLE_CLOUD_PROJECT_ID = resolveGcpProjectId(
+  import.meta.env.VITE_GOOGLE_CLOUD_PROJECT_ID as string | undefined,
+);
 
-export const GOOGLE_CLOUD_PROJECT_NUMBER =
-  (import.meta.env.VITE_GOOGLE_CLOUD_PROJECT_NUMBER as string) || "238603325169";
+const GOOGLE_OAUTH_CLIENT_ID = resolveGoogleOAuthClientId(
+  import.meta.env.VITE_GOOGLE_OAUTH_CLIENT_ID as string | undefined,
+);
 
-const GOOGLE_OAUTH_CLIENT_ID =
-  (import.meta.env.VITE_GOOGLE_OAUTH_CLIENT_ID as string) ||
-  "238603325169-k1kv9sd18gj09skun2570etpdnnkqj5b.apps.googleusercontent.com";
-
-/** Scopes únicos no sensibles (elimina por completo la pantalla "Aplicación no verificada"). */
-export const GOOGLE_UNIFIED_SCOPES = [
-  "openid",
-  "email",
-  "profile",
+export const WORKSPACE_SCOPES = [
   "https://www.googleapis.com/auth/drive.file",
+  "https://www.googleapis.com/auth/drive.metadata.readonly",
+  "https://www.googleapis.com/auth/drive.readonly",
+  "https://www.googleapis.com/auth/documents",
+  "https://www.googleapis.com/auth/spreadsheets",
+  "https://www.googleapis.com/auth/presentations",
+  "https://www.googleapis.com/auth/gmail.readonly",
+  "https://www.googleapis.com/auth/gmail.send",
+  "https://www.googleapis.com/auth/gmail.compose",
+  "https://www.googleapis.com/auth/calendar.events",
+  "https://www.googleapis.com/auth/calendar.readonly",
+  "https://www.googleapis.com/auth/tasks",
+  "https://www.googleapis.com/auth/chat.spaces.readonly",
+  "https://www.googleapis.com/auth/chat.messages.create",
+  "https://www.googleapis.com/auth/chat.messages.readonly",
+  "https://www.googleapis.com/auth/forms.body",
+  "https://www.googleapis.com/auth/forms.responses.readonly",
+  "https://www.googleapis.com/auth/meetings.space.created",
+  "https://www.googleapis.com/auth/meetings.space.readonly",
 ] as const;
 
-export const WORKSPACE_SCOPES = ["https://www.googleapis.com/auth/drive.file"] as const;
+const BASIC_SCOPES = ["openid", "email", "profile"] as const;
 
-export interface WorkspaceServiceDefinition {
-  id: "drive" | "sheets" | "calendar" | "forms";
-  name: string;
-  requiredScopes: readonly string[];
-  description: string;
-}
-
-export const WORKSPACE_SERVICES: readonly WorkspaceServiceDefinition[] = [
-  {
-    id: "drive",
-    name: "Google Drive (drive.file)",
-    requiredScopes: ["https://www.googleapis.com/auth/drive.file"],
-    description: "Adjunta y guarda archivos creados con VANTS sin acceso al resto de tu Drive.",
-  },
-  {
-    id: "sheets",
-    name: "Exportación a Google Sheets",
-    requiredScopes: ["https://www.googleapis.com/auth/drive.file"],
-    description: "Crea hojas nativas de Google Sheets en 1 clic desde formularios de VANTS.",
-  },
-  {
-    id: "calendar",
-    name: "Google Calendar (enlaces directos)",
-    requiredScopes: [],
-    description: "Agrega torneos, check-in y scrims a tu Calendar sin permisos OAuth adicionales.",
-  },
-  {
-    id: "forms",
-    name: "Formularios Nativos VANTS",
-    requiredScopes: [],
-    description: "Inscripciones, solicitudes Workspace/Empresas y soporte guardados en D1.",
-  },
-] as const;
-
-// Token efímero únicamente en memoria (nunca localStorage ni sessionStorage).
+// Strictly in-memory OAuth session cache (never localStorage or sessionStorage).
 let cachedAccessToken: string | null = null;
-let cachedTokenExpMs = 0;
+let cachedHasWorkspaceScopes = false;
 let currentUser: WorkspaceUser | null = null;
 
-type AuthListener = (user: WorkspaceUser | null, hasDriveToken: boolean) => void;
+type AuthListener = (user: WorkspaceUser | null, hasWorkspaceToken: boolean) => void;
 const listeners = new Set<AuthListener>();
 
 function notifyListeners() {
-  const valid = Boolean(cachedAccessToken && (cachedTokenExpMs === 0 || cachedTokenExpMs > Date.now() + 10_000));
   listeners.forEach((listener) => {
-    listener(currentUser, valid);
+    listener(currentUser, Boolean(cachedAccessToken && cachedHasWorkspaceScopes));
   });
 }
 
@@ -164,53 +137,51 @@ function loadGoogleIdentityServices(): Promise<void> {
   return gsiScriptPromise;
 }
 
-/**
- * Obtiene el token `drive.file` ya concedido durante el inicio de sesión único de Google
- * (sin pedir un segundo login). Si caducó o el usuario entró por código de correo, puede
- * renovarlo bajo demanda usando únicamente `openid email profile drive.file`.
- */
-export async function hydrateUnifiedGoogleDriveToken(): Promise<string | null> {
-  if (cachedAccessToken && cachedTokenExpMs > Date.now() + 15_000) {
-    return cachedAccessToken;
+async function fetchGoogleUserProfile(accessToken: string): Promise<WorkspaceUser> {
+  const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) {
+    throw new GoogleAuthClientError(
+      classifyGoogleOAuthError(
+        "userinfo_error",
+        "No se pudo verificar tu perfil de Google tras la autorización.",
+        getCurrentHostname(),
+      ),
+    );
   }
-  const vantsJwt = await getAuthToken().catch(() => null);
-  if (!vantsJwt) return null;
-  try {
-    const res = await fetch("/auth/google/drive-token", {
-      headers: { Authorization: `Bearer ${vantsJwt}`, Accept: "application/json" },
-    });
-    if (!res.ok) return null;
-    const data = (await res.json().catch(() => null)) as {
-      ok?: boolean;
-      available?: boolean;
-      access_token?: string;
-      expires_at?: number;
-    } | null;
-    if (data?.ok && data.available && data.access_token) {
-      cachedAccessToken = data.access_token;
-      cachedTokenExpMs = Number(data.expires_at || Date.now() + 30 * 60_000);
-      notifyListeners();
-      return cachedAccessToken;
-    }
-  } catch {
-    // Fallback limpio si no hay token en sesión
+  const data = (await res.json()) as {
+    sub?: string;
+    email?: string;
+    name?: string;
+    picture?: string;
+  };
+  if (!data.sub) {
+    throw new GoogleAuthClientError(
+      classifyGoogleOAuthError("userinfo_error", "Respuesta de perfil de Google incompleta.", getCurrentHostname()),
+    );
   }
-  return null;
+  return {
+    uid: data.sub,
+    email: data.email || "",
+    displayName: data.name || data.email || "Usuario Google",
+    photoURL: data.picture || null,
+  };
 }
 
-/** Renueva el permiso no sensible `drive.file` en memoria solo si el token único ya caducó. */
-export async function ensureDriveFileAccessToken(): Promise<string> {
-  const fromSession = await hydrateUnifiedGoogleDriveToken();
-  if (fromSession) return fromSession;
-
+async function requestGoogleOAuthToken(
+  scopes: readonly string[],
+  prompt: "consent" | "select_account",
+  includesWorkspaceScopes: boolean,
+): Promise<{ user: WorkspaceUser; accessToken: string }> {
   await loadGoogleIdentityServices();
+
   const token = await new Promise<string>((resolve, reject) => {
     try {
       const tokenClient = window.google.accounts.oauth2.initTokenClient({
         client_id: GOOGLE_OAUTH_CLIENT_ID,
-        scope: GOOGLE_UNIFIED_SCOPES.join(" "),
-        include_granted_scopes: true,
-        prompt: "select_account",
+        scope: scopes.join(" "),
+        prompt,
         callback: (response: { access_token?: string; error?: string; error_description?: string }) => {
           if (response.error || !response.access_token) {
             reject(
@@ -238,7 +209,7 @@ export async function ensureDriveFileAccessToken(): Promise<string> {
           );
         },
       });
-      tokenClient.requestAccessToken({ prompt: "select_account" });
+      tokenClient.requestAccessToken({ prompt });
     } catch (err: any) {
       reject(
         new GoogleAuthClientError(
@@ -248,22 +219,27 @@ export async function ensureDriveFileAccessToken(): Promise<string> {
     }
   });
 
+  const user = await fetchGoogleUserProfile(token);
   cachedAccessToken = token;
-  cachedTokenExpMs = Date.now() + 50 * 60_000;
+  cachedHasWorkspaceScopes = includesWorkspaceScopes || cachedHasWorkspaceScopes;
+  currentUser = user;
   notifyListeners();
-  return token;
+  return { user, accessToken: token };
 }
 
 export function initWorkspaceAuth(
-  onReady: (user: WorkspaceUser, hasDriveToken: boolean) => void,
+  onReady: (user: WorkspaceUser, hasWorkspaceToken: boolean) => void,
   onSignedOut: () => void,
 ) {
   const listener: AuthListener = (user, hasToken) => {
-    if (user) onReady(user, hasToken);
-    else onSignedOut();
+    if (user) {
+      onReady(user, hasToken);
+    } else {
+      onSignedOut();
+    }
   };
   listeners.add(listener);
-  listener(currentUser, Boolean(cachedAccessToken && cachedTokenExpMs > Date.now() + 10_000));
+  listener(currentUser, Boolean(cachedAccessToken && cachedHasWorkspaceScopes));
   return () => {
     listeners.delete(listener);
   };
@@ -273,67 +249,50 @@ export function getCurrentWorkspaceUser(): WorkspaceUser | null {
   return currentUser;
 }
 
-export function syncWorkspaceUserFromVants(user: WorkspaceUser | null) {
-  currentUser = user;
-  if (!user) {
-    cachedAccessToken = null;
-    cachedTokenExpMs = 0;
-  }
-  notifyListeners();
-}
-
-/** Compatibilidad: usa los mismos 4 scopes no sensibles que el login único. */
+/** Inicio de sesión básico con Google Identity Services (perfil y correo únicamente). */
 export async function signInWithGoogleBasic(): Promise<{ user: WorkspaceUser; accessToken: string }> {
-  const token = await ensureDriveFileAccessToken();
-  const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  const data = (await res.json().catch(() => ({}))) as {
-    sub?: string;
-    email?: string;
-    name?: string;
-    picture?: string;
-  };
-  const user: WorkspaceUser = {
-    uid: data.sub || "google-user",
-    email: data.email || "",
-    displayName: data.name || data.email || "Usuario Google",
-    photoURL: data.picture || null,
-  };
-  currentUser = user;
-  notifyListeners();
-  return { user, accessToken: token };
+  return requestGoogleOAuthToken(BASIC_SCOPES, "select_account", false);
 }
 
-export async function signInWithGoogleWorkspace() {
-  return signInWithGoogleBasic();
+/** Inicio de sesión directo con Google Identity Services + permisos OAuth de Google Workspace (token solo en memoria). */
+export async function signInWithGoogleWorkspace(): Promise<{
+  user: WorkspaceUser;
+  accessToken: string;
+}> {
+  return requestGoogleOAuthToken([...BASIC_SCOPES, ...WORKSPACE_SCOPES], "consent", true);
 }
 
 export function getWorkspaceAccessToken(): string | null {
-  if (cachedAccessToken && (cachedTokenExpMs === 0 || cachedTokenExpMs > Date.now() + 10_000)) {
-    return cachedAccessToken;
-  }
-  return null;
+  return cachedAccessToken;
 }
 
 export async function signOutGoogleWorkspace(): Promise<void> {
+  const tokenToRevoke = cachedAccessToken;
   cachedAccessToken = null;
-  cachedTokenExpMs = 0;
+  cachedHasWorkspaceScopes = false;
   currentUser = null;
   notifyListeners();
+  if (tokenToRevoke && window.google?.accounts?.oauth2?.revoke) {
+    await new Promise<void>((resolve) => {
+      try {
+        window.google.accounts.oauth2.revoke(tokenToRevoke, () => resolve());
+      } catch {
+        resolve();
+      }
+    });
+  }
 }
 
-/** Llamadas a /api/pro/* usando directamente el JWT de sesión única de VANTS. */
+/** Helper para llamar a /api/pro/* (int.vants.cc/pro/* en Cloudflare Workers o Express local en preview) usando el token de acceso de Google OAuth 2.0. */
 export async function proApi<T>(
   path: string,
   opts: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown } = {},
 ): Promise<T> {
-  const token = (await getAuthToken().catch(() => null)) || getWorkspaceAccessToken();
-  if (!token) {
-    throw new Error("Inicia sesión en VANTS GAMES para sincronizar tu espacio Workspace.");
+  if (!currentUser || !cachedAccessToken) {
+    throw new Error("Inicia sesión con Google para guardar en tu espacio Pro.");
   }
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${token}`,
+    Authorization: `Bearer ${cachedAccessToken}`,
     Accept: "application/json",
   };
   const init: RequestInit = { method: opts.method || "GET", headers };
@@ -341,17 +300,43 @@ export async function proApi<T>(
     headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(opts.body);
   }
-  const res = await fetch(resolveProUrl(path), init);
-  const contentType = (res.headers.get("content-type") || "").toLowerCase();
-  const isJson = contentType.includes("application/json");
-  const data = isJson ? await res.json().catch(() => ({})) : {};
-  if (!res.ok || !isJson) {
-    throw new Error((data as any).error || (!isJson ? "Respuesta inválida del servidor Pro." : `Error ${res.status}`));
+  const res = await fetch(resolveProApiUrl(path, AUTH_ENABLED, INT_ORIGIN), init);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error((data as any).error || `Error ${res.status}`);
   }
   return data as T;
 }
 
-/* ---------------- Google Drive (solo drive.file) ---------------- */
+/** Helper genérico para llamadas autenticadas a APIs de Google Workspace desde el cliente. */
+async function gFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const token = getWorkspaceAccessToken();
+  if (!token) {
+    throw new Error("Conecta tu cuenta de Google Workspace para autorizar esta acción.");
+  }
+  const headers = new Headers(init.headers);
+  headers.set("Authorization", `Bearer ${token}`);
+  if (init.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  const res = await fetch(url, { ...init, headers });
+  const text = await res.text();
+  let json: any = {};
+  try {
+    json = text ? JSON.parse(text) : {};
+  } catch {
+    json = { raw: text };
+  }
+  if (!res.ok) {
+    const msg = json?.error?.message || `Google API HTTP ${res.status}`;
+    const err = new Error(msg) as Error & { status?: number };
+    err.status = res.status;
+    throw err;
+  }
+  return json as T;
+}
+
+/* ---------------- Google Drive ---------------- */
 export interface DriveFileItem {
   id: string;
   name: string;
@@ -361,113 +346,15 @@ export interface DriveFileItem {
 }
 
 export async function listDriveFiles(pageSize = 12): Promise<DriveFileItem[]> {
-  const token = await ensureDriveFileAccessToken();
   const q = encodeURIComponent("trashed = false");
   const fields = encodeURIComponent("files(id,name,mimeType,modifiedTime,webViewLink)");
-  const res = await fetch(
+  const data = await gFetch<{ files?: DriveFileItem[] }>(
     `https://www.googleapis.com/drive/v3/files?pageSize=${pageSize}&orderBy=modifiedTime%20desc&q=${q}&fields=${fields}`,
-    { headers: { Authorization: `Bearer ${token}` } },
   );
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err?.error?.message || `Google Drive HTTP ${res.status}`);
-  }
-  const data = (await res.json()) as { files?: DriveFileItem[] };
   return data.files || [];
 }
 
-function csvCell(v: unknown): string {
-  const s = String(v ?? "").replace(/\r?\n/g, " ");
-  if (/[",]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
-}
-
-/**
- * Exporta filas de formularios nativos o inscritos directamente a una hoja nativa de
- * Google Sheets en el Drive del usuario usando EXCLUSIVAMENTE el scope no sensible `drive.file`.
- */
-export async function exportarAGoogleSheetsConDriveFile(opts: {
-  titulo: string;
-  encabezados: string[];
-  filas: Array<Array<string | number | null | undefined>>;
-}): Promise<{ id: string; title: string; url: string }> {
-  const token = await ensureDriveFileAccessToken();
-  const csvLines = [
-    opts.encabezados.map(csvCell).join(","),
-    ...opts.filas.map((row) => row.map(csvCell).join(",")),
-  ];
-  const csvContent = "\uFEFF" + csvLines.join("\r\n");
-
-  const boundary = "vants_sheets_boundary_" + Math.random().toString(36).slice(2, 10);
-  const metadata = JSON.stringify({
-    name: opts.titulo,
-    mimeType: "application/vnd.google-apps.spreadsheet",
-  });
-  const multipartBody = [
-    `--${boundary}`,
-    "Content-Type: application/json; charset=UTF-8",
-    "",
-    metadata,
-    `--${boundary}`,
-    "Content-Type: text/csv; charset=UTF-8",
-    "",
-    csvContent,
-    `--${boundary}--`,
-  ].join("\r\n");
-
-  const res = await fetch(
-    "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink",
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": `multipart/related; boundary=${boundary}`,
-      },
-      body: multipartBody,
-    },
-  );
-  const data = (await res.json().catch(() => ({}))) as {
-    id?: string;
-    name?: string;
-    webViewLink?: string;
-    error?: { message?: string };
-  };
-  if (!res.ok || !data.id) {
-    throw new Error(data.error?.message || `No se pudo crear la hoja en Google Drive (HTTP ${res.status}).`);
-  }
-  return {
-    id: data.id,
-    title: data.name || opts.titulo,
-    url: data.webViewLink || `https://docs.google.com/spreadsheets/d/${data.id}/edit`,
-  };
-}
-
-/**
- * Construye enlace directo "Agregar a Google Calendar" (action=TEMPLATE).
- * No requiere ningún scope OAuth de Google Calendar.
- */
-export function buildGoogleCalendarLink(opts: {
-  titulo: string;
-  detalles?: string;
-  ubicacion?: string;
-  inicioIso?: string;
-  duracionMin?: number;
-}): string {
-  const start = opts.inicioIso ? new Date(opts.inicioIso) : new Date(Date.now() + 24 * 60 * 60 * 1000);
-  const validStart = Number.isNaN(start.getTime()) ? new Date(Date.now() + 24 * 60 * 60 * 1000) : start;
-  const end = new Date(validStart.getTime() + Math.max(15, opts.duracionMin || 120) * 60_000);
-  const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-  const params = new URLSearchParams({
-    action: "TEMPLATE",
-    text: opts.titulo.slice(0, 180),
-    dates: `${fmt(validStart)}/${fmt(end)}`,
-    details: (opts.detalles || "Evento oficial de VANTS GAMES (https://vants.cc).").slice(0, 1200),
-    location: (opts.ubicacion || "https://vants.cc").slice(0, 240),
-  });
-  return `https://calendar.google.com/calendar/render?${params.toString()}`;
-}
-
-/* ---------------- Google Picker (solo archivos drive.file) ---------------- */
+/* ---------------- Google Picker (client-side widget, sin developer key) ---------------- */
 let pickerScriptPromise: Promise<void> | null = null;
 function loadGooglePickerApi(): Promise<void> {
   if (window.google?.picker) return Promise.resolve();
@@ -499,7 +386,8 @@ function loadGooglePickerApi(): Promise<void> {
 }
 
 export async function openGooglePicker(): Promise<DriveFileItem | null> {
-  const token = await ensureDriveFileAccessToken();
+  const token = getWorkspaceAccessToken();
+  if (!token) throw new Error("Conecta tu cuenta de Google Workspace primero.");
   await loadGooglePickerApi();
 
   return new Promise<DriveFileItem | null>((resolve) => {
@@ -508,16 +396,10 @@ export async function openGooglePicker(): Promise<DriveFileItem | null> {
         ? window.location.ancestorOrigins[window.location.ancestorOrigins.length - 1]
         : window.location.origin;
 
-    const pickerBuilder = new window.google.picker.PickerBuilder()
+    const picker = new window.google.picker.PickerBuilder()
       .addView(window.google.picker.ViewId.DOCS)
       .setOAuthToken(token)
-      .setOrigin(pickerOrigin);
-
-    if (typeof pickerBuilder.setAppId === "function" && GOOGLE_CLOUD_PROJECT_NUMBER) {
-      pickerBuilder.setAppId(GOOGLE_CLOUD_PROJECT_NUMBER);
-    }
-
-    const picker = pickerBuilder
+      .setOrigin(pickerOrigin)
       .setCallback((data: any) => {
         if (data.action === window.google.picker.Action.PICKED && data.docs?.[0]) {
           const doc = data.docs[0];
@@ -533,5 +415,318 @@ export async function openGooglePicker(): Promise<DriveFileItem | null> {
       })
       .build();
     picker.setVisible(true);
+  });
+}
+
+/* ---------------- Google Docs ---------------- */
+export async function createTournamentRulebookDoc(title: string, gameLabel: string) {
+  const doc = await gFetch<{ documentId: string; title: string }>(
+    "https://docs.googleapis.com/v1/documents",
+    {
+      method: "POST",
+      body: JSON.stringify({ title }),
+    },
+  );
+  const template = [
+    `${title}\n`,
+    `Circuito VANTS GAMES · Juego: ${gameLabel}\n\n`,
+    "1. FORMATO DEL TORNEO\n- Eliminación directa / Doble eliminación\n- Check-in obligatorio 30 minutos antes del inicio\n\n",
+    "2. REGLAS DE PARTIDA\n- Captura de marcador obligatoria para ambos capitanes\n- Uso estricto de anticheat oficial y cuentas verificadas en VANTS\n\n",
+    "3. CONDUCTA Y PREMIOS\n- Cero tolerancia a trampas o suplantación\n- Distribución de premios tras validación del bracket\n",
+  ].join("");
+
+  await gFetch(`https://docs.googleapis.com/v1/documents/${doc.documentId}:batchUpdate`, {
+    method: "POST",
+    body: JSON.stringify({
+      requests: [{ insertText: { location: { index: 1 }, text: template } }],
+    }),
+  });
+
+  return {
+    id: doc.documentId,
+    title: doc.title,
+    url: `https://docs.google.com/document/d/${doc.documentId}/edit`,
+  };
+}
+
+/* ---------------- Google Sheets ---------------- */
+export async function createTournamentStandingsSheet(title: string, gameLabel: string) {
+  const sheet = await gFetch<{ spreadsheetId: string; spreadsheetUrl: string }>(
+    "https://sheets.googleapis.com/v4/spreadsheets",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        properties: { title },
+        sheets: [
+          { properties: { title: "Inscritos" } },
+          { properties: { title: "Resultados" } },
+        ],
+      }),
+    },
+  );
+
+  await gFetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${sheet.spreadsheetId}/values/Inscritos!A1:F2?valueInputOption=USER_ENTERED`,
+    {
+      method: "PUT",
+      body: JSON.stringify({
+        values: [
+          ["Seed", "Equipo", "Tag", "Capitán", "Juego", "Estado"],
+          ["1", "Pendiente de inscripción", "VNTS", "Por definir", gameLabel, "Confirmado"],
+        ],
+      }),
+    },
+  );
+
+  return {
+    id: sheet.spreadsheetId,
+    title,
+    url: sheet.spreadsheetUrl,
+  };
+}
+
+/* ---------------- Google Slides ---------------- */
+export async function createTeamSponsorDeck(title: string) {
+  const deck = await gFetch<{ presentationId: string; title: string }>(
+    "https://slides.googleapis.com/v1/presentations",
+    {
+      method: "POST",
+      body: JSON.stringify({ title }),
+    },
+  );
+  return {
+    id: deck.presentationId,
+    title: deck.title || title,
+    url: `https://docs.google.com/presentation/d/${deck.presentationId}/edit`,
+  };
+}
+
+/* ---------------- Google Forms ---------------- */
+export async function createRegistrationForm(title: string, gameLabel: string) {
+  const form = await gFetch<{ formId: string; responderUri: string }>(
+    "https://forms.googleapis.com/v1/forms",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        info: {
+          title,
+          documentTitle: title,
+        },
+      }),
+    },
+  );
+
+  await gFetch(`https://forms.googleapis.com/v1/forms/${form.formId}:batchUpdate`, {
+    method: "POST",
+    body: JSON.stringify({
+      requests: [
+        {
+          updateFormInfo: {
+            info: {
+              description: `Formulario oficial de registro para ${gameLabel} en el circuito VANTS GAMES.`,
+            },
+            updateMask: "description",
+          },
+        },
+        {
+          createItem: {
+            item: {
+              title: "Nombre del equipo y Tag (2-4 caracteres)",
+              questionItem: { question: { required: true, textQuestion: {} } },
+            },
+            location: { index: 0 },
+          },
+        },
+        {
+          createItem: {
+            item: {
+              title: "Nick del capitán y cuenta verificada (Riot / FACEIT / Discord)",
+              questionItem: { question: { required: true, textQuestion: {} } },
+            },
+            location: { index: 1 },
+          },
+        },
+      ],
+    }),
+  });
+
+  return {
+    id: form.formId,
+    title,
+    url: form.responderUri || `https://docs.google.com/forms/d/${form.formId}/edit`,
+  };
+}
+
+/* ---------------- Google Meet ---------------- */
+export async function createMeetBriefingRoom() {
+  const space = await gFetch<{ name: string; meetingUri: string; meetingCode?: string }>(
+    "https://meet.googleapis.com/v2/spaces",
+    {
+      method: "POST",
+      body: JSON.stringify({}),
+    },
+  );
+  return {
+    id: space.name,
+    code: space.meetingCode || "",
+    url: space.meetingUri,
+  };
+}
+
+/* ---------------- Google Calendar ---------------- */
+export interface CalendarEventItem {
+  id: string;
+  summary?: string;
+  start?: { dateTime?: string; date?: string };
+  end?: { dateTime?: string; date?: string };
+  htmlLink?: string;
+  description?: string;
+}
+
+export async function listUpcomingCalendarEvents(maxResults = 8): Promise<CalendarEventItem[]> {
+  const timeMin = encodeURIComponent(new Date().toISOString());
+  const data = await gFetch<{ items?: CalendarEventItem[] }>(
+    `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${timeMin}&singleEvents=true&orderBy=startTime&maxResults=${maxResults}`,
+  );
+  return data.items || [];
+}
+
+export async function createCalendarScrimEvent(input: {
+  summary: string;
+  description: string;
+  startIso: string;
+  endIso: string;
+}) {
+  return gFetch<CalendarEventItem>(
+    "https://www.googleapis.com/calendar/v3/calendars/primary/events",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        summary: input.summary,
+        description: input.description,
+        start: { dateTime: input.startIso },
+        end: { dateTime: input.endIso },
+      }),
+    },
+  );
+}
+
+/* ---------------- Google Tasks ---------------- */
+export interface GoogleTaskItem {
+  id: string;
+  title: string;
+  status: "needsAction" | "completed";
+  notes?: string;
+  due?: string;
+}
+
+export async function listGoogleTasks(): Promise<GoogleTaskItem[]> {
+  const data = await gFetch<{ items?: GoogleTaskItem[] }>(
+    "https://tasks.googleapis.com/tasks/v1/lists/@default/tasks?showCompleted=true&maxResults=15",
+  );
+  return data.items || [];
+}
+
+export async function createGoogleTask(title: string, notes?: string) {
+  return gFetch<GoogleTaskItem>(
+    "https://tasks.googleapis.com/tasks/v1/lists/@default/tasks",
+    {
+      method: "POST",
+      body: JSON.stringify({ title, notes: notes || undefined }),
+    },
+  );
+}
+
+export async function toggleGoogleTask(task: GoogleTaskItem) {
+  const nextStatus = task.status === "completed" ? "needsAction" : "completed";
+  return gFetch<GoogleTaskItem>(
+    `https://tasks.googleapis.com/tasks/v1/lists/@default/tasks/${encodeURIComponent(task.id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ status: nextStatus }),
+    },
+  );
+}
+
+/* ---------------- Gmail ---------------- */
+export interface GmailMessageSummary {
+  id: string;
+  subject: string;
+  from: string;
+  date: string;
+  snippet: string;
+}
+
+export async function listRecentGmailMessages(maxResults = 6): Promise<GmailMessageSummary[]> {
+  const list = await gFetch<{ messages?: { id: string }[] }>(
+    `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=${maxResults}`,
+  );
+  const ids = (list.messages || []).slice(0, maxResults);
+  const details = await Promise.all(
+    ids.map((m) =>
+      gFetch<any>(
+        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${m.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date`,
+      ).catch(() => null),
+    ),
+  );
+  return details
+    .filter(Boolean)
+    .map((d) => {
+      const headers: { name: string; value: string }[] = d.payload?.headers || [];
+      const h = (name: string) =>
+        headers.find((x) => x.name.toLowerCase() === name.toLowerCase())?.value || "";
+      return {
+        id: d.id,
+        subject: h("Subject") || "(Sin asunto)",
+        from: h("From") || "Desconocido",
+        date: h("Date") || "",
+        snippet: d.snippet || "",
+      };
+    });
+}
+
+function encodeBase64Url(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  let binary = "";
+  bytes.forEach((b) => {
+    binary += String.fromCharCode(b);
+  });
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+export async function sendGmailAnnouncement(to: string, subject: string, body: string) {
+  const mime = [
+    `To: ${to}`,
+    `Subject: =?UTF-8?B?${btoa(unescape(encodeURIComponent(subject)))}?=`,
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=UTF-8",
+    "",
+    body,
+  ].join("\r\n");
+
+  return gFetch<{ id: string }>("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+    method: "POST",
+    body: JSON.stringify({ raw: encodeBase64Url(mime) }),
+  });
+}
+
+/* ---------------- Google Chat ---------------- */
+export interface ChatSpaceItem {
+  name: string;
+  displayName?: string;
+  spaceType?: string;
+}
+
+export async function listGoogleChatSpaces(): Promise<ChatSpaceItem[]> {
+  const data = await gFetch<{ spaces?: ChatSpaceItem[] }>(
+    "https://chat.googleapis.com/v1/spaces?pageSize=12",
+  );
+  return data.spaces || [];
+}
+
+export async function sendGoogleChatMessage(spaceName: string, text: string) {
+  return gFetch<{ name: string }>(`https://chat.googleapis.com/v1/${spaceName}/messages`, {
+    method: "POST",
+    body: JSON.stringify({ text }),
   });
 }

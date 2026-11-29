@@ -113,7 +113,7 @@ export function TarjetaEpic() {
     <div className="p-5 grid gap-3" data-testid="cuenta-epic">
       <div className="flex items-center gap-3">
         <img src={pub("brand/logo-epic.svg")} alt="Epic Games" width={32} height={32} style={{ width: 32, height: 32 }} aria-hidden="true" />
-        <span className="d-3">Epic Games · Fortnite</span>
+        <span className="d-3">Epic Games</span>
         <span className={(conectada ? "tag tag-ok" : "tag") + " ml-auto"} data-testid="estado-epic">{q.isLoading ? "…" : conectada ? "Conectada" : "Desconectada"}</span>
       </div>
       {ok && conectada && <p className="small" style={{ color: "var(--ok)" }}>Cuenta de Epic Games vinculada. Ya tienes la insignia FORTNITE.</p>}
