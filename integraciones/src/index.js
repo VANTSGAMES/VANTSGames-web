@@ -20,6 +20,8 @@ import { rutasJuegos, equipoFaceit } from './juegos.js';
 import { rutasExtras } from './extras.js';
 import { rutasEpic } from './epic.js';
 import { rutasAuth, verificarJwtDual } from './auth.js';
+import { rutasAppCheck } from './appCheck.js';
+import { rutasAsistenteAi } from './vantsHelpAi.js';
 import { alertarPagerDuty, handlePagerDutyDiscordWebhook } from './pagerduty.js';
 
 const FACEIT = 'https://open.faceit.com/data/v4';
@@ -32,7 +34,7 @@ function cors(env, req) {
   const ok = !origin || permitidos.includes(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin);
   return {
     'Access-Control-Allow-Origin': ok && origin ? origin : permitidos[0] || '*',
-    'Access-Control-Allow-Headers': 'authorization, content-type',
+    'Access-Control-Allow-Headers': 'authorization, content-type, x-firebase-appcheck',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
@@ -407,6 +409,14 @@ async function rutas(req, env, url) {
   // VANTS Identity: Google OIDC, Email OTP, JWKS y rotación de sesiones (/auth/*).
   const ra = await rutasAuth(req, env, url, p, m, { json, usuario, usuarioClaims });
   if (ra) return ra;
+
+  // Firebase App Check (reCAPTCHA Enterprise): verificación RS256 JWKS (/appcheck/estado).
+  const rap = await rutasAppCheck(req, env, url, p, m, { json });
+  if (rap) return rap;
+
+  // Asistente IA de VANTS (/ai/estado y /ai/asistente protegido con App Check).
+  const rai = await rutasAsistenteAi(req, env, url, p, m, { json, usuario, usuarioClaims });
+  if (rai) return rai;
 
   // ---- privadas (sesión)
   const sub = await usuario(req, env);

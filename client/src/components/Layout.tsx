@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRol } from "@/pages/Vants";
 import { Link, useLocation } from "wouter";
 import { NAV } from "@/lib/nav";
@@ -10,6 +10,8 @@ import { api } from "@/lib/api";
 import { PWAInstallButton, OfflineIndicator } from "./PWAInstallButton";
 import { LoginGateOverlay } from "./LoginGateOverlay";
 import { useDirectosLive } from "./DirectosLive";
+
+const VantsAiAssistant = lazy(() => import("./VantsAiAssistant"));
 
 type Notif = { id: number; tipo: string; titulo: string; cuerpo: string | null; url: string | null; creada: string; leida: boolean };
 
@@ -269,6 +271,9 @@ export function Shell({ children }: { children: ReactNode }) {
       <main id="contenido" className="flex-1">{children}</main>
       <Footer />
       <LoginGateOverlay />
+      <Suspense fallback={null}>
+        <VantsAiAssistant />
+      </Suspense>
       <OfflineIndicator />
     </div>
   );

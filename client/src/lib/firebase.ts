@@ -1,5 +1,6 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
 import {
+  getToken as getAppCheckSdkToken,
   initializeAppCheck,
   ReCaptchaEnterpriseProvider,
   type AppCheck,
@@ -50,6 +51,7 @@ export const RECAPTCHA_ENTERPRISE_SITE_KEY = (
 ).trim();
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+export const firebaseApp = app;
 
 let appCheckInstance: AppCheck | null = null;
 if (typeof window !== "undefined" && RECAPTCHA_ENTERPRISE_SITE_KEY) {
@@ -71,6 +73,24 @@ if (typeof window !== "undefined" && RECAPTCHA_ENTERPRISE_SITE_KEY) {
 }
 
 export const appCheck = appCheckInstance;
+
+/**
+ * Obtiene un token JWT de Firebase App Check (reCAPTCHA Enterprise) para adjuntarlo
+ * en `X-Firebase-AppCheck` al llamar a los Workers de Cloudflare.
+ */
+export async function getFirebaseAppCheckToken(forceRefresh = false): Promise<string | null> {
+  if (!appCheckInstance) return null;
+  try {
+    const result = await Promise.race([
+      getAppCheckSdkToken(appCheckInstance, forceRefresh),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+    ]);
+    return result && typeof result.token === "string" && result.token ? result.token : null;
+  } catch {
+    return null;
+  }
+}
+
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();

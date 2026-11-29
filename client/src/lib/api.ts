@@ -40,12 +40,36 @@ export async function getAuthToken(): Promise<string | null> {
   return tokenProvider ? tokenProvider() : null;
 }
 
-export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; auth?: boolean } = {}): Promise<T> {
+let appCheckTokenProvider: (() => Promise<string | null>) | null = null;
+export function setAppCheckTokenProvider(fn: (() => Promise<string | null>) | null) {
+  appCheckTokenProvider = fn;
+}
+export async function getAppCheckToken(): Promise<string | null> {
+  if (!appCheckTokenProvider) return null;
+  try {
+    return await appCheckTokenProvider();
+  } catch {
+    return null;
+  }
+}
+
+export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; auth?: boolean; appCheck?: boolean } = {}): Promise<T> {
   const headers: Record<string, string> = { accept: "application/json" };
   if (opts.body !== undefined) headers["content-type"] = "application/json";
   if (opts.auth && tokenProvider) {
     const t = await tokenProvider();
     if (t) headers.authorization = "Bearer " + t;
+  }
+  const shouldAttachAppCheck =
+    opts.appCheck === true ||
+    (opts.appCheck !== false &&
+      (path.startsWith("/api/ai/") ||
+        path.startsWith("/int/ai/") ||
+        path.startsWith("/int/appcheck/") ||
+        (opts.method && opts.method !== "GET" && path.startsWith("/int/"))));
+  if (shouldAttachAppCheck) {
+    const ac = await getAppCheckToken();
+    if (ac) headers["X-Firebase-AppCheck"] = ac;
   }
   let r: Response;
   try {
@@ -74,6 +98,10 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
 export async function apiForm<T = any>(path: string, form: FormData, method = "POST"): Promise<T> {
   const headers: Record<string, string> = { accept: "application/json" };
   if (tokenProvider) { const t = await tokenProvider(); if (t) headers.authorization = "Bearer " + t; }
+  if (path.startsWith("/int/")) {
+    const ac = await getAppCheckToken();
+    if (ac) headers["X-Firebase-AppCheck"] = ac;
+  }
   let r: Response;
   try { r = await fetch(destino(path), { method, headers, body: form }); } catch { throw new ApiError(0, "red_no_disponible"); }
   let data: any = null;
