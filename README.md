@@ -1,94 +1,71 @@
-# VANTS GAMES — Web Privada
+# VANTS GAMES — Web oficial (vants.cc)
 
 <sub>PROJECT STATUS: ACTIVE</sub>
 
-Web pública de **VANTS GAMES** para jugadores y visitantes: torneos de once juegos (VALORANT, CS2, Fortnite, FC 27, Call of Duty: Warzone, Free Fire, Wild Rift), sala de jugadores, clips, comunidad, membresías y perfiles con insignias y sellos 3D.
+Plataforma competitiva oficial de **VANTS GAMES** en **[https://vants.cc](https://vants.cc)**: circuito de 11 títulos (VALORANT, CS2, Fortnite, EA Sports FC, Super Smash Bros. Ultimate, Warzone, Free Fire, League of Legends, Wild Rift, Mobile Legends y Clash Royale), sala de jugadores, clips, comunidad, eventos, membresías y perfiles con insignias y sellos 3D.
 
-El repositorio volvió a desarrollo activo para la expansión del circuito y las nuevas animaciones del perfil (V1-Insignias-3D).
-
-> Este repositorio es independiente de **VantsHubLauche**, el Dashboard interno de operaciones. La administración se realiza desde VantsHubLauche y se comunica con esta web mediante la API autorizada del Worker de Vantsgames. Esta web no incorpora un panel administrativo.
+> El frontend actual corresponde a la base **VANTS-V.2** migrada a este repositorio (reemplazo completo del árbol), conservando la tubería de publicación probada y el Worker de integraciones de producción.
 
 ---
 
-## Estado del proyecto
+## Mapa del ecosistema VANTS (`vants.cc`)
 
-| Área | Estado |
-|---|---|
-| Desarrollo principal | Activo |
-| Frontend público | En expansión |
-| Arquitectura | Documentada |
-| Nuevas funcionalidades | En curso |
-| Mejoras | En curso |
-| Mantenimiento evolutivo | Activo |
-| Repositorio | Activo |
+| Servicio / Worker | Dominio oficial | Repositorio / código |
+| --- | --- | --- |
+| **Web + API principal (`vants`)** | `https://vants.cc` · `https://www.vants.cc` | `VANTSGAMES/vantsgames-web` (publicación) + Worker `vants` |
+| **Integraciones (`vants-integraciones`)** | `https://int.vants.cc` | `VANTSGAMES/vantsgames-web` (`integraciones/`) |
+| **Funciones / Linker (`vants-functions`)** | `https://fn.vants.cc` | Cloudflare Worker |
+| **Tiempo real de torneos (`vants-recursos`)** | Proxy `/api/torneos-live/*` en `vants.cc` | Cloudflare Worker |
+| **Bus de eventos (`vants-bus`)** | `https://bus.vants.cc` | Cloudflare Worker |
+| **App Escritorio (`VANTS Desktop`)** | Releases `v*` | [`VANTSGAMES/banter`](https://github.com/VANTSGAMES/banter) |
+| **Bot de Discord (`vantsbot`)** | `https://bot.vants.cc` | [`VANTSGAMES/vantsbot-cf`](https://github.com/VANTSGAMES/vantsbot-cf) |
+| **Webhook FACEIT (`vants-faceit-webhook`)** | `https://vants.cc/api/webhooks/faceit` | [`VANTSGAMES/vants-faceit-webhook`](https://github.com/VANTSGAMES/vants-faceit-webhook) |
+| **Agente de Clips (`VANTS-Clipper`)** | WinGet + Windows CLI | [`VANTSGAMES/VANTS-Clipper`](https://github.com/VANTSGAMES/VANTS-Clipper) |
 
-## Arquitectura
+El canal móvil (VANTS Movil / Android) se retiró de este repositorio en la migración a la base VANTS-V.2.
 
-- **Frontend propio:** React + Vite + wouter + TanStack Query + Tailwind. No reutiliza páginas ni componentes de la web anterior.
-- **Datos:** toda la información se obtiene de la API de Vantsgames (Cloudflare Worker + D1). Esta web no tiene base de datos propia. Sin Neon.
-- **Proxy:** `server/routes.ts` reenvía `/api/*` al Worker de Vantsgames (`VANTS_API_ORIGIN`, por defecto el Worker de preview) y `/fn/*` a `vants-functions`.
-- **Autenticación:** Auth0 (`vants.eu.auth0.com`). Se activa con `VITE_AUTH_ENABLED=1` únicamente en dominios registrados en Auth0. Las sesiones y permisos se validan en el servidor.
-- **Pagos:** Stripe Checkout mediante `vants-functions`. La web nunca activa un plan por su cuenta.
-- **Tienda:** sin carrito ni pagos hasta disponer de un catálogo conectado a un comercio real.
+## Componentes en este repositorio
 
-## Desarrollo
+### 1. Frontend Web (`client/`)
+- **Stack:** React + TypeScript + Vite + Tailwind CSS + wouter + TanStack Query.
+- **Circuito de 11 juegos:** catálogo central en [`client/src/lib/juegos.ts`](./client/src/lib/juegos.ts) (slugs, etiquetas y plataforma). Torneos, sala, equipos, roster, clips, eventos y filtros toman las opciones de ahí; la D1 guarda el slug.
+- **Identidad:** VANTS Identity — Google OAuth + Email OTP, JWKS en `https://vants.cc/auth/*` mediante proxy first-party hacia `vants-integraciones` (Service Binding `VANTS_INT`) y verificación dual de sesión en el Worker `vants`.
+- **Tiempo real:** sala de torneos en vivo con proxy WS `/api/torneos-live/*` hacia `vants-recursos` (Service Binding `TORNEOS_REALTIME`).
+- **Compliance Riot Games (App ID 907444):** sin rutas ni cachés no oficiales de VALORANT/GPR.
+- **Deploy automático:** [`.github/workflows/web-deploy.yml`](./.github/workflows/web-deploy.yml) en cada push a `main` que toque `client/**` o `shared/**`.
 
-```bash
-npm install
-npm run dev          # http://localhost:5000
-npm run build        # dist/public (estático) + dist/index.cjs (proxy)
-```
+### 2. Worker `vants-integraciones` (`integraciones/`)
+- **Dominio:** `https://int.vants.cc` · **Salud:** `GET /salud`.
+- **Almacenamiento:** Cloudflare D1 (`DB` → `vants-db`, `ACH_DB` → `vants-logros-db`) + KV (`CLIPS_KV`). Migraciones idempotentes en [`integraciones/migraciones/`](./integraciones/migraciones).
+- **Módulos principales:**
+  - `src/auth.js` — VANTS Identity: Google OIDC, Email OTP, JWKS propio (`/auth/.well-known/jwks.json` y `/.well-known/openid-configuration`), rotación de sesiones y verificación JWT dual (VANTS / Google / Auth0).
+  - `src/index.js` — Perfil FACEIT, estado "en partida", directos Twitch/Kick (cron `*/2 * * * *`), notificaciones de la campana y `/salud`.
+  - `src/extras.js` — Clips, foto de equipo y roster oficial (`/roster-oficial`, lectura pública y edición con sesión).
+  - `src/comunidad.js`, `src/juegos.js` — Ranking FACEIT, eventos, inscripciones, catálogo de logros y Riot ID.
+  - `src/epic.js` — OAuth 2.0 de Epic Games y estadísticas de Fortnite.
+  - `src/email.js` — Correos transaccionales con Resend (código OTP incluido).
+  - `src/pagerduty.js` — Alertas y change events a PagerDuty.
+- **Deploy automático:** [`.github/workflows/integraciones-deploy.yml`](./.github/workflows/integraciones-deploy.yml) en cada push a `main` que toque `integraciones/` (usa el secreto `CLOUDFLARE_API_TOKEN` del repo).
 
-### Variables de entorno
+### 3. Pruebas (`tests/`)
+Suites con `node:test` (`npm test`): deduplicación de perfiles, helpers de sala/equipos, filtrado de clips, eventos, foro, LFG, misiones, votaciones, planes de membresía, Firebase sync, PagerDuty y privacidad de navegación, entre otras.
 
-| Variable | Uso |
-|---|---|
-| `VANTS_API_ORIGIN` | Origen del Worker de Vantsgames (preview por defecto) |
-| `VANTS_FN_ORIGIN` | Origen de vants-functions |
-| `VITE_AUTH_ENABLED` | `1` para activar Auth0 |
-| `VITE_ROUTER` | `history` para URLs limpias; por defecto hash |
-
-## Producción
-
-La web se publica en:
-
-**https://vants.cc**
-
-Se encuentra dentro del Worker `vants` (repositorio Vantsgames, `vants-server/public`), junto a la API.
-
-### Publicación automática
-
-El workflow `.github/workflows/web-deploy.yml` se ejecuta en cada push a `main` y mediante `workflow_dispatch`.
-
-Proceso:
-
-1. Construye el cliente con `VITE_AUTH_ENABLED=1` y el Client ID de Auth0 configurado.
-2. Copia el build a `vants-server/public` del repositorio Vantsgames.
-3. El push resultante activa el despliegue de Cloudflare.
-
-Este repositorio es la fuente principal del frontend. No editar `vants-server/public` manualmente.
-
-### Archivos públicos
-
-Los siguientes recursos viven en `client/public/` para que el build sea autocontenido:
-
-- `assets/badges/`
-- `static/`
-- `.well-known/`
-- Verificaciones de Google y Manicule.
-- `robots.txt`
-- `llms.txt`
-- `_headers`
-- `sw.js`
-- `admin-logros.html`
-
-El Client ID de Auth0 del login corresponde a la aplicación **VANTS** del tenant `vants.eu.auth0.com`.
-
-### Preview
-
-`worker/` contiene un Worker de preview independiente y opcional.
+### 4. Desarrollo local
+- `server/` contiene el servidor de desarrollo (`npm run dev` → `http://localhost:5000`, proxy en `server/routes.ts`); `worker/` un Worker de preview opcional.
+- Variables de desarrollo en [`.env.example`](./.env.example). Los secretos de servidor nunca van al repo (GitHub Secrets / `wrangler secret`).
 
 ---
+
+## Publicación automática
+
+El workflow [`.github/workflows/web-deploy.yml`](./.github/workflows/web-deploy.yml) se ejecuta en cada push a `main` que toque el frontend y mediante `workflow_dispatch`. Proceso:
+
+1. Instala con **bun** (`bun.lock` es el lockfile del árbol) y construye el cliente con `VITE_ROUTER=history`, `VITE_AUTH_ENABLED=1` y los orígenes de producción (`fn.vants.cc`, `int.vants.cc`).
+2. Descarga el código y la configuración **actuales** del Worker `vants` (API en producción) y regenera `wrangler.json` con los Service Bindings `VANTS_INT` y `TORNEOS_REALTIME`.
+3. Aplica el parche CSP + VANTS Identity dual + cumplimiento Riot sobre el Worker, hace deploy (API intacta + web nueva) y **verifica vants.cc** (home, `/api/tournaments`, sala realtime, JWKS de identidad, `riot.txt`, sitemap, insignias…).
+4. Si la verificación falla, hace **rollback automático** a la versión anterior del Worker.
+
+Este repositorio es la fuente principal del frontend. La web vive dentro del Worker `vants` junto a la API: si un push no dispara el workflow o falla, `vants.cc` no cambia.
 
 ## Reglas del proyecto
 
@@ -98,27 +75,6 @@ El Client ID de Auth0 del login corresponde a la aplicación **VANTS** del tenan
 - No modificar la arquitectura ni las integraciones sin autorización.
 - Mantener separadas las responsabilidades de cada repositorio.
 
-## Política de archivado
-
-Este repositorio se conserva como versión de referencia del frontend público de VANTS GAMES.
-
-A partir de su archivado:
-
-- No se desarrollarán nuevas funcionalidades.
-- No se implementarán mejoras visuales ni técnicas.
-- No se aceptarán nuevas tareas de desarrollo.
-- No se realizarán actualizaciones rutinarias.
-- No se garantiza mantenimiento ni soporte evolutivo.
-- El historial, código y documentación permanecerán conservados.
-
-Las automatizaciones de GitHub Actions pueden quedar suspendidas mientras el repositorio permanezca archivado. Los servicios externos y la infraestructura de producción tienen un ciclo de vida independiente.
-
-## Reactivación
-
-El repositorio podrá desarchivarse si VANTS decide retomar su desarrollo.
-
-Cualquier nueva etapa de trabajo requerirá autorización expresa y planificación independiente.
-
 ---
 
 <p align="center">
@@ -127,7 +83,7 @@ Cualquier nueva etapa de trabajo requerirá autorización expresa y planificaci�
 
 Competitive Gaming & Esports Ecosystem
 
-`PROJECT COMPLETED` · `ARCHIVED UNTIL FURTHER NOTICE`
+`PROJECT ACTIVE` · `FRONTEND: VANTS-V.2`
 
 © VANTS GAMES
 
