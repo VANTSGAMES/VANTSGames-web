@@ -26,7 +26,18 @@ function useRosters(teams: Team[] | undefined) {
 
 export function SalaJugadores() {
   const teams = useApi<{ data: Team[] }>("/api/teams");
+  // Roster oficial (/int/roster-oficial): trae el pid de la cuenta registrada de cada jugador,
+  // para fusionar por pid aunque el nombre de plantilla difiera del nick (p. ej. "FEISS" vs "FE1SS").
+  const oficial = useApi<{ jugadores: { nombre: string; pid: string | null }[] }>("/int/roster-oficial");
   const { loading, players } = useRosters(teams.data?.data);
+  const pidPorNombre = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const j of oficial.data?.jugadores || []) {
+      const n = (j.nombre || "").trim().toLowerCase();
+      if (n && j.pid) m.set(n, j.pid);
+    }
+    return m;
+  }, [oficial.data]);
   const rosterPlayers = useMemo<SalaRawRosterPlayer[]>(
     () =>
       players.map((p) => ({
@@ -36,8 +47,9 @@ export function SalaJugadores() {
         pais: p.pais || null,
         gameSlug: p.game?.slug || null,
         gameName: gameLabel(p.game) || null,
+        pid: pidPorNombre.get(p.nombre.trim().toLowerCase()) || null,
       })),
-    [players],
+    [players, pidPorNombre],
   );
   return (
     <>

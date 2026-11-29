@@ -100,7 +100,7 @@ export async function imagenBanner(file: File): Promise<string> {
   canvas.height = targetH;
   const ctx = canvas.getContext("2d");
   if (!ctx) return datos;
-  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+  ctx.drawImage(img, sx, sy, sw, sh);
   const webp = canvas.toDataURL("image/webp", 0.84);
   return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", 0.84);
 }
@@ -436,9 +436,11 @@ export interface SalaRawRosterPlayer {
   pais?: string | null;
   gameSlug?: string | null;
   gameName?: string | null;
+  /** pid de la cuenta registrada cuando el jugador de plantilla está vinculado (roster oficial). */
+  pid?: string | null;
 }
 
-/** Fusiona cuentas registradas (/int/jugadores), jugador logueado y jugadores de plantillas en una sola lista sin duplicados. */
+/** Fusiona cuentas registradas (/int/jugadores), jugador logueado y jugadores de plantillas en una sola lista sin duplicados (por pid de cuenta o, en su defecto, por nombre/alias). */
 export function mergeSalaAccounts(opts: {
   accounts: SalaRawAccount[];
   rosterPlayers?: SalaRawRosterPlayer[];
@@ -455,6 +457,7 @@ export function mergeSalaAccounts(opts: {
   const myNick = (currentUser?.nick || "").trim();
   const myNickLower = myNick.toLowerCase();
   const aliasToIndex = new Map<string, number>();
+  const pidToIndex = new Map<string, number>();
   let matchedSelf = false;
 
   const list: SalaAccountItem[] = accounts.map((c, idx) => {
@@ -470,6 +473,7 @@ export function mergeSalaAccounts(opts: {
     for (const a of aliases) {
       if (!aliasToIndex.has(a)) aliasToIndex.set(a, idx);
     }
+    if (c.pid && !pidToIndex.has(c.pid)) pidToIndex.set(c.pid, idx);
     const badge = resolveAvatarBadge({
       preferredBadge: isMe ? currentUser?.preferredBadge : null,
       sello: c.sello,
@@ -521,7 +525,10 @@ export function mergeSalaAccounts(opts: {
     const nombre = p.nombre.trim();
     if (!nombre) continue;
     const keyLower = nombre.toLowerCase();
-    const existingIdx = aliasToIndex.get(keyLower);
+    // Prioridad: pid de cuenta registrada (roster oficial vinculado) → aunque el nombre de
+    // plantilla difiera del nick (p. ej. plantilla "FEISS" vs cuenta "FE1SS").
+    const idxPorPid = p.pid ? pidToIndex.get(p.pid) : undefined;
+    const existingIdx = idxPorPid !== undefined ? idxPorPid : aliasToIndex.get(keyLower);
     if (existingIdx !== undefined) {
       const existing = list[existingIdx];
       if (!existing.rol && p.rol) existing.rol = p.rol;
@@ -559,6 +566,3 @@ export function mergeSalaAccounts(opts: {
 
   return list;
 }
-
-
-

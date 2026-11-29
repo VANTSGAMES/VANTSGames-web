@@ -165,5 +165,22 @@ test("mergeSalaAccounts unifica cuentas registradas y jugadores de plantillas en
   assert.equal(fosst.sello, "FOUNDER");
 });
 
+test("mergeSalaAccounts deduplica por pid aunque el nick de la cuenta difiera del nombre de plantilla", async () => {
+  const { mergeSalaAccounts } = await import("../client/src/lib/playerProfileMeta");
+  const merged = mergeSalaAccounts({
+    accounts: [
+      { pid: "u1", nick: "FE1SS", avatar: null, fundador: true, xp: 2090, nivel: 1, elo: 234, sello: "SOCIO", alias: ["feispla", "feisreal"] },
+    ],
+    rosterPlayers: [
+      { slug: "vants-feiss", nombre: "FEISS", rol: "CEO", pais: "VE", gameSlug: "valorant", gameName: "VALORANT", pid: "u1" },
+    ],
+  });
 
-
+  assert.equal(merged.length, 1, "El jugador de plantilla vinculado al pid de una cuenta registrada no debe aparecer dos veces");
+  const feiss = merged[0];
+  assert.equal(feiss.nick, "FE1SS");
+  assert.equal(feiss.href, "/u/u1");
+  assert.equal(feiss.rol, "CEO", "La ficha conservada hereda el rol de la plantilla fusionada");
+  assert.equal(feiss.pais, "VE");
+  assert.equal(feiss.gameSlug, "valorant");
+});
