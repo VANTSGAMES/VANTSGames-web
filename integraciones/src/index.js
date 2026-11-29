@@ -20,7 +20,6 @@ import { rutasJuegos, equipoFaceit } from './juegos.js';
 import { rutasExtras } from './extras.js';
 import { rutasEpic } from './epic.js';
 import { alertarPagerDuty, handlePagerDutyDiscordWebhook } from './pagerduty.js';
-import { analisisDuplicado, borrarDuplicado } from './dupefix.js';
 
 const FACEIT = 'https://open.faceit.com/data/v4';
 const cache = new Map(); // caché en memoria del isolate
@@ -413,15 +412,6 @@ async function rutas(req, env, url) {
     return json({ ok: true, ...f, actual: await partidaActual(env, id) });
   }
 
-  // TEMPORAL (dupefix): limpieza de la cuenta FEISS duplicada. Se elimina del repo tras usarla.
-  if (p === '/dupefix' && m === 'GET') {
-    const r = await analisisDuplicado(env, url.searchParams.get('t') || '');
-    return json(r.body, r.status);
-  }
-  if (p === '/dupefix' && m === 'POST') {
-    const r = await borrarDuplicado(env, url.searchParams.get('t') || '', url.searchParams.get('confirmar') === '1');
-    return json(r.body, r.status);
-  }
 
   // Epic Games / Fortnite (vinculación OAuth y estadísticas)
   const re = await rutasEpic(req, env, url, p, m, { json, cacheado, usuario });
