@@ -42,9 +42,38 @@ export default defineConfig({
         ],
       },
       workbox: {
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff,woff2}"],
+        globPatterns: ["index.html"],
+        // Desactiva NavigationRoute precacheado para que el SW JAMÁS intercepte
+        // /auth/google/start, /auth/google/callback, /api/* ni sirva versiones viejas.
+        navigateFallback: null,
         runtimeCaching: [
+          {
+            urlPattern: ({ request, url }) => {
+              if (request.mode !== "navigate") return false;
+              return ![
+                /^\/auth\//,
+                /^\/api\//,
+                /^\/int\//,
+                /^\/fn\//,
+                /^\/pro\//,
+                /^\/\.well-known\//,
+                /^\/assets\//,
+                /^\/riot\.txt$/,
+                /^\/sitemap\.xml$/,
+              ].some((re) => re.test(url.pathname));
+            },
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "vants-paginas",
+              networkTimeoutSeconds: 10,
+              cacheableResponse: { statuses: [200] },
+              plugins: [{ cacheKeyWillBeUsed: async () => "/index.html" }],
+            },
+          },
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
             handler: "CacheFirst",
