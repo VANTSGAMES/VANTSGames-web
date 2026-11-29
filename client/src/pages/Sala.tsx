@@ -101,6 +101,17 @@ function useCuentasPorAlias() {
 function TeamView({ slug, oficial = false }: { slug: string; oficial?: boolean }) {
   const q = useApi<{ data: Team }>("/api/teams/" + slug);
   const cuenta = useCuentasPorAlias();
+  // Roster oficial: si el nombre de plantilla difiere del nick de la cuenta (p. ej. "FEISS" vs "FE1SS"),
+  // usa el pid del roster para enlazar la ficha a la cuenta real /u/<pid>.
+  const oficialRoster = useApi<{ jugadores: { nombre: string; pid: string | null }[] }>("/int/roster-oficial");
+  const pidPorNombre = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const j of oficialRoster.data?.jugadores || []) {
+      const n = (j.nombre || "").trim().toLowerCase();
+      if (n && j.pid) m.set(n, j.pid);
+    }
+    return m;
+  }, [oficialRoster.data]);
   if (q.isLoading) return <div className="wrap py-16"><Skel n={4} /></div>;
   const noExiste = q.error && (q.error.status === 404 || /no encontrado/i.test(q.error.code));
   if (q.error && oficial && noExiste)
@@ -128,7 +139,7 @@ function TeamView({ slug, oficial = false }: { slug: string; oficial?: boolean }
       <Section title="Plantilla" eyebrow={(t.plantilla || []).length + " jugadores"}>
         {(t.plantilla || []).length === 0 ? <Empty code="plantilla · 0" title="Plantilla sin publicar" /> : (
           <div className="grid-auto grid sm:grid-cols-2 lg:grid-cols-4">
-            {t.plantilla!.map((p) => { const c = cuenta(p.nombre); return (
+            {t.plantilla!.map((p) => { const pid = pidPorNombre.get(p.nombre.trim().toLowerCase()); const c: { pid: string; avatar?: string | null } | null = cuenta(p.nombre) || (pid ? { pid } : null); return (
               <Link key={p.slug} href={c ? "/u/" + c.pid : "/jugadores/" + p.slug} className="p-5 grid gap-3 hover:bg-[var(--grafito-2)] transition-colors" data-testid={"roster-" + p.slug}>
                 {c?.avatar ? <img src={c.avatar} alt="" width={56} height={56} className="chamfer object-cover" style={{ width: 56, height: 56 }} referrerPolicy="no-referrer" /> : <Initials name={p.nombre} size={56} />}
                 <div><div className="d-2">{p.nombre}</div><div className="small muted mt-1">{p.rol || "Jugador"}{p.pais ? " · " + p.pais : ""}</div></div>
