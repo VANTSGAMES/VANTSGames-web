@@ -10,9 +10,11 @@ import {
 import { onAuthStateChanged, type User } from "firebase/auth";
 import {
   auth,
+  getFirebaseAppCheckToken,
   signInWithFirebaseGoogle,
   signOutFirebaseGoogle,
 } from "@/lib/firebase";
+import { setAppCheckTokenProvider } from "@/lib/api";
 
 interface FirebaseAuthContextValue {
   user: User | null;
@@ -55,6 +57,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
+    setAppCheckTokenProvider(getFirebaseAppCheckToken);
     const unsubscribe = onAuthStateChanged(
       auth,
       (nextUser) => {
@@ -66,7 +69,10 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         setAuthReady(true);
       },
     );
-    return unsubscribe;
+    return () => {
+      unsubscribe();
+      setAppCheckTokenProvider(null);
+    };
   }, []);
 
   const signInWithGoogle = useCallback(async () => {
