@@ -330,14 +330,23 @@ const IGDB_FIELDS = 'fields id,name,slug,cover.image_id,artworks.image_id,screen
 
 async function fetchGamesFromIgdbByQuery(env, q, limit, coverSize) {
   const safeQ = sanitizeApicalypseString(q);
-  const body = `${IGDB_FIELDS} search "${safeQ}"; where version_parent = null; limit ${limit};`;
+  const fetchLimit = Math.min(50, Math.max(limit * 4, 15));
+  const body = `${IGDB_FIELDS} search "${safeQ}"; where version_parent = null & parent_game = null & cover != null; limit ${fetchLimit};`;
   let rows = await igdbQuery(env, 'games', body);
   if (!Array.isArray(rows) || !rows.length) {
-    // Fallback sin filtro version_parent si la búsqueda exacta no devolvió filas
-    rows = await igdbQuery(env, 'games', `${IGDB_FIELDS} search "${safeQ}"; limit ${limit};`);
+    rows = await igdbQuery(env, 'games', `${IGDB_FIELDS} search "${safeQ}"; limit ${fetchLimit};`);
   }
-  const normalized = (rows || []).map((r) => normalizeIgdbGame(r, coverSize));
-  await upsertGamesD1(env, rows || []);
+  const needle = q.trim().toLowerCase();
+  const ranked = [...(rows || [])].sort((a, b) => {
+    const an = String(a.name || '').toLowerCase();
+    const bn = String(b.name || '').toLowerCase();
+    const score = (n) => (n === needle ? 0 : n.startsWith(needle) ? 1 : n.includes(needle) ? 2 : 3);
+    const diff = score(an) - score(bn);
+    return diff !== 0 ? diff : an.length - bn.length;
+  }).slice(0, limit);
+
+  const normalized = ranked.map((r) => normalizeIgdbGame(r, coverSize));
+  await upsertGamesD1(env, ranked);
   return normalized;
 }
 
