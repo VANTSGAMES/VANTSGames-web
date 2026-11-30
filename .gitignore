@@ -19,3 +19,5 @@ worker/assets.js
 !client/.env
 client/dist-web/
 dist-web/
+
+.dev.vars

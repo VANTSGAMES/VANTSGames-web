@@ -22,6 +22,7 @@ import { rutasEpic } from './epic.js';
 import { rutasAuth, verificarJwtDual } from './auth.js';
 import { rutasAppCheck } from './appCheck.js';
 import { rutasAsistenteAi } from './vantsHelpAi.js';
+import { rutasIgdb } from './igdb.js';
 import { alertarPagerDuty, handlePagerDutyDiscordWebhook } from './pagerduty.js';
 
 const FACEIT = 'https://open.faceit.com/data/v4';
@@ -341,9 +342,14 @@ async function rutas(req, env, url) {
         epic: !!(env.EPIC_CLIENT_ID && env.EPIC_CLIENT_SECRET), fortnite: !!env.FORTNITE_API_KEY,
         pagerduty: !!env.PAGERDUTY_ROUTING_KEY,
         pagerduty_discord: !!(env.PAGERDUTY_WEBHOOK_SECRET && env.DISCORD_ALERTS_WEBHOOK_URL),
+        igdb: !!(env.IGDB_CLIENT_ID && env.IGDB_CLIENT_SECRET),
       },
     });
   }
+
+  // Catálogo centralizado IGDB API v4 (/api/igdb/search, /api/igdb/game/:id, /api/igdb/sync)
+  const rigdb = await rutasIgdb(req, env, url, p, m, { json });
+  if (rigdb) return rigdb;
 
   // Puente PagerDuty Webhooks v3 -> Discord (verifica firma HMAC X-PagerDuty-Signature)
   if (p === '/pagerduty/discord' && m === 'POST') {
