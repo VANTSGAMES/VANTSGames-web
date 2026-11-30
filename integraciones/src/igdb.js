@@ -18,13 +18,10 @@ export const VANTS_CIRCUIT_GAMES = [
   'Counter-Strike 2',
   'Fortnite',
   'EA Sports FC 25',
-  'Super Smash Bros. Ultimate',
   'Call of Duty: Warzone',
   'Garena Free Fire',
-  'League of Legends',
   'League of Legends: Wild Rift',
   'Mobile Legends: Bang Bang',
-  'Clash Royale',
 ];
 
 // Control de rate limit en el isolate: máx. 4 req/s y máx. 8 concurrentes
