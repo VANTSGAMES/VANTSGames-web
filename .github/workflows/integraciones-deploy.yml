@@ -41,6 +41,8 @@ jobs:
           DISCORD_ALERTS_WEBHOOK_URL: ${{ secrets.DISCORD_ALERTS_WEBHOOK_URL }}
           DD_API_KEY: ${{ secrets.DD_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
         run: |
           if [ -n "$EPIC_CLIENT_SECRET" ]; then printf '%s' "$EPIC_CLIENT_SECRET" | npx -y wrangler@4 secret put EPIC_CLIENT_SECRET; fi
           if [ -n "$FORTNITE_API_KEY" ]; then printf '%s' "$FORTNITE_API_KEY" | npx -y wrangler@4 secret put FORTNITE_API_KEY; fi
@@ -53,6 +55,8 @@ jobs:
           if [ -n "$DISCORD_ALERTS_WEBHOOK_URL" ]; then printf '%s' "$DISCORD_ALERTS_WEBHOOK_URL" | npx -y wrangler@4 secret put DISCORD_ALERTS_WEBHOOK_URL; fi
           if [ -n "$DD_API_KEY" ]; then printf '%s' "$DD_API_KEY" | npx -y wrangler@4 secret put DD_API_KEY; fi
           if [ -n "$GEMINI_API_KEY" ]; then printf '%s' "$GEMINI_API_KEY" | npx -y wrangler@4 secret put GEMINI_API_KEY; fi
+          if [ -n "$IGDB_CLIENT_ID" ]; then printf '%s' "$IGDB_CLIENT_ID" | npx -y wrangler@4 secret put IGDB_CLIENT_ID; fi
+          if [ -n "$IGDB_CLIENT_SECRET" ]; then printf '%s' "$IGDB_CLIENT_SECRET" | npx -y wrangler@4 secret put IGDB_CLIENT_SECRET; fi
       - name: Salud
         run: curl -fsS -A "Mozilla/5.0 (compatible; VANTSHealthCheck/1.0; +https://vants.cc)" https://vants-integraciones.vants.workers.dev/salud
 
