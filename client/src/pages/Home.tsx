@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { pub, type Team } from "@/lib/api";
@@ -6,35 +6,92 @@ import { Section, Empty, Skel, ErrorBox } from "@/components/ui-vants";
 import { TeamTile } from "@/components/domain";
 import { JUEGOS } from "@/lib/juegos";
 import { countGamesByPlatform, filterGamesByPlatform, type PlataformaFiltro } from "@/lib/discovery";
+import { useDirectosLive } from "@/components/DirectosLive";
 
-/* ---------- Hero: titular palabra por palabra sobre retícula + glow CSS ---------- */
-function Hero() {
+/* ---------- Hero v3: titular + consola en vivo con datos reales ---------- */
+function Hero({ equipos, cargandoEquipos }: { equipos: number; cargandoEquipos: boolean }) {
+  const { liveCount } = useDirectosLive();
   const palabras: { t: string; rojo?: boolean }[] = [
     { t: "Compete." }, { t: "Connect." }, { t: "Dominate.", rojo: true },
   ];
   return (
-    <section className="relative overflow-hidden border-b" style={{ borderColor: "var(--linea-suave)" }}>
+    <section className="hero3">
       <div className="hero-fondo absolute inset-0" aria-hidden="true" />
-      <div className="hero-glow" aria-hidden="true" />
-      <div className="wrap relative py-20 md:py-28 lg:py-36">
-        <div className="eyebrow mb-6 reveal anim-1">ESPORTS · HECHO EN VENEZUELA</div>
-        <h1 className="d-hero">
-          {palabras.map((p, i) => (
-            <span key={p.t} className="palabra block" style={{ "--d": `${80 + i * 120}ms`, color: p.rojo ? "var(--rojo)" : undefined } as CSSProperties}>
-              {p.t}
-            </span>
-          ))}
-        </h1>
-        <p className="lead mt-6 reveal anim-4">
-          Una plataforma competitiva en Venezuela y Latinoamérica: sala de jugadores, equipos oficiales y rankings calculados en servidor. Inicia sesión para gestionar tus torneos, clips, planes y tienda desde tu perfil.
-        </p>
-        <div className="flex flex-wrap gap-3 mt-8 reveal anim-5">
-          <Link href="/sala" className="btn btn-rojo" data-testid="hero-sala">Entrar a la sala</Link>
-          <Link href="/ranked" className="btn" data-testid="hero-ranked">Ranked</Link>
-          <Link href="/perfil" className="btn btn-ghost" data-testid="hero-perfil">Mi perfil</Link>
+      <div className="wrap relative py-16 md:py-24 lg:py-28 grid gap-12 lg:grid-cols-[1.25fr_1fr] items-center">
+        <div>
+          <div className="flex flex-wrap gap-2 mb-6 reveal anim-1">
+            <span className="chip-vivo">{liveCount > 0 ? <><span className="dot-live" aria-hidden /> {liveCount} en directo ahora</> : <>Esports · Hecho en Venezuela</>}</span>
+            <Link href="/apps" className="chip-vivo hover:text-white">Nuevo: apps para PC y Android →</Link>
+          </div>
+          <h1 className="d-hero">
+            {palabras.map((p, i) => (
+              <span key={p.t} className={"palabra block" + (p.rojo ? " texto-degradado" : "")} style={{ "--d": `${80 + i * 120}ms` } as CSSProperties}>
+                {p.t}
+              </span>
+            ))}
+          </h1>
+          <p className="lead mt-6 reveal anim-4">
+            La plataforma competitiva de Latinoamérica: sala de jugadores, equipos, rankings calculados en servidor, torneos, clips y directos. Todo en un solo lugar.
+          </p>
+          <div className="flex flex-wrap gap-3 mt-8 reveal anim-5">
+            <Link href="/sala" className="btn btn-rojo" data-testid="hero-sala">Entrar a la sala</Link>
+            <Link href="/ranked" className="btn" data-testid="hero-ranked">Ver Ranked</Link>
+            <Link href="/perfil" className="btn btn-ghost" data-testid="hero-perfil">Mi perfil →</Link>
+          </div>
+        </div>
+        <div className="consola reveal anim-3" data-testid="home-consola">
+          <div className="consola-barra"><i /><i /><i /><span className="small muted ml-2 num">vants.cc · en vivo</span></div>
+          <div className="p-4 grid gap-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="kpi"><div className="num">{cargandoEquipos ? "—" : equipos.toLocaleString("es-VE")}</div><div className="small muted">Equipos</div></div>
+              <div className="kpi"><div className="num">{JUEGOS.length}</div><div className="small muted">Juegos del circuito</div></div>
+              <div className="kpi"><div className="num" style={{ color: liveCount > 0 ? "var(--rojo)" : undefined }}>{liveCount}</div><div className="small muted">Directos ahora</div></div>
+              <div className="kpi"><div className="num">1000+</div><div className="small muted">Logros</div></div>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {JUEGOS.map((j) => <span key={j.slug} className="tag">{j.label}</span>)}
+            </div>
+            <Link href="/comunidad" className="link-arrow">Ir a la comunidad <span aria-hidden>→</span></Link>
+          </div>
         </div>
       </div>
     </section>
+  );
+}
+
+/* ---------- Bento: lo que ofrece VANTS ---------- */
+function Bento() {
+  const ico = (d: string) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
+  return (
+    <div className="bento" data-testid="home-bento">
+      <Link href="/ranked" className="bento-card b-4" style={{ minHeight: 280 }}>
+        <img src={pub("img/setup.jpg")} alt="" aria-hidden loading="lazy" />
+        <div className="velo" />
+        <div className="bento-icono">{ico("M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z")}</div>
+        <div className="d-2">VANTS Ranked</div>
+        <p className="muted small" style={{ maxWidth: "52ch" }}>Clasificación verificada en servidor con ELO de FACEIT y XP de VANTS. Sin números inventados.</p>
+      </Link>
+      <Link href="/sala" className="bento-card b-2">
+        <div className="bento-icono frio">{ico("M16 11a4 4 0 10-8 0M4 21a8 8 0 0116 0")}</div>
+        <div className="d-3">Sala de jugadores</div>
+        <p className="muted small">Perfiles públicos, estado en partida y fichas.</p>
+      </Link>
+      <Link href="/comunidad" className="bento-card b-2">
+        <div className="bento-icono">{ico("M5 3l14 9-14 9z")}</div>
+        <div className="d-3">Directos y clips</div>
+        <p className="muted small">Twitch, Kick y los mejores clips del circuito.</p>
+      </Link>
+      <Link href="/equipos" className="bento-card b-2">
+        <div className="bento-icono frio">{ico("M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z")}</div>
+        <div className="d-3">Equipos</div>
+        <p className="muted small">Crea tu equipo e invita con un código.</p>
+      </Link>
+      <Link href="/apps" className="bento-card b-2">
+        <div className="bento-icono">{ico("M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z")}</div>
+        <div className="d-3">Apps VANTS</div>
+        <p className="muted small">VANTS PC (.exe), Clipper y app para Android.</p>
+      </Link>
+    </div>
   );
 }
 
@@ -57,53 +114,6 @@ function Marquee() {
         <div className="flex shrink-0">{pista}</div>
         <div className="flex shrink-0">{pista}</div>
       </div>
-    </div>
-  );
-}
-
-/* ---------- Contador animado: cuenta desde 0 hasta `fin` al entrar en pantalla ---------- */
-function useContador(fin: number, activo: boolean, ms = 1100) {
-  const [n, setN] = useState(0);
-  const raf = useRef<number | null>(null);
-  useEffect(() => {
-    if (!activo || fin <= 0) return;
-    const t0 = performance.now();
-    const paso = (t: number) => {
-      const p = Math.min(1, (t - t0) / ms);
-      setN(Math.round(fin * (1 - Math.pow(1 - p, 3))));
-      if (p < 1) raf.current = requestAnimationFrame(paso);
-    };
-    raf.current = requestAnimationFrame(paso);
-    return () => { if (raf.current) cancelAnimationFrame(raf.current); };
-  }, [activo, fin, ms]);
-  return n;
-}
-
-function Stat({ valor, sufijo, label, delay }: { valor: number; sufijo?: string; label: string; delay: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVisible(true); io.disconnect(); } }, { threshold: 0.4 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  const n = useContador(valor, visible);
-  return (
-    <div ref={ref} className="contador-entrada p-6 text-center" style={{ "--d": delay } as CSSProperties}>
-      <div className="d-1 num" style={{ color: "var(--blanco)" }}>{n.toLocaleString("es-VE")}{sufijo}</div>
-      <div className="small muted mt-1" style={{ fontFamily: "var(--f-display)", textTransform: "uppercase", letterSpacing: "0.12em" }}>{label}</div>
-    </div>
-  );
-}
-
-function Stats({ equipos }: { equipos: number }) {
-  return (
-    <div className="grid-auto grid grid-cols-1 sm:grid-cols-3" data-testid="home-stats">
-      <Stat valor={Math.max(equipos, 0)} label="Equipos registrados" delay="0ms" />
-      <Stat valor={JUEGOS.length} label="Juegos competitivos" delay="80ms" />
-      <Stat valor={1000} sufijo="+" label="Logros desbloqueables" delay="160ms" />
     </div>
   );
 }
@@ -140,10 +150,10 @@ export default function Home() {
 
   return (
     <>
-      <Hero />
+      <Hero equipos={totalEquipos} cargandoEquipos={teams.isLoading} />
       <Marquee />
-      <div className="wrap pt-10">
-        <Stats equipos={totalEquipos} />
+      <div className="wrap pt-14">
+        <Bento />
       </div>
 
       <div className="wrap pt-14">
@@ -170,18 +180,11 @@ export default function Home() {
             ))}
           </div>
         </div>
-        <div className="grid-auto grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4" data-testid="home-juegos">
+        <div className="carril" data-testid="home-juegos">
           {juegosVisibles.map((j, i) => (
-            <Link
-              key={j.slug}
-              href="/sala"
-              className="reveal panel juego-cover flotar relative block min-h-[220px]"
-              style={{ "--d": `${Math.min(i * 40, 320)}ms` } as CSSProperties}
-              data-testid={"home-juego-" + j.slug}
-            >
-              {j.img && <img src={pub(j.img)} alt={j.nombre} className="absolute inset-0 w-full h-full object-cover" style={{ opacity: 0.62 }} loading="lazy" />}
-              <div className="absolute inset-0" style={{ background: "linear-gradient(0deg, rgba(10,10,11,.95) 8%, rgba(10,10,11,.25) 60%)" }} />
-              <div className="relative h-full flex flex-col justify-end p-4">
+            <Link key={j.slug} href="/sala" className="juego3 reveal" style={{ "--d": `${Math.min(i * 40, 320)}ms` } as CSSProperties} data-testid={"home-juego-" + j.slug}>
+              {j.img && <img src={pub(j.img)} alt={j.nombre} loading="lazy" />}
+              <div>
                 <div className="font-semibold leading-tight">{j.nombre}</div>
                 <div className="flex flex-wrap items-center gap-1.5 mt-2">
                   <span className="tag">{j.plataforma}</span>
@@ -203,20 +206,6 @@ export default function Home() {
         )}
       </Section>
 
-      <Section id="ranked" eyebrow="Competición" title="VANTS Ranked" more={{ to: "/ranked", label: "Ir a Ranked" }}>
-        <div className="grid gap-px md:grid-cols-[1.3fr_1fr]" style={{ background: "var(--linea-suave)", border: "1px solid var(--linea-suave)" }}>
-          <div className="relative overflow-hidden" style={{ minHeight: 240, background: "var(--grafito-1)" }}>
-            <img src={pub("img/setup.jpg")} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" style={{ opacity: 0.5 }} loading="lazy" />
-            <div className="relative p-6 md:p-8 h-full flex flex-col justify-end" style={{ background: "linear-gradient(0deg, rgba(10,10,11,.92), rgba(10,10,11,.1))" }}>
-              <p className="d-2">Partidas y clasificación en VANTS Ranked</p>
-              <p className="muted mt-2" style={{ maxWidth: "48ch" }}>Las posiciones se calculan en el servidor a partir de tu cuenta vinculada y partidas verificadas.</p>
-            </div>
-          </div>
-          <div className="p-6 md:p-8" style={{ background: "var(--grafito-1)" }}>
-            <Empty code="vants · ranked" title="Clasificación en vivo en Ranked" text="Consulta la tabla de posiciones por ELO de FACEIT y XP directamente dentro de la sección Ranked." action={<Link href="/ranked" className="link-arrow">Abrir Ranked <span aria-hidden>→</span></Link>} />
-          </div>
-        </div>
-      </Section>
     </>
   );
 }

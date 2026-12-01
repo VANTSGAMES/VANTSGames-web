@@ -10,6 +10,7 @@ export const NAV: NavGroup[] = [
   { label: "Equipos", base: "/equipos", links: [] },
   { label: "Sala", base: "/sala", links: [] },
   { label: "Comunidad", base: "/comunidad", links: [] },
+  { label: "Apps", base: "/apps", links: [] },
 ];
 
 export const PERFIL_LINKS: NavLink[] = [

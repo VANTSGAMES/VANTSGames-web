@@ -54,6 +54,18 @@ Suites con `node:test` (`npm test`): deduplicación de perfiles, helpers de sala
 - `server/` contiene el servidor de desarrollo (`npm run dev` → `http://localhost:5000`, proxy en `server/routes.ts`); `worker/` un Worker de preview opcional.
 - Variables de desarrollo en [`.env.example`](./.env.example). Los secretos de servidor nunca van al repo (GitHub Secrets / `wrangler secret`).
 
+### 5. Rediseño VANTS v3 (2026)
+- Nuevo lenguaje visual en [`client/src/index.css`](./client/src/index.css) (capa «VANTS v3»): superficies con profundidad, radios suaves, cabecera flotante translúcida con navegación en píldoras y **barra de pestañas inferior** en móvil. Al redefinir las clases compartidas (`.btn`, `.panel`, `.tag`…), todas las páginas heredan el rediseño.
+- Inicio nuevo: hero con consola de datos en vivo (equipos, directos, juegos), bento de funciones y carril de juegos.
+- **`/apps`**: descargas oficiales de VANTS PC (`.exe`), VANTS Clipper (WinGet / `feispla/Vants-Releases`) y VANTS Android como app instalable (PWA).
+
+### 6. VANTS Control — IA de desarrollo y operación (`/control`, solo owner)
+- Backend: [`integraciones/src/control.js`](./integraciones/src/control.js) en `vants-integraciones` (`/control/estado`, `/control/salud`, `/control/chat`, `/control/accion`).
+- Modelo: **Hugging Face Inference Providers** (`router.huggingface.co`, OpenAI-compatible) con llamada a herramientas. Por defecto `Qwen/Qwen3-Coder-480B-A35B-Instruct`, respaldo `meta-llama/Llama-3.3-70B-Instruct` (configurables con `HF_MODEL` / `HF_MODEL_FALLBACK`).
+- Herramientas de lectura: salud de todos los servicios (`vants.cc`, `int`, `fn`, `bot`, `bus`, realtime), actividad de GitHub (commits, Actions, releases) e issues/PR abiertos de los repos de la organización, monitores de UptimeRobot.
+- Herramientas con efectos (issue en GitHub, aviso en Discord, alerta en PagerDuty): la IA **solo las propone**; se ejecutan cuando el owner pulsa «Confirmar» y el Worker vuelve a verificar sesión y rol.
+- Secretos (`wrangler secret put` en `vants-integraciones`): `HF_TOKEN` (obligatorio), `GITHUB_TOKEN` (fine-grained: contents/actions read, issues write en los repos de `VANTSGAMES`), `UPTIMEROBOT_API_KEY` (opcional). Reutiliza `DISCORD_ALERTS_WEBHOOK_URL` y `PAGERDUTY_ROUTING_KEY`. Repos permitidos: `CONTROL_REPOS` (coma) o la lista por defecto.
+
 ---
 
 ## Publicación automática
