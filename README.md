@@ -17,12 +17,14 @@ Plataforma competitiva oficial de **VANTS GAMES** en **[https://vants.cc](https:
 | **Funciones / Linker (`vants-functions`)** | `https://fn.vants.cc` | Cloudflare Worker |
 | **Tiempo real de torneos (`vants-recursos`)** | Proxy `/api/torneos-live/*` en `vants.cc` | Cloudflare Worker |
 | **Bus de eventos (`vants-bus`)** | `https://bus.vants.cc` | Cloudflare Worker |
-| **App Escritorio (`VANTS Desktop`)** | Releases `v*` | [`VANTSGAMES/banter`](https://github.com/VANTSGAMES/banter) |
+| **App Escritorio (`VANTS PC` / `VANTS.exe`)** | Instaladores en [`feispla/Vants-Releases`](https://github.com/feispla/Vants-Releases) (Launcher + Clipper) | [`VANTSGAMES/VANTS-desktop`](https://github.com/VANTSGAMES/VANTS-desktop) |
+| **App Android (`com.vants.app`)** | APK en Releases | [`feispla/App-Android`](https://github.com/feispla/App-Android) |
+| **Núcleo IA (`vants-ai`)** | `https://ai.vants.cc` | [`feispla/vantscore`](https://github.com/feispla/vantscore) (oficial; sustituye a `VANTSGAMES/VANTS-nucleoAI`) |
 | **Bot de Discord (`vantsbot`)** | `https://bot.vants.cc` | [`VANTSGAMES/vantsbot-cf`](https://github.com/VANTSGAMES/vantsbot-cf) |
 | **Webhook FACEIT (`vants-faceit-webhook`)** | `https://vants.cc/api/webhooks/faceit` | [`VANTSGAMES/vants-faceit-webhook`](https://github.com/VANTSGAMES/vants-faceit-webhook) |
 | **Agente de Clips (`VANTS-Clipper`)** | WinGet + Windows CLI | [`VANTSGAMES/VANTS-Clipper`](https://github.com/VANTSGAMES/VANTS-Clipper) |
 
-El canal móvil (VANTS Movil / Android) se retiró de este repositorio en la migración a la base VANTS-V.2.
+La app Android vive en su propio repositorio (`feispla/App-Android`) y la web la enlaza desde `/apps`.
 
 ## Componentes en este repositorio
 
@@ -57,7 +59,7 @@ Suites con `node:test` (`npm test`): deduplicación de perfiles, helpers de sala
 ### 5. Rediseño VANTS v3 (2026)
 - Nuevo lenguaje visual en [`client/src/index.css`](./client/src/index.css) (capa «VANTS v3»): superficies con profundidad, radios suaves, cabecera flotante translúcida con navegación en píldoras y **barra de pestañas inferior** en móvil. Al redefinir las clases compartidas (`.btn`, `.panel`, `.tag`…), todas las páginas heredan el rediseño.
 - Inicio nuevo: hero con consola de datos en vivo (equipos, directos, juegos), bento de funciones y carril de juegos.
-- **`/apps`**: descargas oficiales de VANTS PC (`.exe`), VANTS Clipper (WinGet / `feispla/Vants-Releases`) y VANTS Android como app instalable (PWA).
+- **`/apps`**: descargas oficiales de VANTS PC (`.exe`), VANTS Clipper (WinGet / `feispla/Vants-Releases`) y VANTS Android (APK nativa de `feispla/App-Android`, con la PWA como alternativa).
 
 ### 6. VANTS Control — IA de desarrollo y operación (`/control`, solo owner)
 - Backend: [`integraciones/src/control.js`](./integraciones/src/control.js) en `vants-integraciones` (`/control/estado`, `/control/salud`, `/control/chat`, `/control/accion`).

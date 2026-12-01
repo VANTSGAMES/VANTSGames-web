@@ -4,6 +4,9 @@ import { usePWAInstall } from "@/lib/usePWAInstall";
 
 /** Descargas oficiales: VANTS PC (exe), VANTS Clipper y la app instalable en Android. */
 const RELEASES = "https://github.com/feispla/Vants-Releases/releases";
+/** App nativa Android (Kotlin + Compose), repo oficial feispla/App-Android. */
+export const ANDROID_REPO = "https://github.com/feispla/App-Android";
+export const ANDROID_APK = ANDROID_REPO + "/releases/latest/download/VANTS-Android-release.apk";
 
 export const APPS_VANTS = [
   {
@@ -67,7 +70,7 @@ export default function Apps() {
   };
   return (
     <>
-      <PageHead eyebrow="Descargas oficiales" title={<>Apps de <span style={{ color: "var(--rojo)" }}>VANTS</span></>} lead="Lleva VANTS a tu PC y a tu móvil. Instaladores verificados con SHA-256 y publicados por VANTS GAMES." />
+      <PageHead eyebrow="Descargas oficiales" title={<>Apps de <span style={{ color: "var(--rojo)" }}>VANTS</span></>} lead="Lleva VANTS a tu PC y a tu móvil. Instaladores oficiales verificados con SHA-256: Windows en feispla/Vants-Releases y Android en feispla/App-Android." />
       <div className="wrap grid gap-5 md:grid-cols-3 pb-8" data-testid="apps-lista">
         {APPS_VANTS.map((a) => (
           <Tarjeta key={a.id} icono={IcoWin} nombre={a.nombre} plataforma={a.plataforma}>
@@ -76,9 +79,13 @@ export default function Apps() {
             <Copiar texto={a.winget} />
           </Tarjeta>
         ))}
-        <Tarjeta icono={IcoAndroid} nombre="VANTS Android" plataforma="Android · app instalable">
-          <p className="muted small">La web completa como app: icono en tu pantalla de inicio, pantalla completa, notificaciones y modo sin conexión. Sin tienda ni APK.</p>
-          <button type="button" className="btn btn-rojo" onClick={instalar} data-testid="instalar-android">{pwa.isInstalled ? "Instalada" : "Instalar en el móvil"}</button>
+        <Tarjeta icono={IcoAndroid} nombre="VANTS Android" plataforma="Android 8+ · .apk nativa">
+          <p className="muted small">App nativa (Kotlin + Jetpack Compose): consola de agentes IA, cola de aprobación, torneos, ranking y confirmación con huella. APK firmada con su SHA-256 publicado.</p>
+          <a href={ANDROID_APK} className="btn btn-rojo" data-testid="descargar-android">Descargar APK</a>
+          <div className="flex flex-wrap items-center justify-between gap-2 small">
+            <a href={ANDROID_REPO + "/releases/latest"} target="_blank" rel="noopener noreferrer" className="link-arrow">Notas y SHA-256 →</a>
+            <button type="button" className="link-arrow" style={{ background: "none", border: 0, cursor: "pointer" }} onClick={instalar} data-testid="instalar-android">{pwa.isInstalled ? "Web instalada" : "O instalar la web"}</button>
+          </div>
           {aviso && <p className="small" role="status">{aviso}</p>}
         </Tarjeta>
       </div>
