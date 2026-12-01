@@ -120,12 +120,19 @@ export function construirConfig(set, ver, dir, env = process.env) {
       }
       cfg.services = merged;
       const { services: _omit, ...rest } = extra;
-      Object.assign(cfg, rest);
+      aplicarResto(cfg, rest);
     } else {
-      Object.assign(cfg, extra);
+      aplicarResto(cfg, extra);
     }
   }
   return cfg;
+}
+
+/** Fusiona el resto de WRANGLER_EXTRA; `vars` se mezcla (no reemplaza todas las variables). */
+function aplicarResto(cfg, rest) {
+  const { vars: extraVars, ...otros } = rest;
+  Object.assign(cfg, otros);
+  if (extraVars && typeof extraVars === "object") cfg.vars = { ...(cfg.vars || {}), ...extraVars };
 }
 
 function principal() {
