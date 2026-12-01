@@ -571,13 +571,6 @@ body { background: radial-gradient(1200px 600px at 85% -10%, rgba(255,31,61,0.07
 .a4-marcador { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; font-family: var(--f-display); text-transform: uppercase; font-weight: 700; font-size: 1.15rem; letter-spacing: 0.02em; }
 .a4-score { font-size: 1.3rem; padding: 4px 10px; border-radius: var(--r-sm); background: var(--negro); border: 1px solid var(--linea); color: #fff; }
 
-.a4-podio { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 10px; }
-.a4-escalon { display: grid; justify-items: center; gap: 6px; text-align: center; min-width: 0; }
-.a4-peana { width: 100%; display: grid; place-items: center; margin-top: 6px; border-radius: var(--r) var(--r) 0 0; font-family: var(--f-display); font-weight: 800; font-size: 1.6rem; border: 1px solid var(--linea); border-bottom: 0; background: linear-gradient(180deg, var(--grafito-3), var(--grafito-1)); }
-.a4-escalon.p1 .a4-peana { height: 130px; border-color: rgba(245,192,68,0.5); background: linear-gradient(180deg, rgba(245,192,68,0.22), var(--grafito-1)); color: var(--aviso); }
-.a4-escalon.p2 .a4-peana { height: 96px; color: var(--gris-1); }
-.a4-escalon.p3 .a4-peana { height: 72px; color: #d08a52; }
-.a4-escalon.p1 .a4-avatar { box-shadow: 0 0 0 3px var(--aviso), 0 0 30px -4px rgba(245,192,68,0.7); }
 .a4-avatar { border-radius: 50%; object-fit: cover; flex: none; background: var(--grafito-3); border: 1px solid var(--linea); }
 .a4-iniciales { display: grid; place-items: center; font-family: var(--f-display); font-weight: 800; color: var(--gris-1); }
 
@@ -602,6 +595,5 @@ body { background: radial-gradient(1200px 600px at 85% -10%, rgba(255,31,61,0.07
   .a4-hero { min-height: auto; }
   .a4-cinta-etiqueta { padding-left: 12px; }
   .a4-marcador { font-size: 1rem; }
-  .a4-escalon.p1 .a4-peana { height: 100px; } .a4-escalon.p2 .a4-peana { height: 74px; } .a4-escalon.p3 .a4-peana { height: 56px; }
 }
 @media (prefers-reduced-motion: reduce) { .a4-hero-img { animation: none; transform: none; } .a4-hero-luz { transition: none; } }
