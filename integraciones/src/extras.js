@@ -45,7 +45,7 @@ async function preparar(env) {
 const uid = () => crypto.randomUUID().replace(/-/g, '');
 const txt = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
 
-async function nickDe(db, sub) {
+export async function nickDe(db, sub) {
   const id = await identidadDe(db, sub).catch(() => null);
   if (id && id.nick) return id.nick;
   const p = await db.prepare('SELECT nickname FROM perfiles_publicos WHERE auth0_sub = ?').bind(sub).first().catch(() => null);
