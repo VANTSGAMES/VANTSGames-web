@@ -1,3 +1,4 @@
+import { GuiaAviso } from "./GuiaAviso";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRol } from "@/pages/Vants";
 import { Link, useLocation } from "wouter";
@@ -246,6 +247,9 @@ export function Footer() {
           <div className="eyebrow mb-3">Plataforma</div>
           <ul className="grid gap-1.5 small">
             {NAV.map((g) => <li key={g.base}><Link href={g.base} className="muted hover:text-white">{g.label}</Link></li>)}
+            <li><Link href="/rankeds" className="muted hover:text-white">Rangos VANTS</Link></li>
+            <li><Link href="/guia" className="muted hover:text-white">Guía del jugador</Link></li>
+            <li><Link href="/patrocinadores" className="muted hover:text-white">Patrocinadores</Link></li>
           </ul>
         </div>
         <div>
@@ -292,7 +296,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <main id="contenido" className="flex-1">{children}</main>
+      <main id="contenido" className="flex-1"><GuiaAviso />{children}</main>
       <Footer />
       <TabBar />
       <LoginGateOverlay />

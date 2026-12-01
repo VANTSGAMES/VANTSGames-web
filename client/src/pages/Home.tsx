@@ -9,6 +9,7 @@ import { countGamesByPlatform, filterGamesByPlatform, type PlataformaFiltro } fr
 import { useDirectosLive } from "@/components/DirectosLive";
 import { restante, proximoDestacado, itemsCinta, horaCorta, compacto } from "@/lib/portada";
 import type { Evento } from "@/pages/Vants";
+import { OrigenVants } from "@/components/OrigenVants";
 
 /* ============================================================
    Portada VANTS · Arena (v4)
@@ -168,6 +169,22 @@ function Cifras({ equipos, jugadores, directos, torneos, cargando }: { equipos: 
   return (
     <div className="a4-cifras" data-testid="home-cifras">
       {datos.map(([v, l]) => <div key={l} className="a4-cifra"><div className="a4-cifra-n">{v}</div><div className="small muted">{l}</div></div>)}
+    </div>
+  );
+}
+
+/* ---------- Cinta del manifiesto con los juegos del circuito ---------- */
+function Marquee() {
+  const items = ["COMPETE", "CONNECT", "DOMINATE", ...JUEGOS.map((j) => j.label), "EQUIPOS DEL CIRCUITO", "RANKING EN SERVIDOR", "HECHO EN VENEZUELA"];
+  const pista = items.map((t, i) => (
+    <span key={t + i} className="flex items-center gap-6 pr-6 shrink-0">
+      <span className="font-bold tracking-wider" style={{ fontFamily: "var(--f-display)", textTransform: "uppercase", fontSize: "0.95rem", color: "var(--gris-2)" }}>{t}</span>
+      <span aria-hidden style={{ color: "var(--rojo)" }}>◆</span>
+    </span>
+  ));
+  return (
+    <div className="marquee border-y py-3 select-none mt-10" style={{ borderColor: "var(--linea-suave)", background: "var(--grafito-1)" }} aria-hidden="true" data-testid="home-marquee">
+      <div className="marquee-pista"><div className="flex shrink-0">{pista}</div><div className="flex shrink-0">{pista}</div></div>
     </div>
   );
 }
@@ -358,6 +375,7 @@ export default function Home() {
       <div className="wrap a4-cifras-wrap">
         <Cifras equipos={teams.data?.data?.length ?? 0} jugadores={jugadores.data?.jugadores?.length ?? 0} directos={liveCount} torneos={nTorneos} cargando={teams.isLoading || jugadores.isLoading} />
       </div>
+      <Marquee />
       <CentroPartidos vivos={mVivos} proximos={mProx} cargando={vivos.isLoading && proximos.isLoading} />
       <EnDirecto />
       <Juegos />
@@ -371,6 +389,7 @@ export default function Home() {
           </div>
         )}
       </Section>
+      <OrigenVants />
       <Final />
     </>
   );

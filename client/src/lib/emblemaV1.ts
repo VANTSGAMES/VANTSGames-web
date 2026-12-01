@@ -27,6 +27,15 @@ export const DEF_V1: Record<string, DefV1> = {
   STREAMER: { n: "STREAMER", r: "CONDICIÓN", col: "#B44CFF", trim: "#dcaaff", sh: "circle", gl: "s", glow: 0.5 },
   CLIPPER: { n: "CLIPPER", r: "RANGO", col: "#41d98d", trim: "#a9f2cf", sh: "circle", gl: "clip", glow: 0.45 },
   FORTNITE: { n: "FORTNITE", r: "RARA", col: "#9D4DFF", trim: "#d9b8ff", sh: "shield", gl: "f", glow: 0.55 },
+  // Rangos VANTS por XP (lib/rangos.ts). Mismo motor 3D y PNG que las insignias.
+  "RANGO RECLUTA": { n: "RECLUTA", r: "RANGO", col: "#8d949e", trim: "#b8c0ca", sh: "hex", gl: "ch1", glow: 0.35 },
+  "RANGO BRONCE": { n: "BRONCE", r: "RANGO", col: "#D08A52", trim: "#f0c29a", sh: "shield", gl: "ch2", glow: 0.45 },
+  "RANGO PLATA": { n: "PLATA", r: "RANGO", col: "#C9D3DE", trim: "#ffffff", sh: "shield", gl: "ch3", glow: 0.45 },
+  "RANGO ORO": { n: "ORO", r: "RANGO", col: "#F5C044", trim: "#ffe6a1", sh: "shield", gl: "star", glow: 0.55 },
+  "RANGO PLATINO": { n: "PLATINO", r: "RANGO", col: "#3FE0C5", trim: "#b5fff1", sh: "hex", gl: "gem", glow: 0.55 },
+  "RANGO DIAMANTE": { n: "DIAMANTE", r: "RANGO", col: "#4CC9F0", trim: "#bfeaff", sh: "oct", gl: "gem", glow: 0.6 },
+  "RANGO MAESTRO": { n: "MAESTRO", r: "RANGO", col: "#B44CFF", trim: "#dcaaff", sh: "oct", gl: "laurel", glow: 0.6 },
+  "RANGO LEYENDA": { n: "LEYENDA VANTS", r: "RANGO", col: "#FF0D2E", trim: "#F5C044", sh: "star", gl: "v", glow: 0.65 },
 };
 /** Diseño bloqueado (gris) del V1. */
 export const bloqueada = (b: DefV1): DefV1 => ({ ...b, col: "#5f6873", trim: "#3c434d" });
@@ -38,6 +47,8 @@ type Ctx = CanvasRenderingContext2D;
 const FFS = "Arial, 'Liberation Sans', sans-serif";
 export const VS = [[14, 22], [36, 22], [54, 70], [50, 81]], VR = [[86, 22], [64, 22], [51, 58], [66, 58]];
 function pth(x: Ctx, pts: number[][]) { x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) x.lineTo(pts[i][0], pts[i][1]); x.closePath(); }
+
+function chevron(x: Ctx, y: number) { pth(x, [[22, y - 9], [50, y + 7], [78, y - 9], [78, y + 3], [50, y + 19], [22, y + 3]]); x.fill(); }
 
 export const GL: Record<string, (x: Ctx) => void> = {
   v: (x) => { pth(x, [[16, 24], [35, 24], [50, 62], [65, 24], [84, 24], [59, 80], [41, 80]]); x.fill(); },
@@ -58,6 +69,11 @@ export const GL: Record<string, (x: Ctx) => void> = {
   s: (x) => { x.lineWidth = 11; x.lineCap = "round"; x.beginPath(); x.moveTo(30, 68); x.bezierCurveTo(34, 42, 48, 40, 52, 50); x.bezierCurveTo(56, 60, 70, 58, 72, 32); x.stroke(); },
   clip: (x) => { x.fillRect(22, 28, 56, 14); pth(x, [[22, 42], [78, 42], [72, 78], [28, 78]]); x.fill(); },
   c: (x) => { x.font = "800 58px " + FFS; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("C", 50, 54); },
+  // Rangos: galones (1-3) y gema
+  ch1: (x) => { chevron(x, 50); },
+  ch2: (x) => { chevron(x, 40); chevron(x, 62); },
+  ch3: (x) => { chevron(x, 30); chevron(x, 50); chevron(x, 70); },
+  gem: (x) => { pth(x, [[30, 30], [70, 30], [84, 46], [50, 84], [16, 46]]); x.fill(); x.save(); x.globalAlpha = 0.45; x.fillStyle = "#fff"; pth(x, [[30, 30], [50, 46], [16, 46]]); x.fill(); x.restore(); },
   // FORTNITE (nuevo, mismo lenguaje que C y 10)
   f: (x) => { pth(x, [[33, 20], [70, 20], [70, 34], [49, 34], [49, 45], [65, 45], [65, 58], [49, 58], [49, 80], [33, 80]]); x.fill(); },
 };

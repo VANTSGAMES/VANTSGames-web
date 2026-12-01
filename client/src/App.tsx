@@ -51,12 +51,15 @@ const EventosComunidad = lazy(() => import("./pages/EventosComunidad"));
 const NubeFirebase = lazy(() => import("./pages/NubeFirebase"));
 const Control = lazy(() => import("./pages/Control"));
 const Apps = lazy(() => import("./pages/Apps"));
+const Rankeds = lazy(() => import("./pages/Rankeds"));
+const Patrocinadores = lazy(() => import("./pages/Patrocinadores"));
+const Guia = lazy(() => import("./pages/Guia"));
 
 /** URLs de la web anterior → equivalente en la nueva (enlaces externos, buscadores, Auth0/Stripe). */
 const ANTIGUAS: [string, string][] = [
   ["/index.html", "/"], ["/partidos", "/agenda"], ["/llaves", "/bracket"], ["/streams", "/en-vivo"],
   ["/tienda-oficial", "/tienda"], ["/estadisticas", "/perfil/estadisticas"], ["/inventario", "/perfil"],
-  ["/play", "/torneos/competir"], ["/historia", "/comunidad"], ["/guia", "/comunidad"], ["/descargar", "/apps"], ["/descargas", "/apps"],
+  ["/play", "/torneos/competir"], ["/historia", "/"], ["/descargar", "/apps"], ["/descargas", "/apps"],
 ];
 
 // En Cloudflare: URLs limpias (history). En la vista previa embebida: hash.
@@ -92,6 +95,11 @@ function Rutas() {
           <Route path="/workspace">{() => <Redirect to="/perfil" replace />}</Route>
           <Route path="/nube" component={NubeFirebase} />
           <Route path="/apps" component={Apps} />
+          <Route path="/rankeds" component={Rankeds} />
+          <Route path="/rangos">{() => <Redirect to="/rankeds" replace />}</Route>
+          <Route path="/patrocinadores" component={Patrocinadores} />
+          <Route path="/patrocinantes">{() => <Redirect to="/patrocinadores" replace />}</Route>
+          <Route path="/guia" component={Guia} />
           <Route path="/control">{() => <Privado what="VANTS Control"><Control /></Privado>}</Route>
           <Route path="/arena-3d" component={Arena3D} />
           <Route path="/agenda">{() => <Privado what="la agenda de torneos"><Agenda modo="agenda" /></Privado>}</Route>
