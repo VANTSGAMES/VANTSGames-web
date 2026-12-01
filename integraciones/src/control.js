@@ -17,12 +17,14 @@
 //   POST /control/chat     -> { mensajes: [{role, content}] } -> { respuesta, pasos, propuestas }
 //   POST /control/accion   -> { tipo, datos } ejecuta una propuesta confirmada
 //
+// Conectores extra (D1, FACEIT, IGDB, Resend, Discord, HF Hub, Cloudflare, PagerDuty, YouTube): conectores.js
 // Secretos (wrangler secret put): HF_TOKEN (obligatorio para el chat),
 //   GITHUB_TOKEN (lectura de repos + issues), UPTIMEROBOT_API_KEY (opcional).
 // Variables opcionales: HF_MODEL, HF_MODEL_FALLBACK, CONTROL_REPOS.
 
 import { esOwner } from './comunidad.js';
 import { alertarPagerDuty } from './pagerduty.js';
+import { HERRAMIENTAS_CONECTORES, PROPUESTAS_CONECTORES, clavesConectores, ejecutarConector, validarPropuestaConector, ejecutarAccionConector } from './conectores.js';
 
 export const HF_ROUTER = 'https://router.huggingface.co/v1/chat/completions';
 export const MODELO_POR_DEFECTO = 'Qwen/Qwen3-Coder-480B-A35B-Instruct';
@@ -81,6 +83,8 @@ export const PROMPT_SISTEMA = [
   'Usa las herramientas para obtener datos reales antes de responder; nunca inventes estados, cifras ni commits.',
   'Las herramientas proponer_* NO ejecutan nada: crean una propuesta que el owner confirma con un botón. Dilo así.',
   'Para tareas de desarrollo (cambios de código), redacta un issue de GitHub claro con contexto, archivos implicados y criterio de aceptación usando proponer_issue.',
+  'Conectores disponibles: D1 (métricas, directos Twitch/Kick, ranking FACEIT, eventos), FACEIT, IGDB, Resend, bot de Discord, Hugging Face Hub, Cloudflare, PagerDuty, UptimeRobot y YouTube. Si una herramienta responde falta_X, di qué secreto falta en vants-integraciones.',
+  'Para publicar en la web usa proponer_notificacion (campana global) o proponer_evento (agenda); para correos, proponer_email.',
   'Nunca reveles tokens, secretos ni cabeceras de autenticación.',
 ].join('\n');
 
@@ -91,6 +95,7 @@ export const HERRAMIENTAS = [
   { type: 'function', function: { name: 'monitores_uptime', description: 'Estado de los monitores de UptimeRobot (si la clave está configurada).', parameters: { type: 'object', properties: {}, additionalProperties: false } } },
   { type: 'function', function: { name: 'proponer_issue', description: 'Propone crear un issue (tarea de desarrollo) en GitHub. Requiere confirmación del owner.', parameters: { type: 'object', properties: { repo: { type: 'string' }, titulo: { type: 'string' }, cuerpo: { type: 'string' }, etiquetas: { type: 'array', items: { type: 'string' } } }, required: ['repo', 'titulo', 'cuerpo'], additionalProperties: false } } },
   { type: 'function', function: { name: 'proponer_aviso_discord', description: 'Propone publicar un aviso en el canal de alertas de Discord. Requiere confirmación.', parameters: { type: 'object', properties: { mensaje: { type: 'string' } }, required: ['mensaje'], additionalProperties: false } } },
+  ...HERRAMIENTAS_CONECTORES,
   { type: 'function', function: { name: 'proponer_alerta_pagerduty', description: 'Propone abrir una alerta/incidente en PagerDuty. Requiere confirmación.', parameters: { type: 'object', properties: { resumen: { type: 'string' }, severidad: { type: 'string', enum: ['info', 'warning', 'error', 'critical'] } }, required: ['resumen'], additionalProperties: false } } },
 ];
 
@@ -186,16 +191,18 @@ export function validarPropuesta(env, tipo, datos) {
     if (resumen.length < 4) return { ok: false, error: 'resumen_vacio' };
     return { ok: true, tipo, datos: { resumen, severidad: sev } };
   }
-  return { ok: false, error: 'tipo_desconocido' };
+  return validarPropuestaConector(tipo, d) || { ok: false, error: 'tipo_desconocido' };
 }
 
-const PROPUESTA_DE = { proponer_issue: 'issue', proponer_aviso_discord: 'discord', proponer_alerta_pagerduty: 'pagerduty' };
+const PROPUESTA_DE = { proponer_issue: 'issue', proponer_aviso_discord: 'discord', proponer_alerta_pagerduty: 'pagerduty', ...PROPUESTAS_CONECTORES };
 
 export async function ejecutarHerramienta(env, nombre, args, propuestas, fetchImpl = fetch) {
   if (nombre === 'estado_servicios') return estadoServicios(fetchImpl);
   if (nombre === 'actividad_github') return actividadGithub(env, args.repo, fetchImpl);
   if (nombre === 'issues_abiertos') return issuesAbiertos(env, args.repo, fetchImpl);
   if (nombre === 'monitores_uptime') return monitoresUptime(env, fetchImpl);
+  const conector = await ejecutarConector(env, nombre, args, fetchImpl);
+  if (conector !== undefined) return conector;
   if (PROPUESTA_DE[nombre]) {
     const v = validarPropuesta(env, PROPUESTA_DE[nombre], args);
     if (!v.ok) return { error: v.error };
@@ -230,7 +237,7 @@ export async function ejecutarAccion(env, tipo, datos, fetchImpl = fetch) {
     await alertarPagerDuty(env, { summary: '[VANTS Control] ' + v.datos.resumen, severity: v.datos.severidad, component: 'vants-control', dedupKey: 'vants-control:' + Date.now(), details: { origen: 'vants-control' } });
     return { ok: true };
   }
-  return { ok: false, error: 'tipo_desconocido' };
+  return ejecutarAccionConector(env, v);
 }
 
 // ---------------------------------------------------------------- Hugging Face
@@ -295,7 +302,7 @@ export async function rutasControl(req, env, url, p, m, H) {
     return H.json({
       ok: true,
       modelo: env.HF_MODEL || MODELO_POR_DEFECTO,
-      claves: { hf: !!env.HF_TOKEN, github: !!env.GITHUB_TOKEN, uptimerobot: !!env.UPTIMEROBOT_API_KEY, discord: !!env.DISCORD_ALERTS_WEBHOOK_URL, pagerduty: !!env.PAGERDUTY_ROUTING_KEY },
+      claves: { hf: !!env.HF_TOKEN, github: !!env.GITHUB_TOKEN, uptimerobot: !!env.UPTIMEROBOT_API_KEY, discord: !!env.DISCORD_ALERTS_WEBHOOK_URL, pagerduty: !!env.PAGERDUTY_ROUTING_KEY, ...clavesConectores(env) },
       repos: reposDe(env),
       herramientas: HERRAMIENTAS.map((h) => h.function.name),
     });

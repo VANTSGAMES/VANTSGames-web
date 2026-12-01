@@ -66,6 +66,20 @@ Suites con `node:test` (`npm test`): deduplicación de perfiles, helpers de sala
 - Modelo: **Hugging Face Inference Providers** (`router.huggingface.co`, OpenAI-compatible) con llamada a herramientas. Por defecto `Qwen/Qwen3-Coder-480B-A35B-Instruct`, respaldo `meta-llama/Llama-3.3-70B-Instruct` (configurables con `HF_MODEL` / `HF_MODEL_FALLBACK`).
 - Herramientas de lectura: salud de todos los servicios (`vants.cc`, `int`, `fn`, `bot`, `bus`, realtime), actividad de GitHub (commits, Actions, releases) e issues/PR abiertos de los repos de la organización, monitores de UptimeRobot.
 - Herramientas con efectos (issue en GitHub, aviso en Discord, alerta en PagerDuty): la IA **solo las propone**; se ejecutan cuando el owner pulsa «Confirmar» y el Worker vuelve a verificar sesión y rol.
+- **Conectores** ([`integraciones/src/conectores.js`](./integraciones/src/conectores.js)), activos en cuanto existe su clave en el Worker:
+
+  | Conector | Qué puede hacer la IA | Clave |
+  | --- | --- | --- |
+  | D1 `vants-db` | Métricas (jugadores, equipos, clips, eventos), directos Twitch/Kick, ranking FACEIT, agenda | binding `DB` |
+  | FACEIT | Buscar jugadores por nickname | `FACEIT_API_KEY` |
+  | IGDB | Buscar juegos del catálogo | `IGDB_CLIENT_ID` + `IGDB_CLIENT_SECRET` |
+  | Resend | Últimos correos y dominios; enviar correo (con confirmación) | `RESEND_API_KEY` (lectura requiere clave *full access*) |
+  | Discord (bot) | Servidores y miembros | `DISCORD_BOT_TOKEN` |
+  | Hugging Face Hub | Buscar modelos | público (`HF_TOKEN` opcional) |
+  | Cloudflare | Último despliegue de cada Worker | `CLOUDFLARE_API_TOKEN` (opcional, solo lectura) |
+  | PagerDuty REST | Incidentes abiertos | `PAGERDUTY_API_KEY` (opcional, solo lectura) |
+  | YouTube Data API | Estadísticas del canal | `YOUTUBE_API_KEY` (opcional) |
+  | Web | Notificación en la campana global y eventos en la agenda (con confirmación) | binding `DB` |
 - Secretos (`wrangler secret put` en `vants-integraciones`): `HF_TOKEN` (obligatorio), `GITHUB_TOKEN` (fine-grained: contents/actions read, issues write en los repos de `VANTSGAMES`), `UPTIMEROBOT_API_KEY` (opcional). Reutiliza `DISCORD_ALERTS_WEBHOOK_URL` y `PAGERDUTY_ROUTING_KEY`. Repos permitidos: `CONTROL_REPOS` (coma) o la lista por defecto.
 
 ---
