@@ -22,23 +22,8 @@ const ERR_STATS: Record<string, string> = {
   sin_partidas: "Todavía no hay partidas de Battle Royale registradas en esta cuenta.",
   sin_clave: "Las estadísticas de Fortnite se activarán en cuanto el servidor tenga su clave de datos.",
 };
-const ERR_LINK: Record<string, string> = {
-  epic_cancelado: "Cancelaste el inicio de sesión de Epic Games.",
-  epic_state: "La autorización de Epic caducó. Inténtalo de nuevo.",
-  epic_ya_vinculada: "Esa cuenta de Epic Games ya está vinculada a otro perfil de VANTS.",
-  epic_sin_configurar: "La vinculación con Epic Games todavía no está activa en el servidor.",
-};
-export const mensajeEpic = (k: string) => {
-  if (ERR_LINK[k]) return ERR_LINK[k];
-  if (k.startsWith("intercambio_epic")) {
-    // Formato: intercambio_epic_<status>_<errorCode> (p. ej. intercambio_epic_401_invalid_client)
-    if (/invalid_client|unauthorized_client/.test(k)) return "Epic rechazó las credenciales de la app (invalid_client): el Client Secret guardado no corresponde al Client ID. Genera un nuevo Client Secret en el Epic Developer Portal y avisa a la organización para actualizarlo en el servidor.";
-    if (/redirect/.test(k)) return "Epic rechazó la URL de retorno (redirect_uri). En el Epic Developer Portal, la app debe tener registrada exactamente: https://int.vants.cc/epic/callback";
-    if (k.includes("_400")) return "El código de autorización de Epic expiró o ya se usó (" + k + "). Cierra la pestaña de Epic y vuelve a intentarlo.";
-    return "Epic rechazó la autorización (" + k + "). Revisa la app en el Epic Developer Portal.";
-  }
-  return "No se pudo vincular Epic Games (" + k + ").";
-};
+export { mensajeEpic } from "@/lib/epicMensajes";
+import { mensajeEpic } from "@/lib/epicMensajes";
 
 const fmt = (n: number | null | undefined, d = 0) => (n == null ? "—" : n.toLocaleString("es", { maximumFractionDigits: d }));
 

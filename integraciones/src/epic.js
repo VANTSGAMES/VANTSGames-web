@@ -108,8 +108,12 @@ export async function rutasEpic(req, env, url, p, m, { json, cacheado, usuario }
     const t = await r.json().catch(() => ({}));
     if (!r.ok || !t.account_id) {
       // El motivo real del fallo viaja en el código: intercambio_epic_<status>_<errorCode>
-      const motivo = String(t.errorCode || t.error || 'desconocido').replace(/[^a-zA-Z0-9_]/g, '').slice(0, 40);
-      console.error(JSON.stringify({ tipo: 'epic_token', status: r.status, error: t.errorCode || t.error, desc: t.errorDescription || t.errorMessage || null, redirect }));
+      // Epic usa códigos con puntos (errors.com.epicgames.oauth.xxx): nos quedamos con el último tramo.
+      // corrective_action_required trae además correctiveAction (p. ej. PRIVACY_POLICY_ACCEPTANCE).
+      const codigo = String(t.errorCode || t.error || 'desconocido').split('.').pop();
+      const accion = t.correctiveAction ? '_' + String(t.correctiveAction) : '';
+      const motivo = (codigo + accion).replace(/[^a-zA-Z0-9_]/g, '').slice(0, 60);
+      console.error(JSON.stringify({ tipo: 'epic_token', status: r.status, error: t.errorCode || t.error, accion: t.correctiveAction || null, continuacion: !!t.continuation, desc: t.errorDescription || t.errorMessage || null, redirect }));
       return volver(env, 'linkerr=intercambio_epic_' + r.status + '_' + motivo);
     }
     let nombre = null;
