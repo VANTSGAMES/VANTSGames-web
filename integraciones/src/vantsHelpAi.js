@@ -43,7 +43,7 @@ export const VANTS_WEB_KNOWLEDGE_PROMPT = [
   '- Torneos (/torneos, /torneos/crear, /agenda, /bracket, /ligas): torneos con bracket, inscripciones, calendario y resultados.',
   '- Tienda (/tienda): tienda oficial de VANTS GAMES.',
   '- Soporte (/perfil/soporte): envío de tickets para ayuda con cuentas, torneos, vínculos o pagos.',
-  '- Herramientas del ecosistema: VANTS Clipper (app Windows en WinGet: winget install VANTSGAMES.VANTSClipper, convierte clips de Razer Cortex y Kick a Shorts 9:16 con SEO automático y publicación a YouTube/TikTok/Discord) y Bot de Discord VANTS.',
+  '- Apps oficiales (/apps): VANTS PC + Clipper para Windows (un solo instalador; el Clipper con Instant Replay F8, Medal y montajes 9:16 viene incluido dentro de VANTS PC; winget install VANTSGAMES.Banter) y VANTS Android (app nativa solo para Android, APK). La app Android no tiene funciones de PC. También existe el Bot de Discord VANTS.',
   '',
   'REGLAS ESTRICTAS:',
   '- Nunca inventes precios, fechas de torneos concretos ni funciones que no estén en la lista anterior.',

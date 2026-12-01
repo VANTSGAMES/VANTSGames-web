@@ -21,7 +21,7 @@ function Hero({ equipos, cargandoEquipos }: { equipos: number; cargandoEquipos: 
         <div>
           <div className="flex flex-wrap gap-2 mb-6 reveal anim-1">
             <span className="chip-vivo">{liveCount > 0 ? <><span className="dot-live" aria-hidden /> {liveCount} en directo ahora</> : <>Esports · Hecho en Venezuela</>}</span>
-            <Link href="/apps" className="chip-vivo hover:text-white">Nuevo: apps para PC y Android →</Link>
+            <Link href="/apps" className="chip-vivo hover:text-white">Nuevo: VANTS PC + Clipper y app Android →</Link>
           </div>
           <h1 className="d-hero">
             {palabras.map((p, i) => (
@@ -89,7 +89,7 @@ function Bento() {
       <Link href="/apps" className="bento-card b-2">
         <div className="bento-icono">{ico("M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z")}</div>
         <div className="d-3">Apps VANTS</div>
-        <p className="muted small">VANTS PC (.exe), Clipper y app para Android.</p>
+        <p className="muted small">VANTS PC con Clipper incluido y app para Android.</p>
       </Link>
     </div>
   );

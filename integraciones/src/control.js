@@ -31,6 +31,7 @@ export const MODELO_POR_DEFECTO = 'Qwen/Qwen3-Coder-480B-A35B-Instruct';
 export const MODELO_RESPALDO = 'meta-llama/Llama-3.3-70B-Instruct';
 export const REPOS_POR_DEFECTO = [
   'VANTSGAMES/VANTSGames-web',
+  'VANTSGAMES/banter',
   'VANTSGAMES/VANTS-desktop',
   'feispla/vantscore',
   'feispla/App-Android',
@@ -78,7 +79,7 @@ export const PROMPT_SISTEMA = [
   'Hablas con el owner de la organización. Responde en español, directo y técnico, con listas cortas.',
   'Arquitectura: frontend React+Vite (repo VANTSGames-web, carpeta client/) servido por el Worker de Cloudflare `vants`;',
   'Worker `vants-integraciones` en int.vants.cc (D1 vants-db, KV de clips, VANTS Identity, FACEIT, Twitch/Kick, Resend, PagerDuty);',
-  'app de escritorio Windows VANTS.exe (repo VANTS-desktop, Electron) y VANTS Clipper, ambos distribuidos en feispla/Vants-Releases; app Android nativa (feispla/App-Android, Kotlin + Compose); bot de Discord (VANTSbot-cf); núcleo multiagente oficial en feispla/vantscore (ai.vants.cc, sustituye a VANTS-nucleoAI).',
+  'VANTS PC + Clipper para Windows (repo banter, Electron; el Clipper del repo VANTS-Clipper va incluido dentro del instalador de VANTS PC, publicado en feispla/Vants-Releases); app Android nativa (feispla/App-Android, Kotlin + Compose); bot de Discord (VANTSbot-cf); núcleo multiagente oficial en feispla/vantscore (ai.vants.cc, sustituye a VANTS-nucleoAI).',
   'Publicar en main despliega a producción automáticamente: recomienda siempre ramas + pull request.',
   'Usa las herramientas para obtener datos reales antes de responder; nunca inventes estados, cifras ni commits.',
   'Las herramientas proponer_* NO ejecutan nada: crean una propuesta que el owner confirma con un botón. Dilo así.',

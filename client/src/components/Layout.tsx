@@ -180,7 +180,7 @@ export function Header() {
         </nav>
         <div className="ml-auto lg:ml-0 flex items-center gap-2">
           <EnlaceControl />
-          <span className="hidden sm:inline-flex"><PWAInstallButton /></span>
+          <PWAInstallButton />
           <AccountButton />
         </div>
       </div>
@@ -251,9 +251,8 @@ export function Footer() {
         <div>
           <div className="eyebrow mb-3">Apps</div>
           <ul className="grid gap-1.5 small">
-            <li><Link href="/apps" className="muted hover:text-white">VANTS PC (Windows)</Link></li>
-            <li><Link href="/apps" className="muted hover:text-white">VANTS Clipper</Link></li>
-            <li><Link href="/apps" className="muted hover:text-white">VANTS Android</Link></li>
+            <li><Link href="/apps" className="muted hover:text-white">VANTS PC + Clipper (Windows)</Link></li>
+            <li><Link href="/apps#android" className="muted hover:text-white">VANTS Android</Link></li>
           </ul>
         </div>
         <div>

@@ -59,7 +59,7 @@ Suites con `node:test` (`npm test`): deduplicación de perfiles, helpers de sala
 ### 5. Rediseño VANTS v3 (2026)
 - Nuevo lenguaje visual en [`client/src/index.css`](./client/src/index.css) (capa «VANTS v3»): superficies con profundidad, radios suaves, cabecera flotante translúcida con navegación en píldoras y **barra de pestañas inferior** en móvil. Al redefinir las clases compartidas (`.btn`, `.panel`, `.tag`…), todas las páginas heredan el rediseño.
 - Inicio nuevo: hero con consola de datos en vivo (equipos, directos, juegos), bento de funciones y carril de juegos.
-- **`/apps`**: descargas oficiales de VANTS PC (`.exe`), VANTS Clipper (WinGet / `feispla/Vants-Releases`) y VANTS Android (APK nativa de `feispla/App-Android`, con la PWA como alternativa).
+- **`/apps`**: dos descargas oficiales: **VANTS PC + Clipper** (un solo instalador de Windows; el Clipper va incluido en VANTS PC) y **VANTS Android** (APK nativa solo para Android de `feispla/App-Android`). El botón «Instalar app» de la cabecera es la app Android: en Android descarga la APK y en otros dispositivos lleva a su sección.
 
 ### 6. VANTS Control — IA de desarrollo y operación (`/control`, solo owner)
 - Backend: [`integraciones/src/control.js`](./integraciones/src/control.js) en `vants-integraciones` (`/control/estado`, `/control/salud`, `/control/chat`, `/control/accion`).
