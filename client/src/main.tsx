@@ -1,6 +1,10 @@
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
+import { instalarRecargaPorVersion } from "./lib/recargaVersion";
+
+// Tras un despliegue nuevo: si se pide un archivo JS antiguo, se recarga una vez la página.
+instalarRecargaPorVersion();
 
 // Autorrecuperación: si un Service Worker antiguo interceptó /auth/google/start o /auth/google/callback
 // y devolvió index.html en caché, desregistramos el SW obsoleto y recargamos contra el servidor real.

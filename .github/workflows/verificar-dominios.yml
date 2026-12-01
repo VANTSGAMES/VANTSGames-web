@@ -1,0 +1,51 @@
+name: "Dominios · verificar oficial vs workers.dev"
+
+# Compara cada servicio por su dominio oficial (*.vants.cc) y por *.vants.workers.dev.
+# Sirve para apagar workers.dev con seguridad: si el oficial responde igual, se puede quitar.
+# Solo lectura: no modifica nada.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/verificar-dominios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Comparar respuestas
+        shell: bash
+        run: |
+          set -u
+          UA="Mozilla/5.0 (compatible; VANTSDominios/1.0; +https://vants.cc)"
+          fallos=0
+          comparar () {  # nombre metodo ruta oficial workersdev
+            local n="$1" m="$2" r="$3" o="$4" w="$5"
+            co=$(curl -s -o /tmp/o.txt -w '%{http_code}' -A "$UA" -X "$m" --max-time 20 "$o$r" || echo 000)
+            cw=$(curl -s -o /tmp/w.txt -w '%{http_code}' -A "$UA" -X "$m" --max-time 20 "$w$r" || echo 000)
+            bo=$(head -c 120 /tmp/o.txt | tr -d '\n\r'); bw=$(head -c 120 /tmp/w.txt | tr -d '\n\r')
+            if [ "$co" = "$cw" ] && [ "$co" != "000" ] && [ "${co:0:1}" != "5" ]; then estado="OK"; else estado="DISTINTO"; fallos=$((fallos+1)); fi
+            printf '%-9s %-28s oficial %s | workers.dev %s  %s\n' "$estado" "$n" "$co" "$cw" "$o$r"
+            echo "| $estado | $n | \`$m $o$r\` | $co | $cw | ${bo:0:60} |" >> "$GITHUB_STEP_SUMMARY"
+          }
+          echo "| Estado | Servicio | Oficial | Código oficial | Código workers.dev | Respuesta oficial |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          comparar "vants (web)"            GET  "/"                      https://vants.cc            https://vants.vants.workers.dev
+          comparar "vants (api)"            GET  "/api/tournaments"       https://vants.cc            https://vants.vants.workers.dev
+          comparar "vants (clips)"          GET  "/api/clips/featured"    https://vants.cc            https://vants.vants.workers.dev
+          comparar "integraciones"          GET  "/salud"                 https://int.vants.cc        https://vants-integraciones.vants.workers.dev
+          comparar "integraciones (clips)"  GET  "/clips/comunidad"       https://int.vants.cc        https://vants-integraciones.vants.workers.dev
+          comparar "functions"              GET  "/"                      https://fn.vants.cc         https://vants-functions.vants.workers.dev
+          comparar "stripe webhook"         POST "/fn/stripe-webhook"     https://fn.vants.cc         https://vants-functions.vants.workers.dev
+          comparar "bot"                    GET  "/"                      https://bot.vants.cc        https://vantsbot.vants.workers.dev
+          comparar "bus"                    GET  "/"                      https://bus.vants.cc        https://vants-bus.vants.workers.dev
+          comparar "recursos"               GET  "/"                      https://recursos.vants.cc   https://vants-recursos.vants.workers.dev
+          comparar "ai"                     GET  "/"                      https://ai.vants.cc         https://vants-ai.vants.workers.dev
+          c=$(curl -s -o /dev/null -w '%{http_code}' -A "$UA" --max-time 20 https://preview.vants.cc/ || echo 000)
+          echo "preview.vants.cc -> $c"; echo "| info | preview | https://preview.vants.cc | $c | — | |" >> "$GITHUB_STEP_SUMMARY"
+          echo "Diferencias: $fallos"
+          exit 0

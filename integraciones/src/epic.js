@@ -11,7 +11,7 @@
 //
 // Variables: EPIC_CLIENT_ID. Secretos: EPIC_CLIENT_SECRET, FORTNITE_API_KEY (opcional).
 // URL de retorno que hay que registrar en el Epic Developer Portal:
-//   https://vants-integraciones.vants.workers.dev/epic/callback
+//   https://int.vants.cc/epic/callback
 
 const AUTORIZAR = 'https://www.epicgames.com/id/authorize';
 const TOKEN = 'https://api.epicgames.dev/epic/oauth/v2/token';
@@ -40,7 +40,7 @@ async function leerState(env, st) {
 // Redirect URI fijo (debe coincidir EXACTAMENTE con el registrado en el Epic
 // Developer Portal). Se puede sobreescribir con la variable EPIC_REDIRECT_URI.
 const callbackUrl = (env, url) => env.EPIC_REDIRECT_URI || (url.origin + '/epic/callback');
-const volver = (env, q) => Response.redirect((env.SITE_URL || 'https://vants.vants.workers.dev') + '/perfil/cuentas?' + q, 302);
+const volver = (env, q) => Response.redirect((env.SITE_URL || 'https://vants.cc') + '/perfil/cuentas?' + q, 302);
 
 function resumen(d) {
   const s = d && d.stats && d.stats.all && d.stats.all.overall;

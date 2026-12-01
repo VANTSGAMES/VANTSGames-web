@@ -1,7 +1,7 @@
 name: "Web · vista previa de ramas (vants-preview)"
 
-# Publica la web de las ramas claude/* en https://vants-preview.vants.workers.dev
-# (Worker separado). NO toca el Worker de producción `vants` ni vants.cc.
+# Publica la web de las ramas claude/* en https://preview.vants.cc (dominio oficial,
+# Worker separado `vants-preview`, sin workers.dev). NO toca el Worker `vants` ni vants.cc.
 on:
   push:
     branches: ["claude/**"]
@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      PREVIEW: https://vants-preview.vants.workers.dev
+      PREVIEW: https://preview.vants.cc
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -59,7 +59,8 @@ jobs:
             "name": "vants-preview",
             "main": "worker.js",
             "compatibility_date": "2026-09-22",
-            "workers_dev": true,
+            "workers_dev": false,
+            "routes": [{ "pattern": "preview.vants.cc", "custom_domain": true }],
             "assets": { "directory": "../dist-preview", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": true },
             "observability": { "enabled": true }
           }
@@ -76,7 +77,7 @@ jobs:
       - name: Verificar
         run: |
           set -u
-          for i in 1 2 3 4 5 6; do
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
             c=$(curl -s -o idx.html -w '%{http_code}' "$PREVIEW/") && [ "$c" = 200 ] && grep -q '<div id="root"' idx.html && break
             sleep 5
           done

@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { esErrorDeVersion, recargarPorVersion } from "@/lib/recargaVersion";
 
 interface Props {
   children: ReactNode;
@@ -38,6 +39,8 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    // Archivo de una versión anterior (tras un despliegue): recargar trae la nueva.
+    if (esErrorDeVersion(error?.message) && recargarPorVersion()) return;
     console.error("[VANTS ErrorBoundary]", error, info.componentStack);
   }
 
