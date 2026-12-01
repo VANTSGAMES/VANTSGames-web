@@ -35,14 +35,39 @@ async function releases(repo, fetchImpl, token) {
   return r.json();
 }
 
+/** Compara versiones "1.3.10" > "1.3.9". */
+export function compararVersion(a, b) {
+  const pa = String(a || '0').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '0').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0);
+    if (d) return d;
+  }
+  return 0;
+}
+
+/** La release más nueva entre varias fuentes (null si ninguna tiene instalador). */
+export function masNueva(...rs) {
+  return rs.filter(Boolean).sort((x, y) => compararVersion(y.version, x.version))[0] || null;
+}
+
 export async function descargasOficiales(env, fetchImpl = fetch) {
-  const [vr, android] = await Promise.all([
+  // Repo público unificado + repos de origen (por si la copia a Vants-Releases no se hizo).
+  const [vr, android, escritorio, clipperRepo] = await Promise.all([
     releases('feispla/Vants-Releases', fetchImpl, env.GITHUB_TOKEN).catch(() => []),
     releases('feispla/App-Android', fetchImpl, env.GITHUB_TOKEN).catch(() => []),
+    releases('VANTSGAMES/VANTS-desktop', fetchImpl, env.GITHUB_TOKEN).catch(() => []),
+    releases('VANTSGAMES/VANTS-Clipper', fetchImpl, env.GITHUB_TOKEN).catch(() => []),
   ]);
   return {
-    pc: elegirRelease(vr, 'v', /^VANTS-Setup-[\d.]+\.exe$/i, /^SHA256SUMS\.txt$/i),
-    clipper: elegirRelease(vr, 'clipper-v', /^VANTS-Clipper-Setup-[\d.]+\.exe$/i, /^CLIPPER-SHA256SUMS\.txt$/i),
+    pc: masNueva(
+      elegirRelease(vr, 'v', /^VANTS-Setup-[\d.]+\.exe$/i, /^SHA256SUMS\.txt$/i),
+      elegirRelease(escritorio, 'v', /^VANTS-Setup-[\d.]+\.exe$/i, /^SHA256SUMS\.txt$/i),
+    ),
+    clipper: masNueva(
+      elegirRelease(vr, 'clipper-v', /^VANTS-Clipper-Setup-[\d.]+\.exe$/i, /^CLIPPER-SHA256SUMS\.txt$/i),
+      elegirRelease(clipperRepo, 'v', /^VANTS-Clipper-Setup-[\d.]+\.exe$/i, /^SHA256SUMS\.txt$/i),
+    ),
     android: elegirRelease(android, 'v', /^VANTS-Android-release\.apk$/i, /^SHA256SUMS\.txt$/i),
     suite_ps1: 'https://raw.githubusercontent.com/feispla/Vants-Releases/main/install.ps1',
   };

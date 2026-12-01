@@ -1,6 +1,6 @@
 import { GuiaAviso } from "./GuiaAviso";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-import { useRol } from "@/pages/Vants";
+import { useRol } from "@/lib/rol";
 import { Link, useLocation } from "wouter";
 import { NAV } from "@/lib/nav";
 import { useAuth } from "@/lib/auth";
@@ -11,7 +11,7 @@ import { api } from "@/lib/api";
 import { PWAInstallButton, OfflineIndicator } from "./PWAInstallButton";
 import { LoginGateOverlay } from "./LoginGateOverlay";
 import { useDirectosLive } from "./DirectosLive";
-import { BonoDiarioAuto } from "./Creditos";
+import { BonoDiarioAuto } from "./BonoDiario";
 
 const VantsAiAssistant = lazy(() => import("./VantsAiAssistant"));
 

@@ -105,7 +105,7 @@ function Hero({ destacado, cargando }: { destacado: ReturnType<typeof proximoDes
   const palabras = [{ t: "Compite." }, { t: "Conecta." }, { t: "Domina.", rojo: true }];
   return (
     <section ref={ref} className="a4-hero" onPointerMove={mover} data-testid="home-hero">
-      <img className="a4-hero-img" src={pub("img/arena.jpg")} alt="" aria-hidden fetchPriority="high" />
+      <img className="a4-hero-img" src={pub("img/arena.webp")} alt="" aria-hidden fetchPriority="high" />
       <div className="a4-hero-velo" aria-hidden />
       <div className="a4-hero-luz" aria-hidden />
       <div className="a4-hero-rejilla" aria-hidden />
@@ -300,7 +300,7 @@ function Bento() {
     <Section id="plataforma" eyebrow="Todo en un solo lugar" title={<>Más que una web de <span style={{ color: "var(--rojo)" }}>torneos</span></>}>
       <div className="bento" data-testid="home-bento">
         <Link href="/torneos" className="bento-card b-4" style={{ minHeight: 280 }}>
-          <img src={pub("img/setup.jpg")} alt="" aria-hidden loading="lazy" />
+          <img src={pub("img/setup.webp")} alt="" aria-hidden loading="lazy" />
           <div className="velo" />
           <div className="bento-icono">{ico("M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z")}</div>
           <div className="d-2">Torneos con bracket en vivo</div>
@@ -355,6 +355,7 @@ function Final() {
 
 export default function Home() {
   const teams = useApi<{ data: Team[] }>("/api/teams");
+  const listaEquipos = Array.isArray(teams.data?.data) ? teams.data!.data : [];
   const jugadores = useApi<{ jugadores: unknown[] }>("/int/jugadores");
   const prox = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=upcoming&pag=1&porPagina=20");
   const enCurso = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=ongoing&porPagina=12");
@@ -373,7 +374,7 @@ export default function Home() {
       <Cinta vivos={mVivos} proximos={mProx} />
       <Hero destacado={destacado} cargando={prox.isLoading && eventos.isLoading} />
       <div className="wrap a4-cifras-wrap">
-        <Cifras equipos={teams.data?.data?.length ?? 0} jugadores={jugadores.data?.jugadores?.length ?? 0} directos={liveCount} torneos={nTorneos} cargando={teams.isLoading || jugadores.isLoading} />
+        <Cifras equipos={listaEquipos.length} jugadores={jugadores.data?.jugadores?.length ?? 0} directos={liveCount} torneos={nTorneos} cargando={teams.isLoading || jugadores.isLoading} />
       </div>
       <Marquee />
       <CentroPartidos vivos={mVivos} proximos={mProx} cargando={vivos.isLoading && proximos.isLoading} />
@@ -381,11 +382,11 @@ export default function Home() {
       <Juegos />
       <Bento />
       <Section id="equipos" eyebrow="Circuito" title="Equipos" more={{ to: "/equipos", label: "Todos los equipos" }}>
-        {teams.isLoading ? <Skel /> : teams.error ? <ErrorBox error={teams.error} what="los equipos" /> : (teams.data?.data || []).length === 0 ? (
+        {teams.isLoading ? <Skel /> : teams.error ? <ErrorBox error={teams.error} what="los equipos" /> : listaEquipos.length === 0 ? (
           <Empty code="equipos · 0" title="Aún no hay equipos registrados" text="Sé el primero: crea tu equipo e invita a tus compañeros con un código." action={<Link href="/equipos" className="link-arrow">Crear equipo →</Link>} />
         ) : (
           <div className="grid-auto grid sm:grid-cols-2 lg:grid-cols-4">
-            {teams.data!.data.slice(0, 8).map((t) => <TeamTile key={t.slug} t={t} />)}
+            {listaEquipos.slice(0, 8).map((t) => <TeamTile key={t.slug} t={t} />)}
           </div>
         )}
       </Section>

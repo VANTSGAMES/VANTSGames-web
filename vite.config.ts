@@ -8,6 +8,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
+      // registerSW.js con defer: no bloquea la primera pintura.
+      injectRegister: "script-defer",
       includeAssets: ["brand/vants-mark.svg", "apple-touch-icon.png", "pwa-192x192.png", "pwa-512x512.png", "pwa-maskable-512x512.png"],
       manifest: {
         id: "/",

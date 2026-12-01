@@ -19,18 +19,18 @@ export type DefJuego = {
   plataforma: PlataformaJuego;
   /** Tiene integración de estadísticas/logros (FACEIT, Riot…). */
   integrado?: boolean;
-  /** Portada del juego (client/public/img/juegos/{slug}.jpg). */
+  /** Portada del juego (client/public/img/juegos/{slug}.webp (WebP; el .jpg se conserva)). */
   img?: string;
 };
 
 export const JUEGOS: DefJuego[] = [
-  { slug: "valorant", label: "VALORANT", nombre: "VALORANT", plataforma: "PC", integrado: true, img: "img/juegos/valorant.jpg" },
-  { slug: "cs2", label: "CS2", nombre: "Counter-Strike 2", plataforma: "PC", integrado: true, img: "img/juegos/cs2.jpg" },
-  { slug: "fortnite", label: "FORTNITE", nombre: "Fortnite", plataforma: "PC", img: "img/juegos/fortnite.jpg" },
-  { slug: "fc27", label: "FC 27", nombre: "EA SPORTS FC 27", plataforma: "Consola", img: "img/juegos/fc27.jpg" },
-  { slug: "freefire", label: "FREE FIRE", nombre: "Free Fire", plataforma: "Móvil", img: "img/juegos/freefire.jpg" },
-  { slug: "lol", label: "LOL", nombre: "League of Legends", plataforma: "PC", img: "img/juegos/lol.jpg" },
-  { slug: "wildrift", label: "WILD RIFT", nombre: "League of Legends: Wild Rift", plataforma: "Móvil", img: "img/juegos/wildrift.jpg" },
+  { slug: "valorant", label: "VALORANT", nombre: "VALORANT", plataforma: "PC", integrado: true, img: "img/juegos/valorant.webp" },
+  { slug: "cs2", label: "CS2", nombre: "Counter-Strike 2", plataforma: "PC", integrado: true, img: "img/juegos/cs2.webp" },
+  { slug: "fortnite", label: "FORTNITE", nombre: "Fortnite", plataforma: "PC", img: "img/juegos/fortnite.webp" },
+  { slug: "fc27", label: "FC 27", nombre: "EA SPORTS FC 27", plataforma: "Consola", img: "img/juegos/fc27.webp" },
+  { slug: "freefire", label: "FREE FIRE", nombre: "Free Fire", plataforma: "Móvil", img: "img/juegos/freefire.webp" },
+  { slug: "lol", label: "LOL", nombre: "League of Legends", plataforma: "PC", img: "img/juegos/lol.webp" },
+  { slug: "wildrift", label: "WILD RIFT", nombre: "League of Legends: Wild Rift", plataforma: "Móvil", img: "img/juegos/wildrift.webp" },
 ];
 
 /** Mapa slug → definición. */

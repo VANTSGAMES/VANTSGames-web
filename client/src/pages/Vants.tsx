@@ -66,10 +66,8 @@ const aLocal = (iso?: string | null) => {
 };
 
 export { msg as mensajeError };
-export function useRol() {
-  const { status } = useAuth();
-  return useApi<{ owner: boolean; nick: string }>(status === "autenticado" ? "/int/rol" : null, { auth: true });
-}
+import { useRol } from "@/lib/rol";
+export { useRol };
 
 function Aviso({ k, children }: { k: "ok" | "error"; children: ReactNode }) {
   return <p className="small" role={k === "error" ? "alert" : "status"} style={{ color: k === "ok" ? "var(--ok)" : "#ff5468" }}>{children}</p>;
