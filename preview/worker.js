@@ -1,5 +1,5 @@
 /**
- * Worker de VISTA PREVIA (vants-preview.vants.workers.dev).
+ * Worker de VISTA PREVIA (https://preview.vants.cc, dominio oficial; sin workers.dev).
  * Sirve la web de una rama claude/* sin tocar producción:
  *   - estáticos de la rama (binding ASSETS, SPA fallback)
  *   - /api/*, /auth/*, /.well-known/*  → https://vants.cc (API real, solo lectura en la práctica)
