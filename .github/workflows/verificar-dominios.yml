@@ -2,7 +2,7 @@ name: "Dominios · verificar oficial vs workers.dev"
 
 # Compara cada servicio por su dominio oficial (*.vants.cc) y por *.vants.workers.dev.
 # Sirve para apagar workers.dev con seguridad: si el oficial responde igual, se puede quitar.
-# Solo lectura: no modifica nada. Tras apagar workers.dev, lo que importa es el código oficial.
+# Solo lectura: no modifica nada. Tras apagar workers.dev, lo que importa es el código oficial (revisión final).
 on:
   push:
     branches: ["claude/**"]
