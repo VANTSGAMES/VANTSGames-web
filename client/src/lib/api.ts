@@ -53,9 +53,11 @@ export async function getAppCheckToken(): Promise<string | null> {
   }
 }
 
-export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; auth?: boolean; appCheck?: boolean } = {}): Promise<T> {
+export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; auth?: boolean; appCheck?: boolean; contentType?: string } = {}): Promise<T> {
   const headers: Record<string, string> = { accept: "application/json" };
-  if (opts.body !== undefined) headers["content-type"] = "application/json";
+  // Uint8Array (p. ej. audio WAV) se envía tal cual; el resto como JSON.
+  const binario = opts.body instanceof Uint8Array;
+  if (opts.body !== undefined) headers["content-type"] = binario ? opts.contentType || "application/octet-stream" : "application/json";
   if (opts.auth && tokenProvider) {
     const t = await tokenProvider();
     if (t) headers.authorization = "Bearer " + t;
@@ -76,7 +78,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
     r = await fetch(destino(path), {
       method: opts.method || "GET",
       headers,
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      body: opts.body === undefined ? undefined : binario ? (opts.body as Uint8Array) : JSON.stringify(opts.body),
     });
   } catch {
     throw new ApiError(0, "red_no_disponible");
