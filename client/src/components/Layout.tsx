@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { PWAInstallButton, OfflineIndicator } from "./PWAInstallButton";
 import { LoginGateOverlay } from "./LoginGateOverlay";
 import { useDirectosLive } from "./DirectosLive";
+import { BonoDiarioAuto } from "./Creditos";
 
 const VantsAiAssistant = lazy(() => import("./VantsAiAssistant"));
 
@@ -296,6 +297,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <Footer />
       <TabBar />
       <LoginGateOverlay />
+      <BonoDiarioAuto />
       <Suspense fallback={null}>
         <VantsAiAssistant />
       </Suspense>

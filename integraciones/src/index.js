@@ -25,6 +25,8 @@ import { rutasAppCheck } from './appCheck.js';
 import { rutasAsistenteAi } from './vantsHelpAi.js';
 import { rutasIgdb } from './igdb.js';
 import { rutasControl } from './control.js';
+import { rutasCreditos } from './creditos.js';
+import { rutasYoutube } from './youtube.js';
 import { alertarPagerDuty, handlePagerDutyDiscordWebhook } from './pagerduty.js';
 
 const FACEIT = 'https://open.faceit.com/data/v4';
@@ -346,6 +348,8 @@ async function rutas(req, env, url) {
         pagerduty_discord: !!(env.PAGERDUTY_WEBHOOK_SECRET && env.DISCORD_ALERTS_WEBHOOK_URL),
         igdb: !!(env.IGDB_CLIENT_ID && env.IGDB_CLIENT_SECRET),
         control_ia: !!env.HF_TOKEN,
+        youtube_oauth: !!((env.YOUTUBE_OAUTH_CLIENT_ID || env.GOOGLE_OAUTH_CLIENT_ID) && (env.YOUTUBE_OAUTH_CLIENT_SECRET || env.GOOGLE_OAUTH_CLIENT_SECRET)),
+        vidiq: !!env.VIDIQ_MCP_TOKEN,
       },
     });
   }
@@ -426,6 +430,12 @@ async function rutas(req, env, url) {
   // Asistente IA de VANTS (/ai/estado y /ai/asistente protegido con App Check).
   const rai = await rutasAsistenteAi(req, env, url, p, m, { json, usuario, usuarioClaims });
   if (rai) return rai;
+
+  // Créditos del jugador (saldo, bono diario, plan) y publicación de clips en YouTube (OAuth + vidIQ).
+  const rcr = await rutasCreditos(req, env, url, p, m, { json, usuario });
+  if (rcr) return rcr;
+  const ryt = await rutasYoutube(req, env, url, p, m, { json, usuario });
+  if (ryt) return ryt;
 
   // VANTS Control: IA de desarrollo/operación (Hugging Face) solo para owner (/control/*).
   const rctl = await rutasControl(req, env, url, p, m, { json, usuario });

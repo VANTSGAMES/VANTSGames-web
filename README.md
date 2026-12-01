@@ -88,6 +88,24 @@ Suites con `node:test` (`npm test`): deduplicación de perfiles, helpers de sala
   - Las pruebas del Worker se ejecutan en CI antes de cada deploy de `vants-integraciones`.
 - Secretos (`wrangler secret put` en `vants-integraciones`): `HF_TOKEN` (obligatorio), `GITHUB_TOKEN` (fine-grained: contents/actions read, issues write en los repos de `VANTSGAMES`), `UPTIMEROBOT_API_KEY` (opcional). Reutiliza `DISCORD_ALERTS_WEBHOOK_URL` y `PAGERDUTY_ROUTING_KEY`. Repos permitidos: `CONTROL_REPOS` (coma) o la lista por defecto.
 
+### 7. Créditos del jugador y publicación de clips en YouTube
+- **Créditos** ([`integraciones/src/creditos.js`](./integraciones/src/creditos.js), pestaña **Perfil → Créditos**): saldo con barra de progreso y tope por plan, **bono diario automático al iniciar sesión** (atómico, una vez por día UTC) con racha (+2 por día, hasta +12), historial de movimientos y reembolso automático si una acción falla.
+  | Plan | Tope | Bono diario | Descuento en créditos |
+  | --- | --- | --- | --- |
+  | Gratis | 100 | 10 | — |
+  | PASE S4 | 250 | 15 | 10 % |
+  | VANTS PRO | 500 | 20 | 15 % |
+  | VANTS CREATOR | 1000 | 35 | 30 % |
+  | SOCIO VANTS | 2000 | 50 | 50 % |
+
+  Costes base: transcribir 4 · optimizar con vidIQ 8 · publicar en YouTube 12. El panel del plan muestra facturación, fecha de renovación o caducidad (de `entitlements`) y los descuentos, incluido el ahorro real del pago anual del catálogo. Valores ajustables en `PLAN_CREDITOS` / `COSTES`.
+- **YouTube** ([`integraciones/src/youtube.js`](./integraciones/src/youtube.js)): OAuth de Google con scope `youtube.upload` (+ `youtube.readonly` para el nombre del canal), refresh token **cifrado con AES-GCM** en D1, estado firmado contra CSRF. En **Mis clips**, los vídeos subidos desde el ordenador tienen **«Subir a YouTube»**:
+  1. Transcripción automática con Whisper en Hugging Face (`HF_TOKEN`, clips de una pieza ≤ 20 MB) o pegada a mano.
+  2. Análisis con **vidIQ** (`vidiq_keyword_research` + `vidiq_generate_titles`) y redacción final del título, descripción y etiquetas con el modelo de Hugging Face.
+  3. Revisión por el jugador y **subida reanudable** a YouTube (categoría Gaming, privado por defecto, `#Shorts` si dura ≤ 60 s).
+- Migración: [`008_creditos_youtube.sql`](./integraciones/migraciones/008_creditos_youtube.sql) (la aplica el deploy de Integraciones).
+- **Configuración pendiente en Google Cloud** (`semiotic-ion-508913-r1`): habilitar *YouTube Data API v3*, añadir `https://int.vants.cc/youtube/callback` como URI de redirección del cliente OAuth y el scope `youtube.upload` en la pantalla de consentimiento (scope sensible: verificación de Google para salir del límite de 100 usuarios de prueba). Cuota por defecto: 10 000 unidades/día ≈ 6 subidas (1600 c/u); `YOUTUBE_SUBIDAS_DIA` limita por usuario (3).
+
 ---
 
 ## Publicación automática

@@ -17,5 +17,6 @@ export const PERFIL_LINKS: NavLink[] = [
   { label: "Mi perfil", to: "/perfil" },
   { label: "Estadísticas", to: "/perfil/estadisticas" },
   { label: "Planes", to: "/perfil/membresia" },
+  { label: "Créditos", to: "/perfil/creditos" },
   { label: "Insignias y logros", to: "/perfil/logros" },
 ];
