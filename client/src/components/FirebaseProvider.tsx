@@ -7,14 +7,20 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { onAuthStateChanged, type User } from "firebase/auth";
-import {
-  auth,
-  getFirebaseAppCheckToken,
-  signInWithFirebaseGoogle,
-  signOutFirebaseGoogle,
-} from "@/lib/firebase";
+import type { User } from "firebase/auth";
 import { setAppCheckTokenProvider } from "@/lib/api";
+import { shouldUseVantsIdentity } from "@/lib/vantsIdentity";
+
+/**
+ * Firebase (Auth, Firestore y App Check, ~600 KB) se carga aparte del JS inicial.
+ * En vants.cc la sesión es VANTS Identity, así que Firebase se inicia en reposo
+ * (requestIdleCallback) y no retrasa la primera pintura; en otros hosts se inicia al montar.
+ */
+const cargarFirebase = () => import("@/lib/firebase");
+const cargarAuth = () => import("firebase/auth");
+const EN_REPOSO =
+  typeof window !== "undefined" &&
+  shouldUseVantsIdentity(window.location.hostname, import.meta.env.VITE_AUTH_ENABLED as string | undefined);
 
 interface FirebaseAuthContextValue {
   user: User | null;
@@ -57,20 +63,43 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
-    setAppCheckTokenProvider(getFirebaseAppCheckToken);
-    const unsubscribe = onAuthStateChanged(
-      auth,
-      (nextUser) => {
-        setUser(nextUser);
-        setAuthReady(true);
-      },
-      (err) => {
-        setAuthError(formatFirebaseAuthError(err));
-        setAuthReady(true);
-      },
-    );
+    let vivo = true;
+    let unsubscribe: (() => void) | null = null;
+    // App Check: el token se pide cargando Firebase solo cuando una llamada lo necesita.
+    setAppCheckTokenProvider(async () => (await cargarFirebase()).getFirebaseAppCheckToken());
+    const iniciar = () => {
+      Promise.all([cargarFirebase(), cargarAuth()])
+        .then(([fb, fa]) => {
+          if (!vivo) return;
+          unsubscribe = fa.onAuthStateChanged(
+            fb.auth,
+            (nextUser) => {
+              setUser(nextUser);
+              setAuthReady(true);
+            },
+            (err) => {
+              setAuthError(formatFirebaseAuthError(err));
+              setAuthReady(true);
+            },
+          );
+        })
+        .catch((err) => {
+          if (!vivo) return;
+          setAuthError(formatFirebaseAuthError(err));
+          setAuthReady(true);
+        });
+    };
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    let idle: number | null = null;
+    let tiempo: ReturnType<typeof setTimeout> | null = null;
+    if (!EN_REPOSO) iniciar();
+    else if (w.requestIdleCallback) idle = w.requestIdleCallback(iniciar, { timeout: 4000 });
+    else tiempo = setTimeout(iniciar, 2500);
     return () => {
-      unsubscribe();
+      vivo = false;
+      if (idle !== null) w.cancelIdleCallback?.(idle);
+      if (tiempo) clearTimeout(tiempo);
+      unsubscribe?.();
       setAppCheckTokenProvider(null);
     };
   }, []);
@@ -79,7 +108,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     setSigningIn(true);
     setAuthError(null);
     try {
-      await signInWithFirebaseGoogle();
+      await (await cargarFirebase()).signInWithFirebaseGoogle();
     } catch (err) {
       setAuthError(formatFirebaseAuthError(err));
     } finally {
@@ -90,7 +119,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   const handleSignOut = useCallback(async () => {
     setAuthError(null);
     try {
-      await signOutFirebaseGoogle();
+      await (await cargarFirebase()).signOutFirebaseGoogle();
     } catch (err) {
       setAuthError(formatFirebaseAuthError(err));
     }

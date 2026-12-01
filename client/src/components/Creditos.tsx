@@ -8,36 +8,14 @@ import { useFeedback } from "./FeedbackProvider";
 import { Skel, ErrorBox } from "./ui-vants";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
 import { extraerAudioWav } from "@/lib/audioClip";
-import { claveBonoLocal, descuentosPlan, fechaDb, NOMBRE_ACCION, textoMotivo, textoRenovacion, type ResumenCreditos } from "@/lib/creditos";
+import { descuentosPlan, fechaDb, NOMBRE_ACCION, textoMotivo, textoRenovacion, type ResumenCreditos } from "@/lib/creditos";
 
-const CLAVE_CREDITOS: [string, boolean] = ["/int/creditos", true];
+import { CLAVE_CREDITOS } from "./BonoDiario";
 
 /* ---------------------------------------------------------------- bono al iniciar sesión */
 
 /** Reclama el bono diario en cuanto hay sesión (una vez por día; el servidor es idempotente). */
-export function BonoDiarioAuto() {
-  const { status, user } = useAuth();
-  const { toast } = useFeedback();
-  const qc = useQueryClient();
-  useEffect(() => {
-    if (status !== "autenticado") return;
-    const clave = claveBonoLocal(user?.sub);
-    try { if (localStorage.getItem(clave)) return; } catch { /* sin almacenamiento: se pregunta al servidor */ }
-    let vivo = true;
-    api<{ concedido: boolean; abonado?: number; racha?: number; saldo: number }>("/int/creditos/bono", { method: "POST", auth: true, body: {} })
-      .then((r) => {
-        try { localStorage.setItem(clave, "1"); } catch { /* opcional */ }
-        if (!vivo) return;
-        qc.invalidateQueries({ queryKey: CLAVE_CREDITOS });
-        if (r.concedido) {
-          toast({ kind: "ok", title: `+${r.abonado ?? 0} créditos · bono diario`, description: (r.racha ?? 1) > 1 ? `Racha de ${r.racha} días. Saldo: ${r.saldo}.` : `Saldo: ${r.saldo}. Vuelve mañana para empezar una racha.` });
-        }
-      })
-      .catch(() => { /* sin migración o sin red: se reintenta en la próxima carga */ });
-    return () => { vivo = false; };
-  }, [status, user?.sub, toast, qc]);
-  return null;
-}
+export { BonoDiarioAuto } from "./BonoDiario";
 
 /* ---------------------------------------------------------------- piezas */
 

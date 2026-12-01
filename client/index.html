@@ -23,13 +23,31 @@
     <meta name="twitter:description" content="Compite en 7 videojuegos con VANTS GAMES: torneos con bracket, rankings verificados y clips." />
     <meta name="twitter:image" content="%VITE_SITE_URL%/img/og.jpg" />
     <link rel="icon" type="image/svg+xml" href="./brand/vants-mark.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+    <!-- Fuentes propias: las del titular y el texto se precargan para que lleguen antes de la primera pintura. -->
+    <link rel="preload" href="/fonts/saira-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/saira-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- La portada pinta su imagen de fondo cuanto antes (LCP); el resto de rutas no la descarga. -->
+    <script>if(location.pathname==="/"){var l=document.createElement("link");l.rel="preload";l.as="image";l.href="/img/arena.webp";l.setAttribute("fetchpriority","high");document.head.appendChild(l)}</script>
     <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"VANTS GAMES","slogan":"Compete. Connect. Dominate.","description":"Plataforma competitiva de esports en Venezuela y Latinoamérica para 7 videojuegos: VALORANT, Counter-Strike 2, Fortnite, EA SPORTS FC 27, Free Fire, League of Legends y Wild Rift.","sameAs":["https://www.twitch.tv/feisreal","https://www.youtube.com/@feispla"]},{"@type":"WebApplication","name":"VANTS GAMES","applicationCategory":"GameApplication","operatingSystem":"All","inLanguage":"es","description":"Torneos competitivos con bracket, rankings verificados y clips para equipos de esports.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}]}</script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div id="vants-shell" class="min-h-screen flex flex-col">
+      <!-- Portada estática: se pinta antes de que cargue el JS (FCP/LCP) y React la sustituye al montar. Solo en "/". -->
+      <header class="hdr"><div class="wrap hdr-in"><a href="/" class="flex items-center gap-2.5"><img src="/brand/vants-mark.svg" width="28" height="28" alt="" /><span class="d-3" style="letter-spacing:0.14em;font-size:1.2rem">VANTS<span style="color:var(--gris-2);font-weight:600"> GAMES</span></span></a><nav class="hidden lg:flex mx-auto"><div class="nav-pills"><a href="/" class="nav-pill activo">Inicio</a><a href="/ranked" class="nav-pill">Ranked</a><a href="/equipos" class="nav-pill">Equipos</a><a href="/sala" class="nav-pill">Sala</a><a href="/comunidad" class="nav-pill">Comunidad</a><a href="/apps" class="nav-pill">Apps</a></div></nav><div class="ml-auto lg:ml-0 flex items-center gap-2"><a href="/perfil" class="btn btn-sm btn-rojo">Iniciar sesión</a></div></div></header>
+      <main class="flex-1">
+        <div class="a4-cinta"><div class="a4-cinta-etiqueta">VANTS</div></div>
+        <section class="a4-hero"><img class="a4-hero-img" src="/img/arena.webp" alt="" fetchpriority="high" /><div class="a4-hero-velo"></div><div class="a4-hero-rejilla"></div>
+          <div class="wrap relative grid gap-10 lg:grid-cols-[1.3fr_1fr] items-end py-14 md:py-20 lg:py-24"><div>
+            <div class="flex flex-wrap gap-2 mb-6"><span class="chip-vivo">Esports competitivos · Latinoamérica</span><a href="/apps" class="chip-vivo">Nuevo: VANTS PC + Clipper →</a></div>
+            <h1 class="d-hero a4-titular"><span class="palabra block">Compite.</span><span class="palabra block">Conecta.</span><span class="palabra block texto-degradado">Domina.</span></h1>
+            <p class="lead mt-6">Torneos con brackets en directo, ranking verificado con FACEIT, equipos, clips y streams. La casa competitiva de VALORANT, CS2 y más juegos en Latinoamérica.</p>
+            <div class="flex flex-wrap gap-3 mt-8"><a href="/torneos" class="btn btn-rojo a4-btn-grande">Competir ahora</a><a href="/ranked" class="btn a4-btn-grande">Ver ranking</a><a href="/sala" class="btn btn-ghost a4-btn-grande">Sala de jugadores →</a></div>
+          </div><aside class="a4-proximo"><span class="eyebrow">Próximo torneo</span><div class="sk mt-4" style="height:120px;border-radius:10px"></div></aside></div>
+        </section>
+      </main>
+    </div></div>
+    <script>(function(){var s=document.getElementById("vants-shell");if(location.pathname!=="/"){s&&s.parentNode.removeChild(s)}else{document.documentElement.classList.add("con-shell")}})();</script>
     <noscript>VANTS GAMES necesita JavaScript para cargar los datos en vivo de torneos y rankings.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
