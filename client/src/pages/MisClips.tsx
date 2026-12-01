@@ -122,7 +122,7 @@ function BotonYoutube({ c }: { c: Clip }) {
   return (
     <>
       <button type="button" className="link-arrow text-xs" onClick={() => setAbierto(true)} data-testid={"youtube-clip-" + c.id}>Subir a YouTube ↗</button>
-      {abierto && <PublicarYoutube clip={{ id: c.id, titulo: c.titulo, duracion: c.duracion }} abierto={abierto} onCerrar={() => setAbierto(false)} />}
+      {abierto && <PublicarYoutube clip={{ id: c.id, titulo: c.titulo, duracion: c.duracion, video: c.video }} abierto={abierto} onCerrar={() => setAbierto(false)} />}
     </>
   );
 }

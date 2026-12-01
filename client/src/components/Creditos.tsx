@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { useFeedback } from "./FeedbackProvider";
 import { Skel, ErrorBox } from "./ui-vants";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
+import { extraerAudioWav } from "@/lib/audioClip";
 import { claveBonoLocal, descuentosPlan, fechaDb, NOMBRE_ACCION, textoMotivo, textoRenovacion, type ResumenCreditos } from "@/lib/creditos";
 
 const CLAVE_CREDITOS: [string, boolean] = ["/int/creditos", true];
@@ -249,21 +250,26 @@ export function PanelCreditos() {
 
 /* ---------------------------------------------------------------- publicar un clip */
 
-type Sugerencia = { titulos: string[]; descripcion: string; etiquetas: string[]; palabras_clave: { kw: string; motivo: string }[]; transcripcion: string; formato: "short" | "long"; fuente: string; cobrado: number };
+type Sugerencia = { aviso?: string | null; titulos: string[]; descripcion: string; etiquetas: string[]; palabras_clave: { kw: string; motivo: string }[]; transcripcion: string; formato: "short" | "long"; fuente: string; cobrado: number };
 
 const ERRORES_YT: Record<string, string> = {
   creditos_insuficientes: "No tienes créditos suficientes. Reclama tu bono diario o mejora tu plan.",
   youtube_no_conectado: "Conecta tu canal de YouTube en Perfil → Créditos.",
   youtube_reconectar: "Google revocó el permiso. Vuelve a conectar YouTube.",
-  clip_largo_pega_transcripcion: "El clip es demasiado grande para transcribirlo solo: pega la transcripción o un resumen.",
+  clip_largo_pega_transcripcion: "No se pudo transcribir el clip automáticamente: pulsa «Transcribir audio» o escribe un resumen.",
+  clip_sin_audio: "El clip no tiene voz ni audio audible: escribe un resumen corto (o déjalo vacío) y optimiza igual.",
+  video_no_disponible: "No se pudo descargar el vídeo del clip. Reintenta en unos segundos.",
+  audio_demasiado_largo: "El audio es demasiado largo para transcribirlo.",
+  falta_HF_TOKEN: "La transcripción automática no está configurada en el servidor.",
   falta_VIDIQ_MCP_TOKEN: "vidIQ no está configurado en el servidor.",
   vidiq_tope_diario: "Se alcanzó el límite diario de análisis con vidIQ. Inténtalo mañana.",
   limite_subidas_dia: "Has llegado al límite diario de publicaciones en YouTube.",
   youtube_cuota_o_permiso: "YouTube rechazó la subida (cuota diaria del proyecto o permisos).",
 };
+const precio = (n: number | undefined) => (n == null ? "…" : n === 0 ? "gratis" : `${n} créditos`);
 const msg = (e: any) => ERRORES_YT[e?.code] || "Error: " + (e?.code || "desconocido");
 
-export function PublicarYoutube({ clip, abierto, onCerrar }: { clip: { id: string; titulo: string | null; duracion?: number | null }; abierto: boolean; onCerrar: () => void }) {
+export function PublicarYoutube({ clip, abierto, onCerrar }: { clip: { id: string; titulo: string | null; duracion?: number | null; video?: string | null }; abierto: boolean; onCerrar: () => void }) {
   const yt = useYoutube();
   const cr = useApi<ResumenCreditos>(abierto ? "/int/creditos" : null, { auth: true });
   const qc = useQueryClient();
@@ -274,17 +280,32 @@ export function PublicarYoutube({ clip, abierto, onCerrar }: { clip: { id: strin
   const [descripcion, setDescripcion] = useState("");
   const [etiquetas, setEtiquetas] = useState("");
   const [privacidad, setPrivacidad] = useState<"private" | "unlisted" | "public">("private");
-  const [fase, setFase] = useState<"editar" | "optimizando" | "subiendo" | "hecho">("editar");
+  const [fase, setFase] = useState<"editar" | "transcribiendo" | "optimizando" | "subiendo" | "hecho">("editar");
+  const [progreso, setProgreso] = useState("");
   const [error, setError] = useState("");
   const [video, setVideo] = useState<string | null>(null);
   const costes = cr.data?.costes;
+
+  // Clips grandes: el navegador extrae el audio (WAV 16 kHz) y solo se envía eso a Whisper.
+  const transcribirAudio = async () => {
+    if (!clip.video) { setError("Este clip no tiene archivo de vídeo en VANTS."); return; }
+    setFase("transcribiendo"); setError("");
+    try {
+      setProgreso("Extrayendo el audio del clip…");
+      const { wav, segundos } = await extraerAudioWav(clip.video);
+      setProgreso(`Transcribiendo ${Math.round(segundos)} s de audio con Whisper…`);
+      const r = await api<{ transcripcion: string }>("/int/youtube/transcribir?clip_id=" + encodeURIComponent(clip.id), { method: "POST", auth: true, body: wav, contentType: "audio/wav" });
+      setTranscripcion(r.transcripcion);
+    } catch (e: any) { setError(msg(e?.code ? e : { code: e?.message })); }
+    finally { setFase("editar"); setProgreso(""); qc.invalidateQueries({ queryKey: CLAVE_CREDITOS }); }
+  };
 
   const optimizar = async () => {
     setFase("optimizando"); setError("");
     try {
       const r = await api<Sugerencia>("/int/youtube/optimizar", { method: "POST", auth: true, body: { clip_id: clip.id, transcripcion: transcripcion.trim() || undefined, palabra_clave: palabra.trim() || undefined } });
       setSug(r); setTitulo(r.titulos[0] || titulo); setDescripcion(r.descripcion); setEtiquetas(r.etiquetas.join(", "));
-      if (!transcripcion) setTranscripcion(r.transcripcion);
+      if (!transcripcion && r.transcripcion) setTranscripcion(r.transcripcion);
     } catch (e: any) { setError(msg(e)); }
     finally { setFase("editar"); qc.invalidateQueries({ queryKey: CLAVE_CREDITOS }); }
   };
@@ -300,7 +321,7 @@ export function PublicarYoutube({ clip, abierto, onCerrar }: { clip: { id: strin
 
   return (
     <Dialog open={abierto} onOpenChange={(o) => { if (!o) onCerrar(); }}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="publicar-youtube">
+      <DialogContent className="max-w-2xl w-[calc(100vw-1.5rem)] max-h-[90vh] overflow-y-auto overflow-x-hidden" data-testid="publicar-youtube">
         <DialogHeader>
           <DialogTitle>Publicar en YouTube</DialogTitle>
           <DialogDescription>Analiza el clip con vidIQ, revisa el resultado y publícalo en tu canal.</DialogDescription>
@@ -315,22 +336,28 @@ export function PublicarYoutube({ clip, abierto, onCerrar }: { clip: { id: strin
             <a href={video} target="_blank" rel="noopener noreferrer" className="btn btn-rojo">Abrir en YouTube</a>
           </div>
         ) : (
-          <div className="grid gap-4">
-            <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
-              <div className="field">
-                <label htmlFor="yt-trans">Transcripción {yt.data?.transcripcion_auto ? "(opcional: si la dejas vacía la generamos)" : ""}</label>
-                <textarea id="yt-trans" className="input" style={{ minHeight: 90 }} value={transcripcion} onChange={(e) => setTranscripcion(e.target.value)} placeholder="Lo que se dice o pasa en el clip…" />
+          <div className="grid gap-4 min-w-0">
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,180px)] min-w-0">
+              <div className="field min-w-0">
+                <label htmlFor="yt-trans">Transcripción o resumen (opcional)</label>
+                <textarea id="yt-trans" className="input w-full" style={{ minHeight: 90 }} value={transcripcion} onChange={(e) => setTranscripcion(e.target.value)} placeholder="Lo que se dice o pasa en el clip…" />
+                {yt.data?.transcripcion_auto && clip.video && !transcripcion.trim() && (
+                  <button type="button" className="link-arrow justify-self-start mt-1" onClick={transcribirAudio} disabled={fase !== "editar"} data-testid="yt-transcribir">
+                    {fase === "transcribiendo" ? progreso || "Transcribiendo…" : `🎙 Transcribir audio del clip · ${precio(costes?.transcribir.final)}`}
+                  </button>
+                )}
               </div>
-              <div className="field content-start">
+              <div className="field content-start min-w-0">
                 <label htmlFor="yt-kw">Palabra clave semilla</label>
-                <input id="yt-kw" className="input" value={palabra} onChange={(e) => setPalabra(e.target.value)} placeholder="p. ej. valorant clutch" />
+                <input id="yt-kw" className="input w-full" value={palabra} onChange={(e) => setPalabra(e.target.value)} placeholder="p. ej. valorant clutch" />
               </div>
             </div>
-            <button className="btn" onClick={optimizar} disabled={fase !== "editar"} data-testid="yt-optimizar">
-              {fase === "optimizando" ? "Analizando con vidIQ…" : `Optimizar con vidIQ · ${(costes?.optimizar_vidiq.final ?? 0) + (transcripcion.trim() ? 0 : costes?.transcribir.final ?? 0)} créditos`}
+            <button className="btn w-full" onClick={optimizar} disabled={fase !== "editar"} data-testid="yt-optimizar">
+              {fase === "optimizando" ? "Analizando con vidIQ…" : `Optimizar con vidIQ · ${precio(costes?.optimizar_vidiq.final)}`}
             </button>
+            {sug?.aviso === "sin_transcripcion" && <p className="small muted">Optimizado sin transcripción, a partir del título, el juego y la palabra clave. Para afinarlo, transcribe el audio o escribe un resumen y vuelve a optimizar.</p>}
             {sug && (
-              <div className="grid gap-2">
+              <div className="grid gap-2 min-w-0">
                 <div className="eyebrow">Títulos sugeridos</div>
                 <div className="flex flex-wrap gap-1.5">
                   {sug.titulos.map((t) => <button key={t} type="button" className={"tag " + (t === titulo ? "tag-rojo" : "")} style={{ height: "auto", padding: "4px 10px", textAlign: "left" }} onClick={() => setTitulo(t)}>{t}</button>)}
@@ -358,7 +385,7 @@ export function PublicarYoutube({ clip, abierto, onCerrar }: { clip: { id: strin
                 </select>
               </div>
               <button className="btn btn-rojo" onClick={subir} disabled={fase !== "editar" || titulo.trim().length < 3} data-testid="yt-subir">
-                {fase === "subiendo" ? "Subiendo a YouTube…" : `Publicar · ${costes?.subir_youtube.final ?? "…"} créditos`}
+                {fase === "subiendo" ? "Subiendo a YouTube…" : `Publicar · ${precio(costes?.subir_youtube.final)}`}
               </button>
             </div>
           </div>

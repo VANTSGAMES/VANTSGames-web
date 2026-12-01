@@ -190,6 +190,29 @@ export async function transcribir(env, clip, fetchImpl = fetch) {
   return texto.slice(0, 6000);
 }
 
+/** Límite del audio que manda el navegador: WAV mono 16 kHz de hasta ~4 min (≈ 7,7 MB). */
+export const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
+
+/** Transcribe el audio (WAV 16 kHz mono) que el navegador extrae del clip, sin límite de tamaño de vídeo. */
+export async function transcribirAudio(env, audio, fetchImpl = fetch) {
+  if (!env.HF_TOKEN) throw new Error('falta_HF_TOKEN');
+  const datos = audio instanceof Uint8Array ? audio : new Uint8Array(audio || []);
+  if (datos.length < 44) throw new Error('audio_vacio');
+  if (datos.length > MAX_AUDIO_BYTES) throw new Error('audio_demasiado_largo');
+  // Cabecera RIFF/WAVE: no se reenvía nada que no sea audio WAV a Hugging Face.
+  const cab = String.fromCharCode(...datos.subarray(0, 4)) + String.fromCharCode(...datos.subarray(8, 12));
+  if (cab !== 'RIFFWAVE') throw new Error('audio_no_wav');
+  const r = await fetchImpl('https://router.huggingface.co/hf-inference/models/' + (env.HF_ASR_MODEL || ASR_POR_DEFECTO), {
+    method: 'POST', headers: { authorization: 'Bearer ' + env.HF_TOKEN, 'content-type': 'audio/wav' }, body: datos,
+    signal: AbortSignal.timeout(90_000),
+  });
+  if (!r.ok) throw new Error('transcripcion_' + r.status);
+  const d = await r.json();
+  const texto = String((d && d.text) || '').trim();
+  if (!texto) throw new Error('transcripcion_vacia');
+  return texto.slice(0, 6000);
+}
+
 /** Extrae el primer objeto JSON de la respuesta del modelo. */
 export function extraerJson(texto) {
   const s = String(texto || '');
@@ -239,12 +262,24 @@ export async function optimizarClip(env, sub, b, fetchImpl = fetch) {
   let transcripcion = String(b.transcripcion || '').trim().slice(0, 6000);
   const cobros = [];
   try {
-    if (!transcripcion) {
+    let aviso = null;
+    // Clips de una pieza: el servidor puede transcribirlos. Los grandes llegan ya transcritos
+    // desde el navegador (POST /youtube/transcribir con el audio). Si no hay forma, se optimiza
+    // igualmente con el título, el juego y la palabra clave semilla.
+    if (!transcripcion && clip.meta.partes === 1 && env.HF_TOKEN) {
       const c = await gastarCreditos(env, sub, 'transcribir', clip.id);
       if (!c.ok) return c;
-      cobros.push(['transcribir', c]);
-      transcripcion = await transcribir(env, clip, fetchImpl);
+      try {
+        transcripcion = await transcribir(env, clip, fetchImpl);
+        cobros.push(['transcribir', c]);
+      } catch {
+        await reembolsarCreditos(env, sub, c, 'transcribir', clip.id);
+        aviso = 'sin_transcripcion';
+      }
+    } else if (!transcripcion) {
+      aviso = 'sin_transcripcion';
     }
+    const resumen = transcripcion || [clip.titulo, JUEGOS[clip.juego], b.palabra_clave].filter(Boolean).join(' · ');
     const c = await gastarCreditos(env, sub, 'optimizar_vidiq', clip.id);
     if (!c.ok) { for (const [a, x] of cobros) await reembolsarCreditos(env, sub, x, a, clip.id); return c; }
     cobros.push(['optimizar_vidiq', c]);
@@ -255,11 +290,11 @@ export async function optimizarClip(env, sub, b, fetchImpl = fetch) {
     const goal = 'Optimizar un clip de esports de VANTS GAMES para crecer en YouTube';
     const [kw, ti] = await Promise.all([
       llamarVidiq(env, 'vidiq_keyword_research', { mode: 'research', keyword: semilla, limit: 15, userGoal: goal }, fetchImpl),
-      llamarVidiq(env, 'vidiq_generate_titles', { analysisSummary: transcripcion.slice(0, 4000), title: clip.titulo || juego, language: 'es', numTitles: 5, type: formato }, fetchImpl),
+      llamarVidiq(env, 'vidiq_generate_titles', { analysisSummary: (resumen || 'Clip de esports').slice(0, 4000), title: clip.titulo || juego, language: 'es', numTitles: 5, type: formato }, fetchImpl),
     ]);
     if (kw.error && ti.error) throw new Error(kw.error);
-    const r = await redactar(env, { clip, transcripcion, keywords: kw.resultado, titulosVidiq: ti.resultado, formato }, fetchImpl);
-    return { ok: true, clip_id: clip.id, formato, transcripcion, ...r, vidiq: { keywords: kw.resultado || null, titulos: ti.resultado || null }, cobrado: cobros.reduce((s, [, x]) => s + (x.coste || 0), 0) };
+    const r = await redactar(env, { clip, transcripcion: resumen, keywords: kw.resultado, titulosVidiq: ti.resultado, formato }, fetchImpl);
+    return { ok: true, clip_id: clip.id, formato, transcripcion, aviso, ...r, vidiq: { keywords: kw.resultado || null, titulos: ti.resultado || null }, cobrado: cobros.reduce((s, [, x]) => s + (x.coste || 0), 0) };
   } catch (e) {
     for (const [a, x] of cobros) await reembolsarCreditos(env, sub, x, a, clip.id);
     return { ok: false, error: String(e.message || e).slice(0, 80), reembolsado: true };
@@ -323,6 +358,22 @@ export async function rutasYoutube(req, env, url, p, m, H) {
       await env.DB.prepare('DELETE FROM integ_youtube WHERE auth0_sub = ?').bind(sub).run();
     }
     return H.json({ ok: true });
+  }
+  if (p === '/youtube/transcribir' && m === 'POST') {
+    try {
+      const clip = await clipPropio(env, sub, url.searchParams.get('clip_id'));
+      const len = Number(req.headers.get('content-length') || 0);
+      if (len > MAX_AUDIO_BYTES) return H.json({ ok: false, error: 'audio_demasiado_largo' }, 413);
+      const cobro = await gastarCreditos(env, sub, 'transcribir', clip.id);
+      if (!cobro.ok) return H.json(cobro, 402);
+      try {
+        const texto = await transcribirAudio(env, new Uint8Array(await req.arrayBuffer()));
+        return H.json({ ok: true, transcripcion: texto, cobrado: cobro.coste });
+      } catch (e) {
+        await reembolsarCreditos(env, sub, cobro, 'transcribir', clip.id);
+        return H.json({ ok: false, error: String(e.message || e).slice(0, 60), reembolsado: true }, 400);
+      }
+    } catch (e) { return H.json({ ok: false, error: String(e.message) }, 400); }
   }
   if (p === '/youtube/optimizar' && m === 'POST') {
     const b = await req.json().catch(() => ({}));
