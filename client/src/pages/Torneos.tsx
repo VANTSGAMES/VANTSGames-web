@@ -4,7 +4,7 @@ import { useApi } from "@/lib/useApi";
 import { api, assetUrl, type Paged, type Tournament, type Match } from "@/lib/api";
 import { useAuth, AUTH_ENABLED } from "@/lib/auth";
 import { PageHead, Section, Empty, Skel, ErrorBox, AuthGate, GameTag } from "@/components/ui-vants";
-import { TournamentRow, MatchRow } from "@/components/domain";
+import { TournamentRow, TorneoCard, MatchRow } from "@/components/domain";
 import { dinero, fecha, hora } from "@/lib/format";
 import { useMisEquipos, MisInscripciones } from "./Vants";
 import { JUEGO_POR_SLUG, filtrosJuegos } from "@/lib/juegos";
@@ -70,6 +70,21 @@ function Pager({ pag, total, por, onPage }: { pag: number; total: number; por: n
 }
 
 const TABS_T = [{ v: "upcoming", l: "Próximos" }, { v: "ongoing", l: "En curso" }, { v: "archive", l: "Archivo" }];
+
+/** Cifras del circuito: inscripción abierta, en curso y total (sin demos). */
+function ResumenTorneos() {
+  const prox = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=upcoming&pag=1&porPagina=100");
+  const curso = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=ongoing&pag=1&porPagina=100");
+  const arch = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=archive&pag=1&porPagina=100");
+  const n = (x: typeof prox) => (x.data?.data?.items || []).filter((t) => !t.is_demo).length;
+  const cargando = prox.isLoading || curso.isLoading;
+  const datos: [number, string, string][] = [[n(prox), "Inscripción abierta", "var(--rojo)"], [n(curso), "En curso", "var(--aviso)"], [n(prox) + n(curso) + n(arch), "Torneos totales", "#fff"]];
+  return (
+    <div className="a4-cifras" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }} data-testid="torneos-resumen">
+      {datos.map(([v, l, c]) => <div key={l} className="a4-cifra"><div className="a4-cifra-n num" style={{ color: c }}>{cargando ? "—" : v}</div><div className="small muted">{l}</div></div>)}
+    </div>
+  );
+}
 
 export function TorneosLista({ competir = false, embedded = false }: { competir?: boolean; embedded?: boolean }) {
   const [location] = useLocation();
@@ -211,7 +226,9 @@ export function TorneosLista({ competir = false, embedded = false }: { competir?
           totalTodos={todosItems.length}
         />
 
-        <div className="panel" data-testid="panel-lista-torneos">
+        <ResumenTorneos />
+
+        <div className={itemsVisibles.length && !q.isLoading && !q.error ? "" : "panel"} data-testid="panel-lista-torneos">
           {q.isLoading ? (
             <Skel />
           ) : q.error ? (
@@ -261,7 +278,7 @@ export function TorneosLista({ competir = false, embedded = false }: { competir?
             />
           ) : (
             <>
-              {paginados.map((t) => <TournamentRow key={t.slug} t={t} />)}
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{paginados.map((t) => <TorneoCard key={t.slug} t={t} />)}</div>
               <Pager pag={pag} total={itemsVisibles.length} por={POR_PAGINA} onPage={setPag} />
             </>
           )}

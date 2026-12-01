@@ -1,8 +1,12 @@
 import { Link } from "wouter";
 import type { Match, Team, Tournament, PtPlayer, YtVideo, Stream } from "@/lib/api";
-import { assetUrl } from "@/lib/api";
+import { assetUrl, pub } from "@/lib/api";
+import { JUEGOS } from "@/lib/juegos";
 import { dinero, fecha, gameLabel, hace, hora } from "@/lib/format";
 import { AvatarImg, GameTag, Initials } from "./ui-vants";
+
+/** Portada de cada juego del circuito para el banner de las tarjetas. */
+const JUEGO_IMG: Record<string, string> = Object.fromEntries(JUEGOS.filter((j) => j.img).map((j) => [j.slug, j.img as string]));
 
 const ESTADO_T: Record<string, { l: string; c: string }> = {
   upcoming: { l: "Próximo", c: "tag" },
@@ -32,6 +36,39 @@ export function TournamentRow({ t }: { t: Tournament }) {
       <div className="hidden md:block small"><div className="muted">Premio</div><div className="num">{premio || "—"}</div></div>
       <div className="hidden md:block small"><div className="muted">Formato</div><div>{t.formato || "—"}{t.max_teams ? <span className="muted"> · {t.max_teams} eq.</span> : null}</div></div>
       <span className="link-arrow" aria-hidden>→</span>
+    </Link>
+  );
+}
+
+/** Tarjeta de torneo (v4): banner del juego, datos clave, cupos y premio. */
+export function TorneoCard({ t }: { t: Tournament }) {
+  const e = ESTADO_T[t.estado] || { l: t.estado, c: "tag" };
+  const premio = t.prize && t.prize.value > 0 ? dinero(t.prize.value, t.prize.currency) : null;
+  const img = JUEGO_IMG[t.game?.slug || ""];
+  return (
+    <Link href={"/torneos/" + t.slug} className={"v4-torneo" + (t.estado === "ongoing" || t.estado === "live" ? " vivo" : "")} data-testid={"row-torneo-" + t.slug}>
+      <div className="v4-torneo-banner">
+        {img && <img src={pub(img)} alt="" loading="lazy" />}
+        <div className="flex flex-wrap gap-1.5 relative">
+          <GameTag g={t.game} />
+          <span className={e.c}>{e.l}</span>
+          {t.major && <span className="tag tag-rojo">Major</span>}
+        </div>
+        {t.starts_at && <span className="v4-torneo-fecha num">{fecha(t.starts_at)}</span>}
+      </div>
+      <div className="v4-torneo-cuerpo">
+        <div className="v4-torneo-logo">{t.logo_url ? <img src={assetUrl(t.logo_url)!} alt="" width={48} height={48} loading="lazy" /> : <Initials name={t.nombre} size={48} />}</div>
+        <div className="d-3 line-clamp-2">{t.nombre}</div>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 small muted">
+          <span>{t.formato || "Formato por definir"}</span>
+          {t.region && <span>{t.region}</span>}
+          {t.max_teams ? <span className="num">{t.max_teams} equipos</span> : null}
+        </div>
+        <div className="flex items-center justify-between gap-3 mt-auto pt-3" style={{ borderTop: "1px solid var(--linea-suave)" }}>
+          <span className="v4-torneo-premio">🏆 {premio || "Por puntos de ranking"}</span>
+          <span className="small" style={{ color: t.fee > 0 ? "var(--aviso)" : "var(--ok)" }}>{t.fee > 0 ? dinero(t.fee, t.prize?.currency || "USD") : "Gratis"}</span>
+        </div>
+      </div>
     </Link>
   );
 }

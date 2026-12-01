@@ -1,3 +1,4 @@
+import { PodioRanked } from "@/components/PodioRanked";
 import { CuentasRegistradas, RosterOficialPagina } from "./PerfilPublico";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "wouter";
@@ -210,6 +211,9 @@ export function Ranked() {
           <UpsellPlan motivo="ranked" />
         </div>
       )}
+      <Section eyebrow="Podio" title={<>Los mejores del <span style={{ color: "var(--rojo)" }}>circuito</span></>} more={{ to: "/rankeds", label: "Rangos VANTS" }}>
+        <PodioRanked />
+      </Section>
       <Section eyebrow="VANTS Ranked" title="Clasificación de jugadores">
         <RankingVants embedded />
       </Section>
