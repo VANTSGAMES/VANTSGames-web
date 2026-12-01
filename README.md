@@ -79,7 +79,13 @@ Suites con `node:test` (`npm test`): deduplicación de perfiles, helpers de sala
   | Cloudflare | Último despliegue de cada Worker | `CLOUDFLARE_API_TOKEN` (opcional, solo lectura) |
   | PagerDuty REST | Incidentes abiertos | `PAGERDUTY_API_KEY` (opcional, solo lectura) |
   | YouTube Data API | Estadísticas del canal | `YOUTUBE_API_KEY` (opcional) |
+  | vidIQ (MCP oficial `mcp.vidiq.com`) | Estadísticas del canal, keywords y tendencias de YouTube (gasta créditos; tope diario `VIDIQ_DAILY_GLOBAL_CAP`, atómico en D1) | `VIDIQ_MCP_TOKEN` |
   | Web | Notificación en la campana global y eventos en la agenda (con confirmación) | binding `DB` |
+- **Seguridad de la IA** (revisión LLM: todo lo que devuelve el modelo es no confiable):
+  - Las acciones con efectos solo se proponen; el owner las confirma y el Worker re-verifica sesión, rol y argumentos.
+  - La tarjeta de confirmación muestra **todos** los campos y avisa si un enlace sale de `vants.cc`.
+  - Correos solo a destinatarios permitidos: `CONTROL_EMAIL_DESTINOS` (correos o `@dominios`, coma); por defecto `@vants.cc`.
+  - Las pruebas del Worker se ejecutan en CI antes de cada deploy de `vants-integraciones`.
 - Secretos (`wrangler secret put` en `vants-integraciones`): `HF_TOKEN` (obligatorio), `GITHUB_TOKEN` (fine-grained: contents/actions read, issues write en los repos de `VANTSGAMES`), `UPTIMEROBOT_API_KEY` (opcional). Reutiliza `DISCORD_ALERTS_WEBHOOK_URL` y `PAGERDUTY_ROUTING_KEY`. Repos permitidos: `CONTROL_REPOS` (coma) o la lista por defecto.
 
 ---
