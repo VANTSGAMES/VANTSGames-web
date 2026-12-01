@@ -40,7 +40,7 @@ jobs:
           curl -fsS -D h.txt -H "Authorization: Bearer $TOKEN" "$CF/scripts/vants/content/v2" -o codigo/contenido.bin
           cat h.txt | grep -i content-type; ls -la codigo
           grep -a -o 'name="[^"]*"' codigo/contenido.bin | sort -u | head -50
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vants-codigo
           retention-days: 2
