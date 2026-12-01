@@ -16,9 +16,9 @@
 // Variables: AUTH0_DOMAIN, AUTH0_AUDIENCE, SITE_ORIGINS, SITE_URL,
 //   CANALES_TWITCH, CANALES_KICK (canales oficiales, separados por coma)
 
-import { rutasComunidad, refrescarRanking, guardarRanking } from './comunidad.js';
+import { rutasComunidad, refrescarRanking, guardarRanking, esOwner } from './comunidad.js';
 import { rutasJuegos, equipoFaceit } from './juegos.js';
-import { rutasExtras } from './extras.js';
+import { rutasExtras, nickDe } from './extras.js';
 import { rutasEpic } from './epic.js';
 import { rutasAuth, verificarJwtDual } from './auth.js';
 import { rutasAppCheck } from './appCheck.js';
@@ -337,6 +337,14 @@ async function revisarDirectos(env) {
 async function rutas(req, env, url) {
   const p = url.pathname.replace(/\/+$/, '') || '/';
   const m = req.method;
+
+  // Solo por Service Binding (p. ej. vants-clipper-cloud): el host "interno" no tiene ruta pública,
+  // así que nadie puede llamar a esto desde internet. Devuelve la identidad del token recibido.
+  if (url.hostname === 'interno' && p === '/quien' && m === 'GET') {
+    const sub = await usuario(req, env);
+    const nick = env.DB ? await nickDe(env.DB, sub).catch(() => null) : null;
+    return json({ ok: true, sub, nick, owner: env.DB ? await esOwner(env.DB, sub).catch(() => false) : false });
+  }
 
   if (p === '/' || p === '/salud') {
     return json({
