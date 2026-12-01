@@ -11,7 +11,8 @@
 // Secretos (wrangler secret / GitHub Actions):
 //   FACEIT_API_KEY, TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET,
 //   KICK_CLIENT_ID, KICK_CLIENT_SECRET, DISCORD_BOT_TOKEN,
-//   EPIC_CLIENT_SECRET, FORTNITE_API_KEY (opcional, estadísticas)
+//   EPIC_CLIENT_SECRET, FORTNITE_API_KEY (opcional, estadísticas),
+//   HF_TOKEN, GITHUB_TOKEN, UPTIMEROBOT_API_KEY (VANTS Control, ver control.js)
 // Variables: AUTH0_DOMAIN, AUTH0_AUDIENCE, SITE_ORIGINS, SITE_URL,
 //   CANALES_TWITCH, CANALES_KICK (canales oficiales, separados por coma)
 
@@ -23,6 +24,7 @@ import { rutasAuth, verificarJwtDual } from './auth.js';
 import { rutasAppCheck } from './appCheck.js';
 import { rutasAsistenteAi } from './vantsHelpAi.js';
 import { rutasIgdb } from './igdb.js';
+import { rutasControl } from './control.js';
 import { alertarPagerDuty, handlePagerDutyDiscordWebhook } from './pagerduty.js';
 
 const FACEIT = 'https://open.faceit.com/data/v4';
@@ -343,6 +345,7 @@ async function rutas(req, env, url) {
         pagerduty: !!env.PAGERDUTY_ROUTING_KEY,
         pagerduty_discord: !!(env.PAGERDUTY_WEBHOOK_SECRET && env.DISCORD_ALERTS_WEBHOOK_URL),
         igdb: !!(env.IGDB_CLIENT_ID && env.IGDB_CLIENT_SECRET),
+        control_ia: !!env.HF_TOKEN,
       },
     });
   }
@@ -423,6 +426,10 @@ async function rutas(req, env, url) {
   // Asistente IA de VANTS (/ai/estado y /ai/asistente protegido con App Check).
   const rai = await rutasAsistenteAi(req, env, url, p, m, { json, usuario, usuarioClaims });
   if (rai) return rai;
+
+  // VANTS Control: IA de desarrollo/operación (Hugging Face) solo para owner (/control/*).
+  const rctl = await rutasControl(req, env, url, p, m, { json, usuario });
+  if (rctl) return rctl;
 
   // ---- privadas (sesión)
   const sub = await usuario(req, env);
