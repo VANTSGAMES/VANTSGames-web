@@ -25,6 +25,7 @@ const SUGERENCIAS = [
   "¿Cómo va el top 10 del ranking FACEIT?",
   "¿Cuándo fue el último despliegue de cada Worker en Cloudflare?",
   "Propón un evento de comunidad de VALORANT para el sábado a las 20:00",
+  "Con vidIQ: ¿qué vídeos de VALORANT en español crecen más ahora?",
 ];
 
 const NOMBRE_HERRAMIENTA: Record<string, string> = {
@@ -47,6 +48,9 @@ const NOMBRE_HERRAMIENTA: Record<string, string> = {
   cloudflare_despliegues: "Cloudflare",
   pagerduty_incidentes: "PagerDuty",
   youtube_canal: "YouTube",
+  vidiq_canal: "vidIQ canal",
+  vidiq_palabras_clave: "vidIQ keywords",
+  vidiq_tendencias: "vidIQ tendencias",
   proponer_notificacion: "Propuesta notificación",
   proponer_evento: "Propuesta evento",
   proponer_email: "Propuesta correo",
@@ -103,17 +107,41 @@ function Salud() {
   );
 }
 
+const ETIQUETAS: Record<string, string> = {
+  repo: "Repositorio", titulo: "Título", cuerpo: "Cuerpo", etiquetas: "Etiquetas", mensaje: "Mensaje", resumen: "Resumen",
+  severidad: "Severidad", url: "Enlace", empieza: "Empieza (UTC)", termina: "Termina (UTC)", juego: "Juego",
+  descripcion: "Descripción", para: "Destinatario", asunto: "Asunto",
+};
+
+/** Un enlace es externo si no es relativo ni de vants.cc. */
+export function enlaceExterno(v: unknown): boolean {
+  const s = String(v || "");
+  if (!s || s.startsWith("/")) return false;
+  try { const h = new URL(s).hostname; return !(h === "vants.cc" || h.endsWith(".vants.cc")); } catch { return true; }
+}
+
 function TarjetaPropuesta({ p, onConfirmar }: { p: Propuesta; onConfirmar: () => void }) {
-  const [titulo, texto] = describirPropuesta(p);
+  const [titulo] = describirPropuesta(p);
+  // Se muestran TODOS los campos que se van a ejecutar: el owner debe ver exactamente lo que confirma.
+  const campos = Object.entries(p.datos || {}).filter(([, v]) => v !== null && v !== undefined && v !== "" && !(Array.isArray(v) && v.length === 0));
+  const externo = campos.some(([k, v]) => k === "url" && enlaceExterno(v));
   return (
     <div className="propuesta grid gap-2" data-testid={"propuesta-" + p.tipo}>
       <div className="flex items-center justify-between gap-2">
         <span className="tag tag-aviso">Requiere confirmación</span>
         <span className="small muted">{titulo}</span>
       </div>
-      <p className="font-semibold">{texto}</p>
-      {p.tipo === "email" && <details className="small muted"><summary className="cursor-pointer">Ver mensaje</summary><pre className="whitespace-pre-wrap mt-2" style={{ fontFamily: "var(--f-mono)", fontSize: "0.78rem" }}>{p.datos.mensaje}</pre></details>}
-      {p.tipo === "issue" && <details className="small muted"><summary className="cursor-pointer">Ver cuerpo del issue</summary><pre className="whitespace-pre-wrap mt-2" style={{ fontFamily: "var(--f-mono)", fontSize: "0.78rem" }}>{p.datos.cuerpo}</pre></details>}
+      <dl className="grid gap-1.5 small">
+        {campos.map(([k, v]) => (
+          <div key={k} className="grid gap-0.5">
+            <dt className="muted" style={{ fontFamily: "var(--f-mono)", fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.08em" }}>{ETIQUETAS[k] || k}</dt>
+            <dd className="whitespace-pre-wrap" style={{ margin: 0, maxHeight: 220, overflowY: "auto", overflowWrap: "anywhere", color: k === "url" && enlaceExterno(v) ? "#ff5468" : undefined }}>
+              {Array.isArray(v) ? v.join(", ") : String(v)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {externo && <p className="small" style={{ color: "#ff5468" }} role="alert">Atención: el enlace sale de vants.cc. Confirma solo si lo reconoces.</p>}
       <div className="flex items-center gap-2">
         {p.estado === "hecha" ? <span className="tag tag-ok">Hecho{p.resultado ? " · " : ""}{p.resultado && <a href={p.resultado} target="_blank" rel="noopener noreferrer" className="underline">abrir</a>}</span>
           : p.estado === "error" ? <span className="tag tag-rojo">Error: {p.resultado}</span>
@@ -211,7 +239,7 @@ const CONEXIONES: [string, string][] = [
   ["hf", "Hugging Face (chat IA)"], ["github", "GitHub"], ["d1", "Base de datos D1"], ["faceit", "FACEIT"],
   ["igdb", "IGDB"], ["resend", "Resend (correo)"], ["discord_bot", "Bot de Discord"], ["discord", "Discord alertas"],
   ["pagerduty", "PagerDuty eventos"], ["pagerduty_api", "PagerDuty incidentes"], ["uptimerobot", "UptimeRobot"],
-  ["cloudflare", "Cloudflare"], ["youtube", "YouTube"],
+  ["cloudflare", "Cloudflare"], ["youtube", "YouTube"], ["vidiq", "vidIQ"],
 ];
 
 function Conexiones({ estado }: { estado?: Estado }) {
@@ -245,7 +273,7 @@ export default function Control() {
   }
   return (
     <>
-      <PageHead eyebrow="Centro de mando · IA" title={<>VANTS <span style={{ color: "var(--rojo)" }}>Control</span></>} lead="IA de desarrollo y operación conectada a GitHub, Cloudflare, D1, FACEIT, IGDB, Resend, Discord, PagerDuty, UptimeRobot y YouTube, impulsada por modelos abiertos de Hugging Face." />
+      <PageHead eyebrow="Centro de mando · IA" title={<>VANTS <span style={{ color: "var(--rojo)" }}>Control</span></>} lead="IA de desarrollo y operación conectada a GitHub, Cloudflare, D1, FACEIT, IGDB, Resend, Discord, PagerDuty, UptimeRobot, YouTube y vidIQ, impulsada por modelos abiertos de Hugging Face." />
       <div className="wrap grid gap-5 lg:grid-cols-[1fr_340px] items-start pb-16">
         <Chat estado={estado.data} />
         <div className="grid gap-5">

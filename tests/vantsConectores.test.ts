@@ -38,7 +38,7 @@ describe("Conectores de VANTS Control", () => {
 
   it("indica qué conectores están activos sin exponer valores", () => {
     const c = clavesConectores({ DB: {}, FACEIT_API_KEY: "x", RESEND_API_KEY: "y" });
-    assert.deepEqual(c, { d1: true, faceit: true, igdb: false, resend: true, discord_bot: false, cloudflare: false, pagerduty_api: false, youtube: false });
+    assert.deepEqual(c, { d1: true, faceit: true, igdb: false, resend: true, discord_bot: false, cloudflare: false, pagerduty_api: false, youtube: false, vidiq: false });
     assert.ok(!JSON.stringify(c).includes("x"));
   });
 
@@ -101,6 +101,15 @@ describe("Conectores de VANTS Control", () => {
     assert.equal(hecho.ok, true);
     assert.match(db.escritos[0].sql, /INSERT INTO integ_eventos/);
     assert.equal(db.escritos[0].binds[6], "2026-12-06 20:00:00");
+  });
+
+  it("solo envía correos a destinatarios permitidos (por defecto @vants.cc)", () => {
+    const base = { asunto: "Hola equipo", mensaje: "Mensaje de prueba" };
+    assert.equal(validarPropuestaConector("email", { ...base, para: "atacante@evil.com" }, {})!.error, "destinatario_no_permitido");
+    assert.equal(validarPropuestaConector("email", { ...base, para: "contacto@vants.cc" }, {})!.ok, true);
+    assert.equal(validarPropuestaConector("email", { ...base, para: "x@vants.cc.evil.com" }, {})!.ok, false);
+    assert.equal(validarPropuestaConector("email", { ...base, para: "socio@gmail.com" }, { CONTROL_EMAIL_DESTINOS: "@vants.cc,socio@gmail.com" })!.ok, true);
+    assert.equal(validarPropuesta({}, "email", { ...base, para: "otro@gmail.com" }).ok, false);
   });
 
   it("la notificación confirmada va a la campana global (auth0_sub NULL)", async () => {

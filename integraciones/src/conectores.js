@@ -12,12 +12,14 @@
 //   Cloudflare          : CLOUDFLARE_API_TOKEN (opcional, lectura de despliegues)
 //   PagerDuty REST      : PAGERDUTY_API_KEY (opcional, incidentes abiertos)
 //   YouTube Data API    : YOUTUBE_API_KEY (opcional, estadísticas del canal)
+//   vidIQ (MCP)         : VIDIQ_MCP_TOKEN (canal, keywords, tendencias; tope diario) — vidiq.js
 //
 // Propuestas con efectos (se ejecutan solo tras confirmación del owner):
 //   notificacion (campana global de la web), evento (agenda de comunidad), email (Resend).
 
 import { igdbQuery, normalizeIgdbGame } from './igdb.js';
 import { enviarEmail, plantillaEmail } from './email.js';
+import { HERRAMIENTAS_VIDIQ, ejecutarVidiq } from './vidiq.js';
 
 export const CF_ACCOUNT = '8f2424e95fec4860e19257226f209fbc';
 export const WORKERS_VANTS = ['vants', 'vants-integraciones', 'vants-ai', 'vants-functions', 'vants-recursos', 'vants-bus'];
@@ -39,6 +41,7 @@ export const HERRAMIENTAS_CONECTORES = [
   fn('cloudflare_despliegues', 'Último despliegue de cada Worker de VANTS en Cloudflare (vants, integraciones, ai…).'),
   fn('pagerduty_incidentes', 'Incidentes abiertos (triggered/acknowledged) en PagerDuty.'),
   fn('youtube_canal', 'Suscriptores, vistas y vídeos del canal de YouTube de VANTS.', { type: 'object', properties: { handle: { type: 'string', description: 'sin @; por defecto feispla' } }, additionalProperties: false }),
+  ...HERRAMIENTAS_VIDIQ,
   fn('proponer_notificacion', 'Propone enviar una notificación a la campana de TODOS los usuarios de la web. Requiere confirmación.', { type: 'object', properties: { titulo: { type: 'string' }, cuerpo: { type: 'string' }, url: { type: 'string' } }, required: ['titulo'], additionalProperties: false }),
   fn('proponer_evento', 'Propone crear un evento en la agenda de comunidad. Fechas ISO 8601. Requiere confirmación.', { type: 'object', properties: { titulo: { type: 'string' }, empieza: { type: 'string' }, termina: { type: 'string' }, juego: { type: 'string' }, descripcion: { type: 'string' }, url: { type: 'string' } }, required: ['titulo', 'empieza'], additionalProperties: false }),
   fn('proponer_email', 'Propone enviar un correo con Resend a una dirección concreta. Requiere confirmación.', { type: 'object', properties: { para: { type: 'string' }, asunto: { type: 'string' }, mensaje: { type: 'string' } }, required: ['para', 'asunto', 'mensaje'], additionalProperties: false }),
@@ -57,6 +60,7 @@ export function clavesConectores(env) {
     cloudflare: !!env.CLOUDFLARE_API_TOKEN,
     pagerduty_api: !!env.PAGERDUTY_API_KEY,
     youtube: !!env.YOUTUBE_API_KEY,
+    vidiq: !!env.VIDIQ_MCP_TOKEN,
   };
 }
 
@@ -204,7 +208,7 @@ export async function ejecutarConector(env, nombre, args, fetchImpl = fetch) {
     case 'cloudflare_despliegues': return cloudflareDespliegues(env, fetchImpl);
     case 'pagerduty_incidentes': return pagerdutyIncidentes(env, fetchImpl);
     case 'youtube_canal': return youtubeCanal(env, a.handle, fetchImpl);
-    default: return undefined;
+    default: return ejecutarVidiq(env, nombre, a, fetchImpl);
   }
 }
 
@@ -212,7 +216,13 @@ export async function ejecutarConector(env, nombre, args, fetchImpl = fetch) {
 const urlSegura = (u) => { const s = String(u || '').trim(); return /^https:\/\/[^\s]{3,300}$/.test(s) || /^\/[\w\-/?=&#.%]{0,200}$/.test(s) ? s : null; };
 const fechaIso = (v) => { const d = new Date(String(v || '')); return isNaN(d.getTime()) ? null : d.toISOString().replace('T', ' ').slice(0, 19); };
 
-export function validarPropuestaConector(tipo, d = {}) {
+/** Destinatarios permitidos para correos de VANTS Control: CONTROL_EMAIL_DESTINOS (correos o @dominios, coma); por defecto solo @vants.cc. */
+export function destinoPermitido(env, para) {
+  const reglas = String((env && env.CONTROL_EMAIL_DESTINOS) || '@vants.cc').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+  return reglas.some((r) => (r.startsWith('@') ? para.endsWith(r) : para === r));
+}
+
+export function validarPropuestaConector(tipo, d = {}, env = {}) {
   if (tipo === 'notificacion') {
     const titulo = String(d.titulo || '').trim().slice(0, 120);
     if (titulo.length < 3) return { ok: false, error: 'titulo_vacio' };
@@ -232,6 +242,7 @@ export function validarPropuestaConector(tipo, d = {}) {
     const mensaje = String(d.mensaje || '').trim().slice(0, 5000);
     if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/.test(para)) return { ok: false, error: 'email_invalido' };
     if (asunto.length < 3 || mensaje.length < 5) return { ok: false, error: 'email_incompleto' };
+    if (!destinoPermitido(env, para)) return { ok: false, error: 'destinatario_no_permitido' };
     return { ok: true, tipo, datos: { para, asunto, mensaje } };
   }
   return null;

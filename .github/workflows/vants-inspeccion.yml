@@ -10,6 +10,7 @@ permissions:
 jobs:
   inspeccion:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       CF: https://api.cloudflare.com/client/v4/accounts/8f2424e95fec4860e19257226f209fbc/workers
       TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
