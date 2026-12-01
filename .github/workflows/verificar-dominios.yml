@@ -45,6 +45,12 @@ jobs:
           comparar "bus"                    GET  "/"                      https://bus.vants.cc        https://vants-bus.vants.workers.dev
           comparar "recursos"               GET  "/"                      https://recursos.vants.cc   https://vants-recursos.vants.workers.dev
           comparar "ai"                     GET  "/"                      https://ai.vants.cc         https://vants-ai.vants.workers.dev
+          # Vinculación de cuentas (linker): estado de cada plataforma y que el callback exista.
+          curl -s -A "$UA" --max-time 20 https://fn.vants.cc/fn/linker/ -o linker.json || true
+          echo "Linker:"; jq -c '.plataformas' linker.json 2>/dev/null || head -c 400 linker.json
+          cb=$(curl -s -o cb.txt -w '%{http_code}' -A "$UA" --max-time 20 "https://fn.vants.cc/fn/linker/api/link/callback?state=prueba" || echo 000)
+          echo "callback del linker -> $cb $(head -c 160 cb.txt)"
+          if grep -q "ruta_desconocida" cb.txt; then echo "| FALLA | linker callback | 404 ruta_desconocida | | | |" >> "$GITHUB_STEP_SUMMARY"; else echo "| OK | linker callback | https://fn.vants.cc/fn/linker/api/link/callback | $cb | | |" >> "$GITHUB_STEP_SUMMARY"; fi
           c=$(curl -s -o /dev/null -w '%{http_code}' -A "$UA" --max-time 20 https://preview.vants.cc/ || echo 000)
           echo "preview.vants.cc -> $c"; echo "| info | preview | https://preview.vants.cc | $c | — | |" >> "$GITHUB_STEP_SUMMARY"
           echo "Diferencias: $fallos"
