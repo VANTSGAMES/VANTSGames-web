@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { PanelCreditos, BarraCreditos } from "@/components/Creditos";
 import { PanelFaceit, EstadisticasFaceit, CanalesForm } from "./PerfilFaceit";
 import { imagenEquipo, mensajeError, useRol } from "./Vants";
 import { PlanesCatalogo, MisLogros, useMisInsignias } from "./Membresias";
@@ -235,6 +236,7 @@ function Resumen() {
         </div>
       </div>
       <div className="grid gap-6 md:grid-cols-3" data-testid="perfil-accesos">
+        <TarjetaCreditos />
         <Link href="/perfil/membresia" className="panel panel-pad hover:bg-[var(--grafito-2)] transition-colors" data-testid="perfil-card-planes"><div className="eyebrow mb-2">Planes</div><p className="small muted">Estado de tu plan y mejoras disponibles.</p></Link>
         <Link href="/perfil/estadisticas" className="panel panel-pad hover:bg-[var(--grafito-2)] transition-colors" data-testid="perfil-card-estadisticas"><div className="eyebrow mb-2">Estadísticas</div><p className="small muted">Tu rendimiento en FACEIT, VALORANT y Fortnite.</p></Link>
         <Link href="/perfil/cuentas" className="panel panel-pad hover:bg-[var(--grafito-2)] transition-colors" data-testid="perfil-card-cuentas"><div className="eyebrow mb-2">Cuentas vinculadas</div><p className="small muted">Conecta FACEIT, Riot, Discord, Steam, Twitch y Epic.</p></Link>
@@ -243,6 +245,17 @@ function Resumen() {
         <Link href="/perfil/soporte" className="panel panel-pad hover:bg-[var(--grafito-2)] transition-colors" data-testid="perfil-card-soporte"><div className="eyebrow mb-2">Soporte</div><p className="small muted">Ayuda directa con tu cuenta, torneos, vínculos o pagos.</p></Link>
       </div>
     </div>
+  );
+}
+
+/** Acceso rápido a Créditos con la barra de progreso en el resumen del perfil. */
+function TarjetaCreditos() {
+  const q = useApi<{ saldo: number; tope: number; ilimitado: boolean; bono_hoy: boolean }>("/int/creditos", { auth: true });
+  return (
+    <Link href="/perfil/creditos" className="panel panel-pad hover:bg-[var(--grafito-2)] transition-colors grid gap-2" data-testid="perfil-card-creditos">
+      <div className="eyebrow">Créditos</div>
+      {q.data ? (q.data.ilimitado ? <p className="small muted">Ilimitados (organización).</p> : <><BarraCreditos saldo={q.data.saldo} tope={q.data.tope} compacta /><p className="small muted num">{q.data.saldo} / {q.data.tope}{q.data.bono_hoy ? "" : " · bono diario disponible"}</p></>) : <p className="small muted">Saldo, bono diario y publicación en YouTube.</p>}
+    </Link>
   );
 }
 
@@ -797,6 +810,7 @@ const SUB: Record<string, { t: string; el: () => JSX.Element }> = {
   ajustes: { t: "Configuración", el: Ajustes },
   cuentas: { t: "Cuentas vinculadas", el: Cuentas },
   membresia: { t: "Planes", el: Membresia },
+  creditos: { t: "Créditos", el: PanelCreditos },
   logros: { t: "Insignias y logros", el: MisLogros },
   soporte: { t: "Soporte", el: Soporte },
   estadisticas: { t: "Estadísticas", el: () => <div className="grid gap-8"><EstadisticasFaceit /><div className="wrap grid gap-3"><h2 className="d-3">VALORANT</h2><PanelValorantPerfil /></div><FortnitePropio /></div> },

@@ -17,12 +17,14 @@ Plataforma competitiva oficial de **VANTS GAMES** en **[https://vants.cc](https:
 | **Funciones / Linker (`vants-functions`)** | `https://fn.vants.cc` | Cloudflare Worker |
 | **Tiempo real de torneos (`vants-recursos`)** | Proxy `/api/torneos-live/*` en `vants.cc` | Cloudflare Worker |
 | **Bus de eventos (`vants-bus`)** | `https://bus.vants.cc` | Cloudflare Worker |
-| **App Escritorio (`VANTS Desktop`)** | Releases `v*` | [`VANTSGAMES/banter`](https://github.com/VANTSGAMES/banter) |
+| **App Escritorio (`VANTS PC` / `VANTS.exe`)** | Instaladores en [`feispla/Vants-Releases`](https://github.com/feispla/Vants-Releases) (Launcher + Clipper) | [`VANTSGAMES/VANTS-desktop`](https://github.com/VANTSGAMES/VANTS-desktop) |
+| **App Android (`com.vants.app`)** | APK en Releases | [`feispla/App-Android`](https://github.com/feispla/App-Android) |
+| **Núcleo IA (`vants-ai`)** | `https://ai.vants.cc` | [`feispla/vantscore`](https://github.com/feispla/vantscore) (oficial; sustituye a `VANTSGAMES/VANTS-nucleoAI`) |
 | **Bot de Discord (`vantsbot`)** | `https://bot.vants.cc` | [`VANTSGAMES/vantsbot-cf`](https://github.com/VANTSGAMES/vantsbot-cf) |
 | **Webhook FACEIT (`vants-faceit-webhook`)** | `https://vants.cc/api/webhooks/faceit` | [`VANTSGAMES/vants-faceit-webhook`](https://github.com/VANTSGAMES/vants-faceit-webhook) |
 | **Agente de Clips (`VANTS-Clipper`)** | WinGet + Windows CLI | [`VANTSGAMES/VANTS-Clipper`](https://github.com/VANTSGAMES/VANTS-Clipper) |
 
-El canal móvil (VANTS Movil / Android) se retiró de este repositorio en la migración a la base VANTS-V.2.
+La app Android vive en su propio repositorio (`feispla/App-Android`) y la web la enlaza desde `/apps`.
 
 ## Componentes en este repositorio
 
@@ -53,6 +55,56 @@ Suites con `node:test` (`npm test`): deduplicación de perfiles, helpers de sala
 ### 4. Desarrollo local
 - `server/` contiene el servidor de desarrollo (`npm run dev` → `http://localhost:5000`, proxy en `server/routes.ts`); `worker/` un Worker de preview opcional.
 - Variables de desarrollo en [`.env.example`](./.env.example). Los secretos de servidor nunca van al repo (GitHub Secrets / `wrangler secret`).
+
+### 5. Rediseño VANTS v3 (2026)
+- Nuevo lenguaje visual en [`client/src/index.css`](./client/src/index.css) (capa «VANTS v3»): superficies con profundidad, radios suaves, cabecera flotante translúcida con navegación en píldoras y **barra de pestañas inferior** en móvil. Al redefinir las clases compartidas (`.btn`, `.panel`, `.tag`…), todas las páginas heredan el rediseño.
+- Inicio nuevo: hero con consola de datos en vivo (equipos, directos, juegos), bento de funciones y carril de juegos.
+- **`/apps`**: descargas oficiales de VANTS PC (`.exe`), VANTS Clipper (WinGet / `feispla/Vants-Releases`) y VANTS Android (APK nativa de `feispla/App-Android`, con la PWA como alternativa).
+
+### 6. VANTS Control — IA de desarrollo y operación (`/control`, solo owner)
+- Backend: [`integraciones/src/control.js`](./integraciones/src/control.js) en `vants-integraciones` (`/control/estado`, `/control/salud`, `/control/chat`, `/control/accion`).
+- Modelo: **Hugging Face Inference Providers** (`router.huggingface.co`, OpenAI-compatible) con llamada a herramientas. Por defecto `Qwen/Qwen3-Coder-480B-A35B-Instruct`, respaldo `meta-llama/Llama-3.3-70B-Instruct` (configurables con `HF_MODEL` / `HF_MODEL_FALLBACK`).
+- Herramientas de lectura: salud de todos los servicios (`vants.cc`, `int`, `fn`, `bot`, `bus`, realtime), actividad de GitHub (commits, Actions, releases) e issues/PR abiertos de los repos de la organización, monitores de UptimeRobot.
+- Herramientas con efectos (issue en GitHub, aviso en Discord, alerta en PagerDuty): la IA **solo las propone**; se ejecutan cuando el owner pulsa «Confirmar» y el Worker vuelve a verificar sesión y rol.
+- **Conectores** ([`integraciones/src/conectores.js`](./integraciones/src/conectores.js)), activos en cuanto existe su clave en el Worker:
+
+  | Conector | Qué puede hacer la IA | Clave |
+  | --- | --- | --- |
+  | D1 `vants-db` | Métricas (jugadores, equipos, clips, eventos), directos Twitch/Kick, ranking FACEIT, agenda | binding `DB` |
+  | FACEIT | Buscar jugadores por nickname | `FACEIT_API_KEY` |
+  | IGDB | Buscar juegos del catálogo | `IGDB_CLIENT_ID` + `IGDB_CLIENT_SECRET` |
+  | Resend | Últimos correos y dominios; enviar correo (con confirmación) | `RESEND_API_KEY` (lectura requiere clave *full access*) |
+  | Discord (bot) | Servidores y miembros | `DISCORD_BOT_TOKEN` |
+  | Hugging Face Hub | Buscar modelos | público (`HF_TOKEN` opcional) |
+  | Cloudflare | Último despliegue de cada Worker | `CLOUDFLARE_API_TOKEN` (opcional, solo lectura) |
+  | PagerDuty REST | Incidentes abiertos | `PAGERDUTY_API_KEY` (opcional, solo lectura) |
+  | YouTube Data API | Estadísticas del canal | `YOUTUBE_API_KEY` (opcional) |
+  | vidIQ (MCP oficial `mcp.vidiq.com`) | Estadísticas del canal, keywords y tendencias de YouTube (gasta créditos; tope diario `VIDIQ_DAILY_GLOBAL_CAP`, atómico en D1) | `VIDIQ_MCP_TOKEN` |
+  | Web | Notificación en la campana global y eventos en la agenda (con confirmación) | binding `DB` |
+- **Seguridad de la IA** (revisión LLM: todo lo que devuelve el modelo es no confiable):
+  - Las acciones con efectos solo se proponen; el owner las confirma y el Worker re-verifica sesión, rol y argumentos.
+  - La tarjeta de confirmación muestra **todos** los campos y avisa si un enlace sale de `vants.cc`.
+  - Correos solo a destinatarios permitidos: `CONTROL_EMAIL_DESTINOS` (correos o `@dominios`, coma); por defecto `@vants.cc`.
+  - Las pruebas del Worker se ejecutan en CI antes de cada deploy de `vants-integraciones`.
+- Secretos (`wrangler secret put` en `vants-integraciones`): `HF_TOKEN` (obligatorio), `GITHUB_TOKEN` (fine-grained: contents/actions read, issues write en los repos de `VANTSGAMES`), `UPTIMEROBOT_API_KEY` (opcional). Reutiliza `DISCORD_ALERTS_WEBHOOK_URL` y `PAGERDUTY_ROUTING_KEY`. Repos permitidos: `CONTROL_REPOS` (coma) o la lista por defecto.
+
+### 7. Créditos del jugador y publicación de clips en YouTube
+- **Créditos** ([`integraciones/src/creditos.js`](./integraciones/src/creditos.js), pestaña **Perfil → Créditos**): saldo con barra de progreso y tope por plan, **bono diario automático al iniciar sesión** (atómico, una vez por día UTC) con racha (+2 por día, hasta +12), historial de movimientos y reembolso automático si una acción falla.
+  | Plan | Tope | Bono diario | Descuento en créditos |
+  | --- | --- | --- | --- |
+  | Gratis | 100 | 10 | — |
+  | PASE S4 | 250 | 15 | 10 % |
+  | VANTS PRO | 500 | 20 | 15 % |
+  | VANTS CREATOR | 1000 | 35 | 30 % |
+  | SOCIO VANTS | 2000 | 50 | 50 % |
+
+  Costes base: transcribir 4 · optimizar con vidIQ 8 · publicar en YouTube 12. El panel del plan muestra facturación, fecha de renovación o caducidad (de `entitlements`) y los descuentos, incluido el ahorro real del pago anual del catálogo. Valores ajustables en `PLAN_CREDITOS` / `COSTES`.
+- **YouTube** ([`integraciones/src/youtube.js`](./integraciones/src/youtube.js)): OAuth de Google con scope `youtube.upload` (+ `youtube.readonly` para el nombre del canal), refresh token **cifrado con AES-GCM** en D1, estado firmado contra CSRF. En **Mis clips**, los vídeos subidos desde el ordenador tienen **«Subir a YouTube»**:
+  1. Transcripción automática con Whisper en Hugging Face (`HF_TOKEN`, clips de una pieza ≤ 20 MB) o pegada a mano.
+  2. Análisis con **vidIQ** (`vidiq_keyword_research` + `vidiq_generate_titles`) y redacción final del título, descripción y etiquetas con el modelo de Hugging Face.
+  3. Revisión por el jugador y **subida reanudable** a YouTube (categoría Gaming, privado por defecto, `#Shorts` si dura ≤ 60 s).
+- Migración: [`008_creditos_youtube.sql`](./integraciones/migraciones/008_creditos_youtube.sql) (la aplica el deploy de Integraciones).
+- **Configuración pendiente en Google Cloud** (`semiotic-ion-508913-r1`): habilitar *YouTube Data API v3*, añadir `https://int.vants.cc/youtube/callback` como URI de redirección del cliente OAuth y el scope `youtube.upload` en la pantalla de consentimiento (scope sensible: verificación de Google para salir del límite de 100 usuarios de prueba). Cuota por defecto: 10 000 unidades/día ≈ 6 subidas (1600 c/u); `YOUTUBE_SUBIDAS_DIA` limita por usuario (3).
 
 ---
 

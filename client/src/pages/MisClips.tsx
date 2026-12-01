@@ -10,6 +10,7 @@
  * de Kick se leen desde el navegador.
  */
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { PublicarYoutube } from "@/components/Creditos";
 import { Link } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
@@ -115,6 +116,17 @@ function CambiarJuego({ c }: { c: Clip }) {
   );
 }
 
+/** Publica en YouTube un clip subido desde el ordenador (vídeo guardado en VANTS). */
+function BotonYoutube({ c }: { c: Clip }) {
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <>
+      <button type="button" className="link-arrow text-xs" onClick={() => setAbierto(true)} data-testid={"youtube-clip-" + c.id}>Subir a YouTube ↗</button>
+      {abierto && <PublicarYoutube clip={{ id: c.id, titulo: c.titulo, duracion: c.duracion }} abierto={abierto} onCerrar={() => setAbierto(false)} />}
+    </>
+  );
+}
+
 export function TarjetaClip({ c, onBorrar }: { c: Clip; onBorrar?: (c: Clip) => void }) {
   const [ver, setVer] = useState(false);
   const reproducible = !!(c.embed || c.video);
@@ -149,6 +161,7 @@ export function TarjetaClip({ c, onBorrar }: { c: Clip; onBorrar?: (c: Clip) => 
         {onBorrar && (c.origen === "vants" || c.origen === "subido") && <CambiarJuego c={c} />}
         <span className="flex gap-3 items-center mt-1">
           {c.origen !== "subido" && <a href={c.url} target="_blank" rel="noopener noreferrer" className="link-arrow text-xs">Abrir en {PLAT[c.plataforma] || "origen"} ↗</a>}
+          {onBorrar && c.kv && <BotonYoutube c={c} />}
           {onBorrar && (c.origen === "vants" || c.origen === "subido") && <button className="text-xs underline muted ml-auto" onClick={() => onBorrar(c)} data-testid={"borrar-clip-" + c.id}>Quitar</button>}
         </span>
       </figcaption>

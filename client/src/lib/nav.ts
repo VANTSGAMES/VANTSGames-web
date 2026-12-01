@@ -10,11 +10,13 @@ export const NAV: NavGroup[] = [
   { label: "Equipos", base: "/equipos", links: [] },
   { label: "Sala", base: "/sala", links: [] },
   { label: "Comunidad", base: "/comunidad", links: [] },
+  { label: "Apps", base: "/apps", links: [] },
 ];
 
 export const PERFIL_LINKS: NavLink[] = [
   { label: "Mi perfil", to: "/perfil" },
   { label: "Estadísticas", to: "/perfil/estadisticas" },
   { label: "Planes", to: "/perfil/membresia" },
+  { label: "Créditos", to: "/perfil/creditos" },
   { label: "Insignias y logros", to: "/perfil/logros" },
 ];

@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { PWAInstallButton, OfflineIndicator } from "./PWAInstallButton";
 import { LoginGateOverlay } from "./LoginGateOverlay";
 import { useDirectosLive } from "./DirectosLive";
+import { BonoDiarioAuto } from "./Creditos";
 
 const VantsAiAssistant = lazy(() => import("./VantsAiAssistant"));
 
@@ -134,25 +135,25 @@ function AccountButton() {
   );
 }
 
+function EnlaceControl() {
+  const rol = useRol();
+  const [path] = useLocation();
+  if (!rol.data?.owner) return null;
+  return (
+    <Link href="/control" className={"btn btn-sm hidden md:inline-flex" + (path === "/control" ? " btn-rojo" : "")} data-testid="link-control" title="VANTS Control · IA">
+      <span className="ia-orbe" style={{ width: 12, height: 12 }} aria-hidden /> Control
+    </Link>
+  );
+}
+
+const esActivo = (path: string, base: string) => (base === "/" ? path === "/" : path === base || path.startsWith(base + "/"));
+
 export function Header() {
   const [path] = useLocation();
   const { liveCount } = useDirectosLive();
-  const navItems = [
-    { label: "Inicio", base: "/" },
-    ...NAV.map((g) => ({ label: g.label, base: g.base })),
-  ];
   const liveBadge =
     liveCount > 0 ? (
-      <span
-        className="inline-flex items-center gap-1 ml-1.5 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider leading-none"
-        style={{
-          background: "rgba(255,13,46,.2)",
-          border: "1px solid rgba(255,13,46,.7)",
-          color: "#ff5468",
-        }}
-        data-testid="nav-comunidad-live-alert"
-        title={`${liveCount} en vivo en Comunidad`}
-      >
+      <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider leading-none" style={{ color: "#ff5468" }} data-testid="nav-comunidad-live-alert" title={`${liveCount} en vivo en Comunidad`}>
         <span className="dot-live" aria-hidden="true" />
         LIVE
       </span>
@@ -162,71 +163,97 @@ export function Header() {
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 btn btn-sm">Saltar al contenido</a>
       <div className="wrap hdr-in">
         <Wordmark />
-        <nav className="hidden lg:flex items-center ml-4" aria-label="Principal">
-          <Link href="/" className={"nav-btn" + (path === "/" ? " activo" : "")} data-testid="nav-inicio">Inicio</Link>
-          {NAV.map((g) => (
-            g.links.length === 0 ? (
-              <Link
-                key={g.base}
-                href={g.base}
-                className={"nav-btn" + (path === g.base || path.startsWith(g.base + "/") ? " activo" : "")}
-                data-testid={"nav-" + g.base.slice(1)}
-              >
-                {g.label}
-                {g.base === "/comunidad" ? liveBadge : null}
-              </Link>
-            ) : (
-              <Dropdown key={g.base} {...g} path={path} />
-            )
-          ))}
+        <nav className="hidden lg:flex mx-auto" aria-label="Principal">
+          <div className="nav-pills">
+            <Link href="/" className={"nav-pill" + (path === "/" ? " activo" : "")} data-testid="nav-inicio">Inicio</Link>
+            {NAV.map((g) => (
+              g.links.length === 0 ? (
+                <Link key={g.base} href={g.base} className={"nav-pill" + (esActivo(path, g.base) ? " activo" : "")} data-testid={"nav-" + g.base.slice(1)}>
+                  {g.label}
+                  {g.base === "/comunidad" ? liveBadge : null}
+                </Link>
+              ) : (
+                <Dropdown key={g.base} {...g} path={path} />
+              )
+            ))}
+          </div>
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto lg:ml-0 flex items-center gap-2">
+          <EnlaceControl />
           <span className="hidden sm:inline-flex"><PWAInstallButton /></span>
           <AccountButton />
         </div>
       </div>
-      <nav
-        className="lg:hidden border-t overflow-x-auto"
-        style={{ borderColor: "var(--linea-suave)" }}
-        aria-label="Navegación móvil"
-        data-testid="nav-movil"
-      >
-        <div className="wrap flex items-center gap-1">
-          {navItems.map((item) => {
-            const activo = item.base === "/" ? path === "/" : path === item.base || path.startsWith(item.base + "/");
-            return (
-              <Link
-                key={item.base}
-                href={item.base}
-                className={"nav-btn shrink-0 whitespace-nowrap" + (activo ? " activo" : "")}
-                style={{ height: 42, fontSize: "0.88rem", padding: "0 0.65rem" }}
-                data-testid={"nav-mob-" + (item.base === "/" ? "inicio" : item.base.slice(1))}
-              >
-                {item.label}
-                {item.base === "/comunidad" ? liveBadge : null}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
     </header>
   );
 }
 
+const ICONOS: Record<string, JSX.Element> = {
+  "/": <path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" />,
+  "/ranked": <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3" />,
+  "/sala": <path d="M16 11a4 4 0 10-8 0M4 21a8 8 0 0116 0M12 3v4" />,
+  "/comunidad": <path d="M21 12a8 8 0 01-11.6 7.1L4 21l1.9-5.4A8 8 0 1121 12z" />,
+  "/apps": <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />,
+};
+
+/** Barra de pestañas inferior en móvil y tablet: navegación al pulgar. */
+export function TabBar() {
+  const [path] = useLocation();
+  const { liveCount } = useDirectosLive();
+  const items = [
+    { label: "Inicio", base: "/" },
+    { label: "Ranked", base: "/ranked" },
+    { label: "Sala", base: "/sala" },
+    { label: "Comunidad", base: "/comunidad" },
+    { label: "Apps", base: "/apps" },
+  ];
+  return (
+    <nav className="tabbar" aria-label="Navegación móvil" data-testid="nav-movil">
+      {items.map((it) => (
+        <Link key={it.base} href={it.base} className={esActivo(path, it.base) ? "activo" : ""} data-testid={"nav-mob-" + (it.base === "/" ? "inicio" : it.base.slice(1))}>
+          <span className="relative">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONOS[it.base]}</svg>
+            {it.base === "/comunidad" && liveCount > 0 && <span className="dot-live absolute -top-0.5 -right-1" aria-label="En vivo" />}
+          </span>
+          {it.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+const REDES: [string, string, string][] = [
+  ["Twitch", "https://www.twitch.tv/feisreal", "/brand/logo-twitch.svg"],
+  ["YouTube", "https://www.youtube.com/@feispla", "/brand/logo-youtube.svg"],
+];
+
 export function Footer() {
   const { status } = useAuth();
   return (
-    <footer className="mt-16 border-t" style={{ borderColor: "var(--linea-suave)", background: "var(--grafito-1)" }}>
-      <div className="wrap py-12 grid gap-10 md:grid-cols-[1.6fr_1fr_1fr]">
+    <footer className="mt-20 border-t" style={{ borderColor: "var(--linea-suave)", background: "linear-gradient(180deg, var(--grafito-1), var(--negro))" }}>
+      <div className="wrap py-14 grid gap-10 md:grid-cols-[1.6fr_1fr_1fr_1fr]">
         <div className="grid gap-4 content-start">
           <Wordmark />
           <p className="d-3" style={{ letterSpacing: "0.12em" }}>Compete. Connect. <span style={{ color: "var(--rojo)" }}>Dominate.</span></p>
-          <p className="muted small" style={{ maxWidth: "40ch" }}>Plataforma competitiva de siete videojuegos, desde Venezuela para Latinoamérica.</p>
+          <p className="muted small" style={{ maxWidth: "40ch" }}>Plataforma competitiva de esports desde Venezuela para Latinoamérica.</p>
+          <div className="flex gap-2">
+            {REDES.map(([n, href, ico]) => (
+              <a key={n} href={href} target="_blank" rel="noopener noreferrer" className="pie-social" aria-label={n}><img src={ico} alt="" /></a>
+            ))}
+          </div>
         </div>
         <div>
           <div className="eyebrow mb-3">Plataforma</div>
           <ul className="grid gap-1.5 small">
             {NAV.map((g) => <li key={g.base}><Link href={g.base} className="muted hover:text-white">{g.label}</Link></li>)}
+          </ul>
+        </div>
+        <div>
+          <div className="eyebrow mb-3">Apps</div>
+          <ul className="grid gap-1.5 small">
+            <li><Link href="/apps" className="muted hover:text-white">VANTS PC (Windows)</Link></li>
+            <li><Link href="/apps" className="muted hover:text-white">VANTS Clipper</Link></li>
+            <li><Link href="/apps" className="muted hover:text-white">VANTS Android</Link></li>
           </ul>
         </div>
         <div>
@@ -250,12 +277,10 @@ export function Footer() {
         </div>
       </div>
       <div className="wrap py-5 flex flex-wrap gap-x-6 gap-y-2 justify-between small muted border-t" style={{ borderColor: "var(--linea-suave)" }}>
-        <span>© {new Date().getFullYear()} VANTS GAMES. VALORANT, League of Legends y Wild Rift son marcas de Riot Games; Counter-Strike 2 es marca de Valve; Fortnite es marca de Epic Games; EA SPORTS FC es marca de EA y Free Fire es marca de Garena.</span>
+        <span style={{ maxWidth: "90ch" }}>© {new Date().getFullYear()} VANTS GAMES. VALORANT, League of Legends y Wild Rift son marcas de Riot Games; Counter-Strike 2 es marca de Valve; Fortnite es marca de Epic Games; EA SPORTS FC es marca de EA y Free Fire es marca de Garena.</span>
         <span className="flex gap-4">
           <Link href="/privacidad" className="hover:text-white">Privacidad</Link>
           <Link href="/terminos" className="hover:text-white">Términos</Link>
-          <a href="https://www.twitch.tv/feisreal" target="_blank" rel="noopener noreferrer" className="hover:text-white">Twitch</a>
-          <a href="https://www.youtube.com/@feispla" target="_blank" rel="noopener noreferrer" className="hover:text-white">YouTube</a>
         </span>
       </div>
     </footer>
@@ -270,7 +295,9 @@ export function Shell({ children }: { children: ReactNode }) {
       <Header />
       <main id="contenido" className="flex-1">{children}</main>
       <Footer />
+      <TabBar />
       <LoginGateOverlay />
+      <BonoDiarioAuto />
       <Suspense fallback={null}>
         <VantsAiAssistant />
       </Suspense>
