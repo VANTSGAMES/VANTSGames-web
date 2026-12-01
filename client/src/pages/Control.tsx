@@ -12,7 +12,7 @@ import { PageHead, Empty, Skel } from "@/components/ui-vants";
  */
 type Msg = { role: "user" | "assistant"; content: string; pasos?: Paso[]; propuestas?: Propuesta[]; modelo?: string };
 type Paso = { herramienta: string; ok: boolean };
-type Propuesta = { tipo: "issue" | "discord" | "pagerduty"; datos: any; estado?: "pendiente" | "enviando" | "hecha" | "error"; resultado?: string };
+type Propuesta = { tipo: "issue" | "discord" | "pagerduty" | "notificacion" | "evento" | "email"; datos: any; estado?: "pendiente" | "enviando" | "hecha" | "error"; resultado?: string };
 type Estado = { modelo: string; claves: Record<string, boolean>; repos: string[]; herramientas: string[] };
 type Servicio = { id: string; nombre: string; url: string; codigo: number; ok: boolean; ms: number };
 
@@ -21,6 +21,10 @@ const SUGERENCIAS = [
   "Resume la actividad reciente de VANTSGames-web y si falló algún deploy",
   "¿Qué issues y PR siguen abiertos en VANTS-desktop?",
   "Redacta un issue para añadir modo claro a la web con criterios de aceptación",
+  "Dame las métricas de la plataforma y quién está en directo",
+  "¿Cómo va el top 10 del ranking FACEIT?",
+  "¿Cuándo fue el último despliegue de cada Worker en Cloudflare?",
+  "Propón un evento de comunidad de VALORANT para el sábado a las 20:00",
 ];
 
 const NOMBRE_HERRAMIENTA: Record<string, string> = {
@@ -31,7 +35,34 @@ const NOMBRE_HERRAMIENTA: Record<string, string> = {
   proponer_issue: "Propuesta de issue",
   proponer_aviso_discord: "Propuesta Discord",
   proponer_alerta_pagerduty: "Propuesta PagerDuty",
+  metricas_plataforma: "Métricas D1",
+  directos_en_vivo: "Directos Twitch/Kick",
+  ranking_faceit: "Ranking FACEIT",
+  proximos_eventos: "Eventos",
+  faceit_jugador: "FACEIT",
+  igdb_buscar_juego: "IGDB",
+  resend_correos: "Resend",
+  discord_servidores: "Discord",
+  huggingface_modelos: "Hugging Face Hub",
+  cloudflare_despliegues: "Cloudflare",
+  pagerduty_incidentes: "PagerDuty",
+  youtube_canal: "YouTube",
+  proponer_notificacion: "Propuesta notificación",
+  proponer_evento: "Propuesta evento",
+  proponer_email: "Propuesta correo",
 };
+
+/** Título y texto principal de cada tipo de propuesta. */
+function describirPropuesta(p: Propuesta): [string, string] {
+  switch (p.tipo) {
+    case "issue": return [`Issue en ${p.datos.repo}`, p.datos.titulo];
+    case "discord": return ["Aviso en Discord", p.datos.mensaje];
+    case "pagerduty": return [`Alerta PagerDuty (${p.datos.severidad})`, p.datos.resumen];
+    case "notificacion": return ["Notificación a todos los usuarios", p.datos.titulo + (p.datos.cuerpo ? " — " + p.datos.cuerpo : "")];
+    case "evento": return [`Evento · ${new Date(p.datos.empieza.replace(" ", "T") + "Z").toLocaleString("es")}`, p.datos.titulo];
+    case "email": return [`Correo a ${p.datos.para}`, p.datos.asunto];
+  }
+}
 
 function Salud() {
   const [datos, setDatos] = useState<{ servicios: Servicio[]; comprobado: string } | null>(null);
@@ -73,8 +104,7 @@ function Salud() {
 }
 
 function TarjetaPropuesta({ p, onConfirmar }: { p: Propuesta; onConfirmar: () => void }) {
-  const titulo = p.tipo === "issue" ? `Issue en ${p.datos.repo}` : p.tipo === "discord" ? "Aviso en Discord" : `Alerta PagerDuty (${p.datos.severidad})`;
-  const texto = p.tipo === "issue" ? p.datos.titulo : p.tipo === "discord" ? p.datos.mensaje : p.datos.resumen;
+  const [titulo, texto] = describirPropuesta(p);
   return (
     <div className="propuesta grid gap-2" data-testid={"propuesta-" + p.tipo}>
       <div className="flex items-center justify-between gap-2">
@@ -82,6 +112,7 @@ function TarjetaPropuesta({ p, onConfirmar }: { p: Propuesta; onConfirmar: () =>
         <span className="small muted">{titulo}</span>
       </div>
       <p className="font-semibold">{texto}</p>
+      {p.tipo === "email" && <details className="small muted"><summary className="cursor-pointer">Ver mensaje</summary><pre className="whitespace-pre-wrap mt-2" style={{ fontFamily: "var(--f-mono)", fontSize: "0.78rem" }}>{p.datos.mensaje}</pre></details>}
       {p.tipo === "issue" && <details className="small muted"><summary className="cursor-pointer">Ver cuerpo del issue</summary><pre className="whitespace-pre-wrap mt-2" style={{ fontFamily: "var(--f-mono)", fontSize: "0.78rem" }}>{p.datos.cuerpo}</pre></details>}
       <div className="flex items-center gap-2">
         {p.estado === "hecha" ? <span className="tag tag-ok">Hecho{p.resultado ? " · " : ""}{p.resultado && <a href={p.resultado} target="_blank" rel="noopener noreferrer" className="underline">abrir</a>}</span>
@@ -176,16 +207,26 @@ function Chat({ estado }: { estado?: Estado }) {
   );
 }
 
+const CONEXIONES: [string, string][] = [
+  ["hf", "Hugging Face (chat IA)"], ["github", "GitHub"], ["d1", "Base de datos D1"], ["faceit", "FACEIT"],
+  ["igdb", "IGDB"], ["resend", "Resend (correo)"], ["discord_bot", "Bot de Discord"], ["discord", "Discord alertas"],
+  ["pagerduty", "PagerDuty eventos"], ["pagerduty_api", "PagerDuty incidentes"], ["uptimerobot", "UptimeRobot"],
+  ["cloudflare", "Cloudflare"], ["youtube", "YouTube"],
+];
+
 function Conexiones({ estado }: { estado?: Estado }) {
-  const items: [string, string][] = [["hf", "Hugging Face (HF_TOKEN)"], ["github", "GitHub (GITHUB_TOKEN)"], ["uptimerobot", "UptimeRobot"], ["discord", "Discord alertas"], ["pagerduty", "PagerDuty"]];
+  const activas = estado ? CONEXIONES.filter(([k]) => estado.claves[k]).length : 0;
   return (
     <section className="panel panel-pad grid gap-3" data-testid="control-conexiones">
-      <div className="eyebrow">Conexiones</div>
+      <div className="flex items-center justify-between">
+        <div className="eyebrow">Conectores</div>
+        {estado && <span className="small muted num">{activas}/{CONEXIONES.length}</span>}
+      </div>
       <ul className="grid gap-1.5 small">
-        {items.map(([k, label]) => (
+        {CONEXIONES.map(([k, label]) => (
           <li key={k} className="flex items-center justify-between gap-2">
             <span>{label}</span>
-            {estado ? <span className={"tag " + (estado.claves[k] ? "tag-ok" : "")}>{estado.claves[k] ? "Activa" : "Sin configurar"}</span> : <span className="tag">…</span>}
+            {estado ? <span className={"tag " + (estado.claves[k] ? "tag-ok" : "")}>{estado.claves[k] ? "Activo" : "Sin clave"}</span> : <span className="tag">…</span>}
           </li>
         ))}
       </ul>
@@ -204,7 +245,7 @@ export default function Control() {
   }
   return (
     <>
-      <PageHead eyebrow="Centro de mando · IA" title={<>VANTS <span style={{ color: "var(--rojo)" }}>Control</span></>} lead="IA de desarrollo y operación conectada a GitHub, Cloudflare, UptimeRobot, Discord y PagerDuty, impulsada por modelos abiertos de Hugging Face." />
+      <PageHead eyebrow="Centro de mando · IA" title={<>VANTS <span style={{ color: "var(--rojo)" }}>Control</span></>} lead="IA de desarrollo y operación conectada a GitHub, Cloudflare, D1, FACEIT, IGDB, Resend, Discord, PagerDuty, UptimeRobot y YouTube, impulsada por modelos abiertos de Hugging Face." />
       <div className="wrap grid gap-5 lg:grid-cols-[1fr_340px] items-start pb-16">
         <Chat estado={estado.data} />
         <div className="grid gap-5">
