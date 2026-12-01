@@ -8,13 +8,13 @@ import { JUEGOS } from "@/lib/juegos";
 import { countGamesByPlatform, filterGamesByPlatform, type PlataformaFiltro } from "@/lib/discovery";
 import { useDirectosLive } from "@/components/DirectosLive";
 import { restante, proximoDestacado, itemsCinta, horaCorta, compacto } from "@/lib/portada";
-import type { FilaFaceit, Evento } from "@/pages/Vants";
+import type { Evento } from "@/pages/Vants";
 
 /* ============================================================
    Portada VANTS · Arena (v4)
    Centro de mando de esports con datos reales: cinta de resultados,
    hero cinematográfico con cuenta atrás, centro de partidos,
-   podio del ranking, directos, juegos, equipos y llamada final.
+   directos, juegos, equipos y llamada final.
    ============================================================ */
 
 const sinMovimiento = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -204,49 +204,11 @@ function CentroPartidos({ vivos, proximos, cargando }: { vivos: Match[]; proximo
   );
 }
 
-/* ---------- Podio del ranking ---------- */
+/* ---------- Avatar ---------- */
 function Avatar({ src, nick, size }: { src: string | null | undefined; nick: string; size: number }) {
   return src
     ? <img src={assetUrl(src) || src} alt="" width={size} height={size} loading="lazy" className="a4-avatar" style={{ width: size, height: size }} />
     : <span className="a4-avatar a4-iniciales" style={{ width: size, height: size }}>{nick.slice(0, 2).toUpperCase()}</span>;
-}
-
-function Podio() {
-  const q = useApi<{ faceit: FilaFaceit[] }>("/int/ranking");
-  const filas = (q.data?.faceit || []).slice(0, 8);
-  const [p1, p2, p3] = filas;
-  const orden = [p2, p1, p3].filter(Boolean) as FilaFaceit[];
-  const href = (f: FilaFaceit) => (f.vants ? "/jugadores/" + f.vants : "/ranked");
-  return (
-    <Section id="ranking" eyebrow="VANTS Ranked" title={<>Los mejores del <span style={{ color: "var(--rojo)" }}>circuito</span></>} more={{ to: "/ranked", label: "Ranking completo" }}>
-      {q.isLoading ? <Skel /> : q.error ? <ErrorBox error={q.error} what="el ranking" /> : filas.length === 0 ? (
-        <Empty code="ranked · 0" title="El ranking se está calculando" text="Vincula tu cuenta de FACEIT en tu perfil para aparecer en la clasificación." action={<Link href="/perfil/cuentas" className="link-arrow">Vincular FACEIT →</Link>} />
-      ) : (
-        <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr] items-end" data-testid="home-podio">
-          <div className="a4-podio">
-            {orden.map((f) => (
-              <Link key={f.pos} href={href(f)} className={"a4-escalon p" + f.pos}>
-                <Avatar src={f.avatar} nick={f.nick} size={f.pos === 1 ? 84 : 64} />
-                <div className="font-semibold truncate max-w-full">{f.nick}</div>
-                <div className="num small muted">{f.elo ? f.elo.toLocaleString("es-VE") + " ELO" : "—"}</div>
-                <div className="a4-peana"><span className="num">#{f.pos}</span></div>
-              </Link>
-            ))}
-          </div>
-          <ol className="panel overflow-hidden">
-            {filas.slice(3).map((f) => (
-              <li key={f.pos}><Link href={href(f)} className="row" style={{ gridTemplateColumns: "2.2rem 36px 1fr auto" }}>
-                <span className="num muted">#{f.pos}</span>
-                <Avatar src={f.avatar} nick={f.nick} size={36} />
-                <span className="truncate font-semibold">{f.nick}{f.equipo ? <span className="muted small"> · {f.equipo.nombre}</span> : null}</span>
-                <span className="num small">{f.elo ? f.elo.toLocaleString("es-VE") : "—"}{f.nivel ? <span className="tag ml-2">Nv {f.nivel}</span> : null}</span>
-              </Link></li>
-            ))}
-          </ol>
-        </div>
-      )}
-    </Section>
-  );
 }
 
 /* ---------- En directo ---------- */
@@ -397,7 +359,6 @@ export default function Home() {
         <Cifras equipos={teams.data?.data?.length ?? 0} jugadores={jugadores.data?.jugadores?.length ?? 0} directos={liveCount} torneos={nTorneos} cargando={teams.isLoading || jugadores.isLoading} />
       </div>
       <CentroPartidos vivos={mVivos} proximos={mProx} cargando={vivos.isLoading && proximos.isLoading} />
-      <Podio />
       <EnDirecto />
       <Juegos />
       <Bento />
