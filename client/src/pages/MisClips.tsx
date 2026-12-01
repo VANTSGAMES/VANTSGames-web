@@ -1,6 +1,6 @@
 /**
  * Biblioteca de clips del jugador.
- *   GET  /int/clips/mios        → clips por enlace + subidos + canal de Twitch (+ canal de Kick)
+ *   GET  /int/clips/mios        → Mis clips: subidos desde el ordenador + publicados por enlace (un solo listado)
  *   POST /int/clips             → publicar por enlace (YouTube, Twitch, Kick, Medal, Streamable, Outplayed)
  *   POST /int/clips/borrar      → quitar un clip por enlace
  *   POST /api/clips/featured    → subir un vídeo desde el ordenador (Worker principal → vants-clips)
@@ -10,6 +10,7 @@
  * de Kick se leen desde el navegador.
  */
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { unirMisClips } from "@/lib/clipFiltering";
 import { PublicarYoutube } from "@/components/Creditos";
 import { Link } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -50,22 +51,6 @@ async function kickApi<T>(path: string): Promise<T> {
   const r = await fetch("https://kick.com/api/v2" + path, { headers: { accept: "application/json" } });
   if (!r.ok) throw new Error("kick_" + r.status);
   return r.json();
-}
-function useClipsKick(canal: string | null | undefined) {
-  return useQuery<Clip[]>({
-    queryKey: ["kick-clips", canal],
-    enabled: !!canal,
-    staleTime: 300_000,
-    retry: 0,
-    queryFn: async () => {
-      const j = await kickApi<{ clips: KickClip[] }>("/channels/" + encodeURIComponent(canal!) + "/clips?sort=date&time=all");
-      return (j.clips || []).slice(0, 24).map((c) => ({
-        id: "kk_" + c.id, origen: "kick", plataforma: "kick", url: "https://kick.com/" + canal + "/clips/" + c.id, titulo: c.title, juego: juegoKick(c.category),
-        miniatura: c.thumbnail_url || null, embed: null, video: c.video_url || c.clip_url || null, vistas: c.views ?? c.view_count ?? null, duracion: c.duration,
-        creado: c.created_at, autor: c.creator?.username || canal!, propio: false,
-      }));
-    },
-  });
 }
 function idClipKick(url: string): string | null {
   try { const u = new URL(url); if (!/(^|\.)kick\.com$/.test(u.hostname)) return null; const m = u.pathname.match(/\/clips\/(clip_\w+)/); return m ? m[1] : (u.searchParams.get("clip") || "").match(/^clip_\w+$/) ? u.searchParams.get("clip") : null; } catch { return null; }
@@ -309,7 +294,6 @@ export function MiBiblioteca({ conFormulario = true }: { conFormulario?: boolean
   const { confirm, toast } = useFeedback();
   const qc = useQueryClient();
   const q = useApi<Mios>("/int/clips/mios", { auth: true });
-  const kk = useClipsKick(q.data?.canal_kick);
   const [filtro, setFiltro] = useState<string>("");
   const borrar = async (c: Clip) => {
     const ok = await confirm({ title: "Quitar clip de tu biblioteca", description: `¿Quitar «${c.titulo || "este clip"}» de tu biblioteca?`, confirmLabel: "Quitar clip", danger: true });
@@ -322,9 +306,8 @@ export function MiBiblioteca({ conFormulario = true }: { conFormulario?: boolean
     } catch (e) { toast({ kind: "error", title: "No se pudo quitar el clip", description: mensaje(e) }); }
   };
   const f = (xs: Clip[] | undefined) => filterClipsByGame(xs, filtro);
-  const enlaces = new Set((q.data?.clips || []).map((c) => c.url));
-  const propios = f(q.data?.clips), subidos = f(q.data?.subidos), tw = f(q.data?.twitch);
-  const kick = f((q.data?.kick && q.data.kick.length ? q.data.kick : kk.data) || []).filter((c) => !enlaces.has(c.url));
+  // Un solo listado: subidos desde el ordenador + publicados por enlace, del más reciente al más antiguo.
+  const misClips = unirMisClips(f(q.data?.subidos), f(q.data?.clips));
   const filtros = filtrosJuegos();
   return (
     <div className="grid gap-8" data-testid="mi-biblioteca">
@@ -344,23 +327,11 @@ export function MiBiblioteca({ conFormulario = true }: { conFormulario?: boolean
       </div>
       {q.isLoading ? <Skel h={160} n={2} /> : q.error ? <ErrorBox error={q.error} what="tu biblioteca" /> : (
         <>
-          <section className="grid gap-4">
-            <h2 className="d-3">Subidos desde tu ordenador <span className="muted small">({subidos.length})</span></h2>
-            {subidos.length === 0 ? <p className="small muted">Aún no has subido vídeos. Usa «Subir desde tu ordenador».</p> : <Rejilla xs={subidos} onBorrar={borrar} />}
-          </section>
-          <section className="grid gap-4">
-            <h2 className="d-3">Publicados por enlace <span className="muted small">({propios.length})</span></h2>
-            {propios.length === 0 ? <Empty code="clips · 0" title="Aún no has publicado clips por enlace" text="Pega el enlace de un clip de Twitch o Kick en «Publicar por enlace» y aparecerá aquí." /> : <Rejilla xs={propios} onBorrar={borrar} />}
-          </section>
-          <section className="grid gap-4">
-            <h2 className="d-3">Clips de tu canal de Twitch{q.data?.canal_twitch ? <span className="muted small"> · {q.data.canal_twitch}</span> : null}</h2>
-            {!q.data?.canal_twitch ? <p className="small muted">Añade tu canal de Twitch en <Link href="/perfil/ajustes" className="link-arrow">Configuración</Link> y tus clips aparecerán aquí solos.</p>
-              : tw.length === 0 ? <p className="small muted">{q.data.error_twitch ? "Twitch no respondió. Se reintenta en unos minutos." : "Tu canal no tiene clips en los últimos 180 días."}</p> : <Rejilla xs={tw} />}
-          </section>
-          <section className="grid gap-4" data-testid="clips-kick">
-            <h2 className="d-3">Clips de tu canal de Kick{q.data?.canal_kick ? <span className="muted small"> · {q.data.canal_kick}</span> : null}</h2>
-            {!q.data?.canal_kick ? <p className="small muted">Añade tu canal de Kick en <Link href="/perfil/ajustes" className="link-arrow">Configuración</Link> y tus clips de Kick aparecerán aquí solos.</p>
-              : kk.isLoading ? <Skel h={120} n={1} /> : kick.length === 0 ? <p className="small muted">{kk.error ? "Kick no respondió. Prueba a recargar en unos minutos." : "Tu canal de Kick no tiene clips todavía."}</p> : <Rejilla xs={kick} />}
+          <section className="grid gap-4" data-testid="mis-clips">
+            <h2 className="d-3">Mis clips <span className="muted small">({misClips.length})</span></h2>
+            {misClips.length === 0
+              ? <Empty code="clips · 0" title="Aún no tienes clips" text="Sube un vídeo desde tu ordenador o pega el enlace de un clip de Twitch o Kick y aparecerá aquí." />
+              : <Rejilla xs={misClips} onBorrar={borrar} />}
           </section>
         </>
       )}

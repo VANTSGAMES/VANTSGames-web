@@ -37,3 +37,18 @@ export function filterClipsByGame<T extends { juego?: string | null }>(
   if (!target || target === "todos") return list;
   return list.filter((clip) => normalizeClipGameSlug(clip.juego) === target);
 }
+
+/** Une subidos y publicados por enlace en un solo listado, sin duplicados y del más reciente al más antiguo. */
+export function unirMisClips<T extends { id: string; url: string; creado: string }>(subidos: T[] = [], porEnlace: T[] = []): T[] {
+  const vistos = new Set<string>();
+  const out: T[] = [];
+  for (const c of [...subidos, ...porEnlace]) {
+    const k = c.id + "|" + c.url;
+    if (vistos.has(k)) continue;
+    vistos.add(k);
+    out.push(c);
+  }
+  const t = (c: T) => { const d = Date.parse(c.creado && !c.creado.includes("T") ? c.creado.replace(" ", "T") + "Z" : c.creado); return isNaN(d) ? 0 : d; };
+  return out.sort((a, b) => t(b) - t(a));
+}
+
