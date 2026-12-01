@@ -34,7 +34,7 @@ test("NAV pública expone exactamente Ranked, Equipos, Sala, Comunidad y Apps si
   );
 });
 
-test("PERFIL_LINKS mantiene solo Mi perfil, Estadísticas, Planes e Insignias y logros", () => {
+test("PERFIL_LINKS mantiene solo Mi perfil, Estadísticas, Planes, Créditos e Insignias y logros", () => {
   const tos = PERFIL_LINKS.map((l) => l.to);
   const labels = PERFIL_LINKS.map((l) => l.label);
   assert.deepEqual(
@@ -43,6 +43,7 @@ test("PERFIL_LINKS mantiene solo Mi perfil, Estadísticas, Planes e Insignias y 
       { label: "Mi perfil", to: "/perfil" },
       { label: "Estadísticas", to: "/perfil/estadisticas" },
       { label: "Planes", to: "/perfil/membresia" },
+      { label: "Créditos", to: "/perfil/creditos" },
       { label: "Insignias y logros", to: "/perfil/logros" },
     ],
   );
