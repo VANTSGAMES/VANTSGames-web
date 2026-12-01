@@ -16,6 +16,7 @@ jobs:
   pagerduty-change-event:
     if: github.event_name == 'push' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Enviar Change Event a PagerDuty
         env:

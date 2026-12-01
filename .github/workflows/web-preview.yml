@@ -1,0 +1,86 @@
+name: "Web · vista previa de ramas (vants-preview)"
+
+# Publica la web de las ramas claude/* en https://vants-preview.vants.workers.dev
+# (Worker separado). NO toca el Worker de producción `vants` ni vants.cc.
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "client/**"
+      - "shared/**"
+      - "preview/**"
+      - "package.json"
+      - "bun.lock"
+      - "vite.config.ts"
+      - ".github/workflows/web-preview.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: web-preview
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PREVIEW: https://vants-preview.vants.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Instalar dependencias
+        run: bun install --frozen-lockfile
+
+      - name: Build del cliente (rama)
+        env:
+          VITE_ROUTER: history
+          VITE_AUTH_ENABLED: "1"
+          VITE_ASSET_ORIGIN: ""
+          VITE_FN_ORIGIN: https://fn.vants.cc
+          VITE_INT_ORIGIN: ${{ env.PREVIEW }}/__int
+          VITE_SITE_URL: https://vants.cc
+          VITE_GOOGLE_CLOUD_PROJECT_ID: semiotic-ion-508913-r1
+          VITE_GOOGLE_CLOUD_PROJECT_NUMBER: "238603325169"
+          VITE_GOOGLE_OAUTH_CLIENT_ID: 238603325169-k1kv9sd18gj09skun2570etpdnnkqj5b.apps.googleusercontent.com
+          VITE_RECAPTCHA_ENTERPRISE_SITE_KEY: 6LcpXDEuAAAAAld7Brv65UhjuLPwuV5eVSbr7-qA
+        run: npx vite build --base=/ --outDir ../dist-preview --emptyOutDir
+
+      - name: Configuración del Worker vants-preview
+        run: |
+          cat > preview/wrangler.json <<JSON
+          {
+            "name": "vants-preview",
+            "main": "worker.js",
+            "compatibility_date": "2026-09-22",
+            "workers_dev": true,
+            "assets": { "directory": "../dist-preview", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": true },
+            "observability": { "enabled": true }
+          }
+          JSON
+          node --input-type=module --check < preview/worker.js
+
+      - name: Desplegar vista previa
+        working-directory: preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 8f2424e95fec4860e19257226f209fbc
+        run: npx -y wrangler@4 deploy --message "preview ${GITHUB_REF_NAME}@${GITHUB_SHA::7}"
+
+      - name: Verificar
+        run: |
+          set -u
+          for i in 1 2 3 4 5 6; do
+            c=$(curl -s -o idx.html -w '%{http_code}' "$PREVIEW/") && [ "$c" = 200 ] && grep -q '<div id="root"' idx.html && break
+            sleep 5
+          done
+          [ "$c" = 200 ] || { echo "/ -> $c"; exit 1; }
+          curl -s -o /dev/null -w '/apps -> %{http_code}\n' "$PREVIEW/apps"
+          curl -s -o /dev/null -w '/__int/salud -> %{http_code}\n' "$PREVIEW/__int/salud"
+          echo "Vista previa: $PREVIEW  (rama ${GITHUB_REF_NAME})" >> "$GITHUB_STEP_SUMMARY"

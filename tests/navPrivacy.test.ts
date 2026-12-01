@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { NAV, PERFIL_LINKS } from "../client/src/lib/nav";
 
-test("NAV pública expone exactamente Ranked, Equipos, Sala y Comunidad sin desplegables", () => {
+test("NAV pública expone exactamente Ranked, Equipos, Sala, Comunidad y Apps sin desplegables", () => {
   const allBases = NAV.map((g) => g.base);
   const allTos = NAV.flatMap((g) => g.links.map((l) => l.to));
   const forbidden = ["/torneos", "/clips", "/membresias", "/tienda"];
@@ -28,12 +28,13 @@ test("NAV pública expone exactamente Ranked, Equipos, Sala y Comunidad sin desp
       { label: "Equipos", base: "/equipos", sublinks: 0 },
       { label: "Sala", base: "/sala", sublinks: 0 },
       { label: "Comunidad", base: "/comunidad", sublinks: 0 },
+      { label: "Apps", base: "/apps", sublinks: 0 },
     ],
-    "NAV pública debe ser exactamente Ranked, Equipos, Sala y Comunidad sin desplegables",
+    "NAV pública debe ser exactamente Ranked, Equipos, Sala, Comunidad y Apps sin desplegables",
   );
 });
 
-test("PERFIL_LINKS mantiene solo Mi perfil, Estadísticas, Planes e Insignias y logros", () => {
+test("PERFIL_LINKS mantiene solo Mi perfil, Estadísticas, Planes, Créditos e Insignias y logros", () => {
   const tos = PERFIL_LINKS.map((l) => l.to);
   const labels = PERFIL_LINKS.map((l) => l.label);
   assert.deepEqual(
@@ -42,6 +43,7 @@ test("PERFIL_LINKS mantiene solo Mi perfil, Estadísticas, Planes e Insignias y 
       { label: "Mi perfil", to: "/perfil" },
       { label: "Estadísticas", to: "/perfil/estadisticas" },
       { label: "Planes", to: "/perfil/membresia" },
+      { label: "Créditos", to: "/perfil/creditos" },
       { label: "Insignias y logros", to: "/perfil/logros" },
     ],
   );
