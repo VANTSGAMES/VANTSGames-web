@@ -27,6 +27,7 @@ import { rutasIgdb } from './igdb.js';
 import { rutasControl } from './control.js';
 import { rutasCreditos } from './creditos.js';
 import { rutasYoutube } from './youtube.js';
+import { rutasDescargas } from './descargas.js';
 import { alertarPagerDuty, handlePagerDutyDiscordWebhook } from './pagerduty.js';
 
 const FACEIT = 'https://open.faceit.com/data/v4';
@@ -430,6 +431,10 @@ async function rutas(req, env, url) {
   // Asistente IA de VANTS (/ai/estado y /ai/asistente protegido con App Check).
   const rai = await rutasAsistenteAi(req, env, url, p, m, { json, usuario, usuarioClaims });
   if (rai) return rai;
+
+  // Descargas oficiales (VANTS PC, Clipper y Android) con la última versión real.
+  const rdl = await rutasDescargas(req, env, url, p, m, { json, cacheado });
+  if (rdl) return rdl;
 
   // Créditos del jugador (saldo, bono diario, plan) y publicación de clips en YouTube (OAuth + vidIQ).
   const rcr = await rutasCreditos(req, env, url, p, m, { json, usuario });

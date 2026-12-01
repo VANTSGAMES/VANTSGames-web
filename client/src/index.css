@@ -517,3 +517,11 @@ body { background: radial-gradient(1200px 600px at 85% -10%, rgba(255,31,61,0.07
 .barra-creditos > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, var(--rojo), #ff6a7f 60%, var(--frio)); box-shadow: 0 0 16px -2px rgba(255,31,61,0.7); transition: width 600ms var(--ease); }
 .descuento { display: grid; gap: 2px; padding: 10px 12px; border-radius: var(--r-sm); background: rgba(61,220,132,0.05); border: 1px solid rgba(61,220,132,0.22); }
 @media (prefers-reduced-motion: reduce) { .barra-creditos > span { transition: none; } }
+
+/* Suite VANTS PC + Clipper (/apps) */
+.suite { padding: clamp(18px, 3vw, 30px); border-radius: var(--r-lg); border: 1px solid rgba(255,31,61,0.35); background: radial-gradient(600px 260px at 100% 0%, rgba(255,31,61,0.16), transparent 70%), radial-gradient(420px 220px at 0% 100%, rgba(91,140,255,0.10), transparent 70%), var(--grafito-1); box-shadow: var(--sombra), 0 0 0 1px rgba(255,31,61,0.06); }
+.juntos { display: grid; gap: 4px; padding: 14px; border-radius: var(--r); background: rgba(255,255,255,0.03); border: 1px solid var(--linea-suave); }
+.comando { min-width: 0; max-width: 100%; }
+.comando code { flex: 1; min-width: 0; }
+.suite > div > div { min-width: 0; }
+.comando code { word-break: break-all; white-space: normal; }
