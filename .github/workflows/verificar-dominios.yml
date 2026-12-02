@@ -53,5 +53,15 @@ jobs:
           if grep -q "ruta_desconocida" cb.txt; then echo "| FALLA | linker callback | 404 ruta_desconocida | | | |" >> "$GITHUB_STEP_SUMMARY"; else echo "| OK | linker callback | https://fn.vants.cc/fn/linker/api/link/callback | $cb | | |" >> "$GITHUB_STEP_SUMMARY"; fi
           c=$(curl -s -o /dev/null -w '%{http_code}' -A "$UA" --max-time 20 https://preview.vants.cc/ || echo 000)
           echo "preview.vants.cc -> $c"; echo "| info | preview | https://preview.vants.cc | $c | — | |" >> "$GITHUB_STEP_SUMMARY"
+          # Clipper Cloud (clips.vants.cc): sin workers.dev. Un token falso debe dar 401 (prueba la identidad por Service Binding; 5xx = binding roto).
+          for caso in "GET /salud -" "GET /v1/clips -" "GET /v1/clips falso" "HEAD /v1/archivo/0123456789abcdef0123456789abcdef -"; do
+            set -- $caso
+            if [ "$3" = "falso" ]; then auth=(-H "Authorization: Bearer token-de-prueba"); else auth=(); fi
+            if [ "$1" = "HEAD" ]; then metodo=(-I); else metodo=(-X "$1"); fi
+            c=$(curl -s -o cc.txt -w '%{http_code}' -A "$UA" "${metodo[@]}" "${auth[@]}" --max-time 20 "https://clips.vants.cc$2" || echo 000)
+            echo "clips.vants.cc $1 $2 ($3) -> $c $(head -c 160 cc.txt | tr -d '\n\r')"
+            echo "| clips | Clipper Cloud | \`$1 https://clips.vants.cc$2\` ($3) | $c | — | $(head -c 60 cc.txt | tr -d '\n\r|') |" >> "$GITHUB_STEP_SUMMARY"
+            case "$c" in 5*|000) fallos=$((fallos+1));; esac
+          done
           echo "Diferencias: $fallos"
           exit 0
