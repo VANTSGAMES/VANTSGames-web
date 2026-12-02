@@ -4,16 +4,16 @@
 //     logro desbloquea su insignia VANTS (1000 insignias, una por logro).
 //     Los de FACEIT solo se activan con FACEIT vinculado; los de VALORANT solo
 //     con un Riot ID guardado.
-//   · Riot ID (Nombre#TAG) → rango, RR, ELO, pico, nivel de cuenta y
-//     estadísticas de VALORANT vía HenrikDev (secreto HENRIKDEV_API_KEY). Si
-//     la clave no está configurada se usa el rango que sincronizó el bot de
-//     Discord (players.stats.valorant) para la cuenta de Discord vinculada.
+//   · VALORANT: rango y región desde ValoTracker (roles que asigna en el
+//     Discord de VANTS, ver valotracker.js) para la cuenta de Discord
+//     vinculada. Respaldo: el rango antiguo del bot (players.stats.valorant).
+//     El Riot ID (Nombre#TAG) escrito a mano es opcional y solo se muestra.
 //   · Mi progreso: VANTS + FACEIT + VALORANT.
 //   · Equipo de FACEIT vinculado por enlace (faceit.com/…/teams/<id>).
 // La vinculación de cuentas FACEIT (linker) NO se toca: solo se lee vants_links.
 
-const HDEV = 'https://api.henrikdev.xyz';
-const REGIONES = ['latam', 'na', 'br', 'eu', 'ap', 'kr'];
+import { valotrackerDe, nombreRango, iconoRango } from './valotracker.js';
+
 const n0 = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const nn = (v) => { if (v == null || v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
 
@@ -250,15 +250,8 @@ export function riotValido(s) {
   return { nombre, tag };
 }
 
-async function hdev(env, ruta) {
-  const r = await fetch(HDEV + ruta, { headers: { Authorization: env.HENRIKDEV_API_KEY, Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
-  if (r.status === 404) return null;
-  if (r.status === 429) throw new Error('hdev_429');
-  if (!r.ok) throw new Error('hdev_' + r.status);
-  return r.json();
-}
-
 // Datos del bot de Discord (rango sincronizado) para la cuenta de Discord vinculada.
+// Respaldo antiguo: solo se usa si ValoTracker todavía no tiene rango para esa cuenta.
 async function valorantDelBot(db, sub) {
   const d = await db.prepare("SELECT platform_user_id FROM vants_links WHERE auth0_sub = ? AND platform = 'discord'").bind(sub).first();
   const ids = [];
@@ -275,92 +268,42 @@ async function valorantDelBot(db, sub) {
   return null;
 }
 
-// Consulta completa de VALORANT para un Riot ID (HenrikDev), con caché en D1 (10 min).
-async function consultaValorant(env, fila) {
-  const nom = encodeURIComponent(fila.nombre), tag = encodeURIComponent(fila.tag);
-  let region = fila.region || null;
-  const cuenta = await hdev(env, '/valorant/v2/account/' + nom + '/' + tag).catch((e) => { if (String(e.message) === 'hdev_429') throw e; return null; });
-  if (cuenta && cuenta.data && cuenta.data.region) region = String(cuenta.data.region).toLowerCase();
-  let mmr = null;
-  for (const reg of region ? [region, ...REGIONES.filter((r) => r !== region)] : REGIONES) {
-    const j = await hdev(env, '/valorant/v3/mmr/' + reg + '/pc/' + nom + '/' + tag).catch((e) => { if (String(e.message) === 'hdev_429') throw e; return null; });
-    if (j && j.data) { mmr = j.data; region = reg; break; }
-  }
-  if (!cuenta && !mmr) return { ok: false, error: 'riot_no_encontrado' };
-  let partidas = [];
-  if (region) {
-    const pj = await hdev(env, '/valorant/v1/stored-matches/' + region + '/' + nom + '/' + tag + '?mode=competitive&size=100').catch(() => null);
-    partidas = ((pj && pj.data) || []).map((x) => {
-      const s = x.stats || {}, meta = x.meta || {}, teams = x.teams || {};
-      const equipo = String(s.team || '').toLowerCase();
-      const otro = equipo === 'red' ? 'blue' : 'red';
-      const shots = s.shots || {};
-      const rondas = n0(teams[equipo]) + n0(teams[otro]);
-      return {
-        id: meta.id || null, mapa: (meta.map && meta.map.name) || null, agente: (s.character && s.character.name) || null,
-        victoria: n0(teams[equipo]) > n0(teams[otro]), marcador: teams[equipo] != null ? teams[equipo] + ' / ' + teams[otro] : null,
-        kills: n0(s.kills), muertes: n0(s.deaths), asistencias: n0(s.assists),
-        headshots: n0(shots.head), disparos: n0(shots.head) + n0(shots.body) + n0(shots.leg),
-        dano: n0(s.damage && s.damage.made), acs: rondas ? Math.round(n0(s.score) / rondas) : null,
-        fecha: meta.started_at || null,
-      };
-    });
-  }
-  const cur = (mmr && mmr.current) || {};
-  const peak = (mmr && mmr.peak) || {};
-  const temporadas = (mmr && mmr.seasonal) || [];
-  const d = cuenta && cuenta.data;
-  return {
-    ok: true,
-    fuente: 'henrikdev',
-    riot: fila.nombre + '#' + fila.tag,
-    puuid: (d && d.puuid) || null,
-    region,
-    nivel_cuenta: d ? nn(d.account_level) : null,
-    tarjeta: (d && d.card && (d.card.small || d.card.wide)) || null,
-    tier_id: nn(cur.tier && cur.tier.id), tier: cur.tier && cur.tier.id ? (TIERS_VALO[cur.tier.id] || cur.tier.name) : null,
-    rr: nn(cur.rr), elo: nn(cur.elo),
-    pico_id: nn(peak.tier && peak.tier.id), pico: peak.tier && peak.tier.id ? (TIERS_VALO[peak.tier.id] || peak.tier.name) : null,
-    pico_temporada: (peak.season && peak.season.short) || null,
-    competitivas: temporadas.reduce((a, t) => a + n0(t.games), 0),
-    victorias: temporadas.reduce((a, t) => a + n0(t.wins), 0),
-    partidas,
-  };
-}
+export const iconoTier = iconoRango;
 
-export function iconoTier(id) {
-  return id ? 'https://media.valorant-api.com/competitivetiers/03621f52-342b-cf4e-4f86-9350a49c6d04/' + id + '/largeicon.png' : null;
-}
-
-export async function datosValorant(env, sub, forzar) {
+// VALORANT de una cuenta (o de todos los accesos de una persona).
+//   fuente 'valotracker' → rango por los roles de ValoTracker en el Discord de VANTS.
+//   fuente 'bot'         → rango antiguo que sincronizó el bot (respaldo).
+//   fuente 'pendiente'   → sin rango todavía; `aviso` dice qué falta:
+//     sin_discord (no ha vinculado Discord en VANTS), no_en_servidor (no está en
+//     el Discord de VANTS) o sin_rol_valotracker (no tiene rol de rango).
+// El Riot ID escrito a mano es opcional y solo se muestra.
+export async function datosValorant(env, subs) {
   const db = env.DB;
-  const fila = await db.prepare('SELECT * FROM integ_riot WHERE auth0_sub = ?').bind(sub).first();
-  const bot = await valorantDelBot(db, sub).catch(() => null);
-  const desdeBot = bot ? {
-    ok: true, fuente: 'bot', riot: fila ? fila.nombre + '#' + fila.tag : null, region: bot.region || null,
-    tier_id: nn(bot.tier_id), tier: TIERS_VALO[nn(bot.tier_id)] || bot.tier || null, rr: nn(bot.rr), elo: nn(bot.elo),
-    pico_id: null, pico: null, nivel_cuenta: null, competitivas: null, victorias: null, partidas: [], actualizado: bot.actualizado || null,
-  } : null;
-  if (!fila) return desdeBot ? { ...desdeBot, sin_riot_id: true } : null;
-  const key = String(env.HENRIKDEV_API_KEY || '').trim();
-  if (!key) {
-    return desdeBot ? { ...desdeBot, aviso: 'hdev_no_config' } : { ok: true, fuente: 'pendiente', riot: fila.nombre + '#' + fila.tag, aviso: 'hdev_no_config', partidas: [] };
+  const lista = (Array.isArray(subs) ? subs : [subs]).filter(Boolean);
+  if (!lista.length) return null;
+  const q = lista.map(() => '?').join(',');
+  const fila = await db.prepare(`SELECT nombre, tag FROM integ_riot WHERE auth0_sub IN (${q}) ORDER BY actualizado DESC LIMIT 1`).bind(...lista).first().catch(() => null);
+  const riot = fila ? fila.nombre + '#' + fila.tag : null;
+  const vacio = { rr: null, elo: null, pico_id: null, pico: null, nivel_cuenta: null, competitivas: null, victorias: null, partidas: [] };
+  const vt = await valotrackerDe(db, lista).catch(() => ({ discord: false }));
+  if (vt.tier_id) {
+    return {
+      ok: true, fuente: 'valotracker', riot, ...vacio,
+      tier_id: vt.tier_id, tier: nombreRango(vt.tier_id, vt.division), division: vt.division ?? null, region: vt.region || null,
+      actualizado: vt.visto ? isoD1(vt.visto) : null, cambiado: vt.cambiado ? isoD1(vt.cambiado) : null,
+    };
   }
-  const fresco = fila.datos && fila.actualizado && Date.now() - Date.parse(fila.actualizado.replace(' ', 'T') + 'Z') < 600_000;
-  if (fresco && !forzar) { try { return JSON.parse(fila.datos); } catch { /* recalcular */ } }
-  try {
-    const d = await consultaValorant(env, fila);
-    if (d.ok) {
-      d.actualizado = new Date().toISOString();
-      await db.prepare("UPDATE integ_riot SET datos = ?, region = ?, puuid = ?, verificado = 1, actualizado = datetime('now') WHERE auth0_sub = ?").bind(JSON.stringify(d), d.region, d.puuid, sub).run();
-      return d;
-    }
-    return { ok: false, error: d.error, riot: fila.nombre + '#' + fila.tag, partidas: [] };
-  } catch (e) {
-    if (fila.datos) { try { return { ...JSON.parse(fila.datos), aviso: String(e.message) }; } catch { /* nada */ } }
-    return desdeBot ? { ...desdeBot, aviso: String(e.message) } : { ok: false, error: String(e.message), riot: fila.nombre + '#' + fila.tag, partidas: [] };
+  const bot = await valorantDelBot(db, lista[0]).catch(() => null);
+  if (bot) {
+    return {
+      ok: true, fuente: 'bot', riot, ...vacio, region: bot.region || null,
+      tier_id: nn(bot.tier_id), tier: TIERS_VALO[nn(bot.tier_id)] || bot.tier || null, rr: nn(bot.rr), elo: nn(bot.elo), actualizado: bot.actualizado || null,
+    };
   }
+  const aviso = !vt.discord ? 'sin_discord' : vt.en_servidor == null ? 'no_en_servidor' : 'sin_rol_valotracker';
+  return { ok: true, fuente: 'pendiente', riot, aviso, region: vt.region || null, ...vacio };
 }
+const isoD1 = (s) => (/[TZ]/.test(s) ? s : String(s).replace(' ', 'T') + 'Z');
 
 export function metricasValorant(d) {
   if (!d || !d.ok || d.fuente === 'pendiente') return null;
@@ -368,7 +311,7 @@ export function metricasValorant(d) {
   v.tier = d.tier_id || 0; v.pico = Math.max(d.pico_id || 0, d.tier_id || 0); v.elo = d.elo; v.rr = d.rr;
   v.nivel_cuenta = d.nivel_cuenta; v.partidas = d.competitivas; v.victorias = d.victorias;
   const P = d.partidas || [];
-  if (d.fuente === 'henrikdev') {
+  if (P.length) {
     let k = 0, de = 0, hs = 0, sh = 0, as = 0, dn = 0, mk = 0, macs = 0, w = 0;
     for (const p of P) {
       k += p.kills; de += p.muertes; hs += p.headshots; sh += p.disparos; as += p.asistencias; dn += p.dano;
@@ -404,7 +347,7 @@ export async function estadoLogros(env, sub, H) {
   if (lf && lf.platform_user_id) {
     try { mf = await metricasFaceit(env, lf.platform_user_id, H); vf = mf && mf.valores; } catch (e) { errF = String(e.message || e); }
   }
-  const dv = await datosValorant(env, sub, false).catch(() => null);
+  const dv = await datosValorant(env, sub).catch(() => null);
   const vv = metricasValorant(dv);
   const cat = catalogo();
   const previos = await db.prepare('SELECT code, conseguido FROM integ_logros_ok WHERE auth0_sub = ?').bind(sub).all();
@@ -467,10 +410,10 @@ export async function rutasJuegos(req, env, url, p, m, H) {
       },
       valorant: {
         activo: v.activo, riot: v.riot, fuente: v.fuente, aviso: v.aviso,
-        tier_id: d && d.tier_id, tier: d && d.tier, icono: iconoTier(d && d.tier_id), rr: d && d.rr, elo: d && d.elo,
+        tier_id: d && d.tier_id, tier: d && d.tier, division: d ? d.division ?? null : null, actualizado: d ? d.actualizado || null : null, icono: iconoTier(d && d.tier_id), rr: d && d.rr, elo: d && d.elo,
         pico: d && d.pico, pico_id: d && d.pico_id, pico_icono: iconoTier(d && d.pico_id), nivel_cuenta: d && d.nivel_cuenta, tarjeta: d && d.tarjeta,
         region: d && d.region, competitivas: d && d.competitivas, victorias: d && d.victorias,
-        stats: v.activo && d && d.fuente === 'henrikdev' ? { kills: v.valores.kills, kd: v.valores.kd, hs: v.valores.hs, max_kills: v.valores.max_kills, max_acs: v.valores.max_acs } : null,
+        stats: v.activo && d && d.partidas && d.partidas.length ? { kills: v.valores.kills, kd: v.valores.kd, hs: v.valores.hs, max_kills: v.valores.max_kills, max_acs: v.valores.max_acs } : null,
         partidas: (d && d.partidas ? d.partidas.slice(0, 10) : []),
         logros: { conseguidos: v.conseguidos, total: 500 },
       },
@@ -478,26 +421,26 @@ export async function rutasJuegos(req, env, url, p, m, H) {
   }
 
   if (p === '/riot' && m === 'GET') {
-    const f = await db.prepare('SELECT nombre, tag, region, verificado, actualizado FROM integ_riot WHERE auth0_sub = ?').bind(sub).first();
-    return H.json({ ok: true, riot: f ? f.nombre + '#' + f.tag : null, region: f ? f.region : null, verificado: !!(f && f.verificado), hdev: !!String(env.HENRIKDEV_API_KEY || '').trim() });
+    const f = await db.prepare('SELECT nombre, tag FROM integ_riot WHERE auth0_sub = ?').bind(sub).first();
+    const d = await datosValorant(env, sub);
+    return H.json({ ok: true, riot: f ? f.nombre + '#' + f.tag : null, valorant: d });
   }
   if (p === '/riot' && m === 'POST') {
+    // Riot ID opcional: solo para mostrarlo en el perfil (el rango sale de ValoTracker).
     const b = await req.json().catch(() => ({}));
     if (!b.riot) {
       await db.prepare('DELETE FROM integ_riot WHERE auth0_sub = ?').bind(sub).run();
-      return H.json({ ok: true, riot: null });
+      return H.json({ ok: true, riot: null, valorant: await datosValorant(env, sub) });
     }
     const r = riotValido(b.riot);
     if (!r) return H.json({ ok: false, error: 'riot_invalido' }, 400);
     await db.prepare(
-      "INSERT INTO integ_riot (auth0_sub, nombre, tag, region, verificado, datos, actualizado) VALUES (?, ?, ?, NULL, 0, NULL, NULL) ON CONFLICT(auth0_sub) DO UPDATE SET nombre = excluded.nombre, tag = excluded.tag, region = NULL, verificado = 0, datos = NULL, actualizado = NULL"
+      "INSERT INTO integ_riot (auth0_sub, nombre, tag, region, verificado, datos, actualizado) VALUES (?, ?, ?, NULL, 0, NULL, datetime('now')) ON CONFLICT(auth0_sub) DO UPDATE SET nombre = excluded.nombre, tag = excluded.tag, region = NULL, verificado = 0, datos = NULL, actualizado = excluded.actualizado"
     ).bind(sub, r.nombre, r.tag).run();
-    const d = await datosValorant(env, sub, true);
-    if (d && d.ok === false && d.error === 'riot_no_encontrado') return H.json({ ok: false, error: 'riot_no_encontrado', riot: r.nombre + '#' + r.tag }, 404);
-    return H.json({ ok: true, riot: r.nombre + '#' + r.tag, valorant: d });
+    return H.json({ ok: true, riot: r.nombre + '#' + r.tag, valorant: await datosValorant(env, sub) });
   }
   if (p === '/valorant' && m === 'GET') {
-    return H.json({ ok: true, valorant: await datosValorant(env, sub, url.searchParams.get('forzar') === '1') });
+    return H.json({ ok: true, valorant: await datosValorant(env, sub) });
   }
 
   if (p === '/faceit/equipo' && m === 'POST') {
