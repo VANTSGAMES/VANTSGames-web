@@ -19,7 +19,8 @@
 import { rutasComunidad, refrescarRanking, guardarRanking, esOwner } from './comunidad.js';
 import { rutasJuegos, equipoFaceit } from './juegos.js';
 import { rutasValotracker, cronValotracker } from './valotracker.js';
-import { identidades } from './perfiles.js';
+import { avisarClipsNuevos } from './avisosDiscord.js';
+import { identidades, identidadDe } from './perfiles.js';
 import { rutasExtras, nickDe } from './extras.js';
 import { rutasEpic } from './epic.js';
 import { rutasAuth, verificarJwtDual } from './auth.js';
@@ -568,6 +569,10 @@ export default {
           details: { cron: 'directos', error: String(e) },
         });
       }
+      try {
+        const c = await avisarClipsNuevos(env, estado, { pidDe: async (s) => { const i = await identidadDe(env.DB, s); return i ? i.pid : null; } });
+        if (c.motivo && c.motivo !== 'inicio') console.log(JSON.stringify({ tipo: 'cron_clips_discord', ...c }));
+      } catch (e) { console.error('cron_clips_discord', String(e)); }
       try {
         const v = await cronValotracker(env, estado);
         if (!v.omitido && !v.ok) console.error('cron_valotracker', v.error);
