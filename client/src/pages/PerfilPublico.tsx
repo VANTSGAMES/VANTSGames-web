@@ -42,7 +42,7 @@ type Perfil = {
   pid: string; nick: string; avatar: string | null; fundador: boolean; xp: number; desde: string | null; sello?: string | null; insignias?: string[];
   banner?: string | null; redes?: Record<string, string> | null;
   faceit: { nick: string; nivel: number | null; elo: number | null; partidas: number | null; winrate: number | null; kd: number | null; pais: string | null; url: string } | null;
-  valorant: { riot: string | null; tier: string | null; tier_id: number | null; rr: number | null; icono: string | null; pico: string | null } | null;
+  valorant: { riot: string | null; tier: string | null; tier_id: number | null; rr: number | null; icono: string | null; pico: string | null; fuente?: string | null; region?: string | null; actualizado?: string | null } | null;
   cuentas: { plataforma: string; handle: string }[];
   equipos: { slug: string; nombre: string; tag: string | null; juego: string | null; logo_url: string | null; rol: string; oficial: boolean }[];
   logros: { faceit: number; valorant: number; total: number };
@@ -406,9 +406,9 @@ export function PerfilPublicoPagina() {
           {v && (v.tier || v.riot) ? (
             <div className="flex items-center gap-3">
               {v.icono && <img src={v.icono} alt="" width={48} height={48} />}
-              <div><div className="d-2">{v.tier || "Sin rango"}</div><div className="small muted">{v.rr != null ? v.rr + " RR" : ""}{v.riot ? (v.rr != null ? " · " : "") + v.riot : ""}</div>{v.pico && <div className="text-xs muted">Pico: {v.pico}</div>}</div>
+              <div><div className="d-2">{v.tier || "Sin rango"}</div><div className="small muted">{v.rr != null ? v.rr + " RR" : ""}{v.riot ? (v.rr != null ? " · " : "") + v.riot : ""}</div>{v.pico && <div className="text-xs muted">Pico: {v.pico}</div>}{v.tier && v.fuente === "valotracker" && <div className="text-xs muted">Fuente: ValoTracker{v.region ? " · " + v.region.toUpperCase() : ""}</div>}</div>
             </div>
-          ) : <p className="small muted">Sin cuenta de Riot vinculada.</p>}
+          ) : <p className="small muted">Sin rango de VALORANT conectado.</p>}
         </div>
         <div className="panel panel-pad grid gap-3 content-start" data-testid="perfil-publico-logros">
           <div className="eyebrow">Logros</div>

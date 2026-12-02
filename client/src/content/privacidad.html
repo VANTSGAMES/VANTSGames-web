@@ -6,7 +6,7 @@
         <li><b>Datos de tu cuenta.</b> Al iniciar sesión con Google, Discord, GitHub, Kick o correo (gestionado por Auth0), recibimos tu nombre visible, dirección de correo, foto de perfil y un identificador único de tu cuenta.</li>
         <li><b>Datos de tu perfil de jugador.</b> Nick, avatar, etiqueta de Discord, redes y cuentas de juego que vinculas voluntariamente (Twitch, Kick, YouTube, TikTok, X, Riot, Steam, FACEIT).</li>
         <li><b>Datos de compra.</b> Si compras en la tienda oficial o adquieres un plan, tratamos el detalle del pedido (artículos, nick de contacto y total). El pago lo procesa Stripe: nunca vemos ni almacenamos el número completo de tu tarjeta.</li>
-        <li><b>Datos de juego públicos.</b> Estadísticas y rangos públicos de VALORANT (por ejemplo, mediante la API pública de HenrikDev) y resultados oficiales del circuito competitivo publicados en fuentes abiertas como vlr.gg.</li>
+        <li><b>Datos de juego públicos.</b> Estadísticas y rangos públicos de VALORANT (el rango y la región que el bot ValoTracker asigna como rol en el Discord de VANTS, leídos con nuestro bot para las cuentas que tienen Discord vinculado) y resultados oficiales del circuito competitivo publicados en fuentes abiertas como vlr.gg.</li>
         <li><b>Datos técnicos.</b> Dirección IP, navegador y detalles de conexión, procesados de forma transitoria por nuestra infraestructura en Cloudflare para evitar abusos, bots y ataques.</li>
       </ul>
     <h2><span class="num">03</span> PARA QUÉ USAMOS TUS DATOS</h2>
@@ -19,7 +19,8 @@
         <li><b>Neon</b> — base de datos en la nube donde viven perfiles, ranking, torneos y eventos.</li>
         <li><b>Stripe</b> — procesamiento seguro de pagos (cumple el estándar PCI DSS).</li>
         <li><b>Discord</b> — comunidad y notificaciones internas de pedidos y soporte.</li>
-        <li><b>HenrikDev API y vlr.gg</b> — estadísticas y resultados públicos de VALORANT.</li>
+        <li><b>Discord (bot de VANTS) y ValoTracker</b> — rango y región de VALORANT según los roles del servidor de VANTS.</li>
+        <li><b>vlr.gg</b> — resultados públicos del circuito de VALORANT.</li>
         <li><b>GitHub</b> — distribución pública del código y espejo estático del sitio (GitHub Pages).</li>
       </ul>
       <p>Estos proveedores pueden tratar datos fuera de tu país bajo sus propios compromisos de privacidad y medidas contractuales. Las lecturas públicas de la base de datos (ranking, torneos, calendario) se sirven sin datos sensibles: se excluyen el correo y los identificadores internos de tu cuenta.</p>

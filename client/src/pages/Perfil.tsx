@@ -6,7 +6,7 @@ import { PlanesCatalogo, MisLogros, useMisInsignias } from "./Membresias";
 import { Sello3D, SelloAvatar } from "@/components/Insignia3D";
 import { useVitrinaGuardada } from "@/components/VitrinaInsignias";
 import { TarjetaEpic, PanelFortnite, useCuentaEpic } from "@/components/Fortnite";
-import { PanelValorantPerfil, RiotIdForm } from "./Juegos";
+import { PanelValorantPerfil, ValorantValoTracker } from "./Juegos";
 import { Link, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
@@ -606,7 +606,7 @@ function Cuentas() {
       <div key={p.id} className="p-5 grid gap-3 content-start" data-testid={"cuenta-" + p.id}>
         {p.id === "riot" && (
           <div className="pb-4 mb-1 border-b" style={{ borderColor: "var(--linea-suave)" }} data-testid="valorant-arriba-riot">
-            <RiotIdForm sinPanel />
+            <ValorantValoTracker sinPanel />
           </div>
         )}
         <div className="flex items-center gap-3">
