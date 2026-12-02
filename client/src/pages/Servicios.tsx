@@ -10,6 +10,14 @@ import { Link } from "wouter";
 /** URL de la web de servicios. Vacío = el botón lleva a la comunidad hasta que se publique. */
 const SITIO_SERVICIOS = "";
 
+/** Métodos de pago (coinciden con la web de servicios). Los datos de cobro se entregan al contratar, nunca se publican. */
+const PAGOS = [
+  ["Pago móvil (Venezuela)", "Pago en bolívares a la tasa oficial del día."],
+  ["Transferencia bancaria (Venezuela)", "Transferencia en bolívares a la tasa oficial del día."],
+  ["USDT por Binance Pay", "Pago en dólares digitales, confirmación rápida."],
+  ["Zinli, Wally y PayPal", "Billeteras digitales para pagar en dólares."],
+];
+
 const SERVICIOS = [
   {
     n: "Creación de páginas web", c: "#FF1F3D", desde: "$150", per: "pago único",
@@ -73,6 +81,20 @@ export default function Servicios() {
             ["Un asesor cuando hace falta", "El asistente pasa el caso a una persona del equipo cuando el cliente lo pide."],
           ].map(([t, d]) => (
             <div key={t} className="bento-card" style={{ minHeight: 140 }}>
+              <div className="d-3">{t}</div>
+              <p className="muted small">{d}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="wrap py-10">
+        <div className="eyebrow mb-2">Cómo se paga</div>
+        <h2 className="d-2 mb-2">Pagas como te <span style={{ color: "var(--rojo)" }}>quede mejor</span></h2>
+        <p className="muted small mb-6">En los pagos únicos, 50% para empezar y 50% al aprobar el resultado. Soporte y asistente se pagan por mes, sin permanencia.</p>
+        <div className="grid gap-3 md:grid-cols-4" data-testid="srv-pagos">
+          {PAGOS.map(([t, d]) => (
+            <div key={t} className="bento-card" style={{ minHeight: 120 }}>
               <div className="d-3">{t}</div>
               <p className="muted small">{d}</p>
             </div>
