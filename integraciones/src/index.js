@@ -23,6 +23,7 @@ import { avisarClipsNuevos } from './avisosDiscord.js';
 import { identidades, identidadDe } from './perfiles.js';
 import { rutasExtras, nickDe } from './extras.js';
 import { rutasSoporte } from './soporte.js';
+import { rutasMarcas } from './marcas.js';
 import { rutasEpic } from './epic.js';
 import { rutasAuth, verificarJwtDual } from './auth.js';
 import { rutasAppCheck } from './appCheck.js';
@@ -425,6 +426,10 @@ async function rutas(req, env, url) {
   if (rx) return rx;
 
   // VALORANT desde ValoTracker (roles del Discord de VANTS): ranking y estado públicos
+  // Propuestas de marcas desde /patrocinadores (público, con anti-spam)
+  const rmar = await rutasMarcas(req, env, url, p, m, { json });
+  if (rmar) return rmar;
+
   // Soporte desde la web (/perfil/soporte): D1 + aviso en el canal de staff de Discord
   const rs = await rutasSoporte(req, env, url, p, m, { json, usuario }, { nickDe, pidDe: async (s2) => { const i = await identidadDe(env.DB, s2); return i ? i.pid : null; } });
   if (rs) return rs;
