@@ -250,6 +250,7 @@ export function Footer() {
             <li><Link href="/rankeds" className="muted hover:text-white">Rangos VANTS</Link></li>
             <li><Link href="/guia" className="muted hover:text-white">Guía del jugador</Link></li>
             <li><Link href="/patrocinadores" className="muted hover:text-white">Patrocinadores</Link></li>
+            <li><Link href="/servicios" className="muted hover:text-white">Servicios</Link></li>
           </ul>
         </div>
         <div>
