@@ -18,6 +18,7 @@ export const SEO: [RegExp, string, string][] = [
   [/^\/ranking/, "Ranking global — VANTS GAMES", "Clasificación en vivo de jugadores VANTS por ELO de FACEIT, K/D, winrate y XP de plataforma."],
   [/^\/rankeds/, "Rangos VANTS — VANTS GAMES", "Ocho rangos por XP, de Recluta a Leyenda VANTS, con emblemas 3D."],
   [/^\/patrocinadores/, "Patrocinadores — VANTS GAMES", "Patrocina la escena competitiva de VANTS: torneos, directos y apps propias."],
+  [/^\/servicios/, "Servicios web — VANTS GAMES", "Creación de páginas web, soporte y optimización para tu negocio, con asistente 24/7 sincronizado con Discord y WhatsApp."],
   [/^\/guia/, "Guía del jugador — VANTS GAMES", "Primeros pasos en VANTS: cuenta, perfil, cuentas vinculadas, equipo y torneos."],
   [/^\/ranked/, "VANTS Ranked — VANTS GAMES", "Competición por rango propio de VANTS para VALORANT y Counter-Strike 2."],
   [/^\/clips/, "Clips — VANTS GAMES", "Las mejores jugadas destacadas y recientes de la comunidad VANTS por videojuego."],
