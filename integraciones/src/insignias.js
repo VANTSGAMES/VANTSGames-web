@@ -86,8 +86,7 @@ export async function evaluar(env, ident, { conValorant = true } = {}) {
   const nivelF = ident.ranking ? Number(ident.ranking.nivel) || 0 : 0;
   let tierV = 0;
   if (conValorant) {
-    const subRiot = ident.subs.find((x) => x.startsWith('google-oauth2|')) || ident.subs[0];
-    if (subRiot) { const d = await datosValorant(env, subRiot).catch(() => null); tierV = (d && Number(d.tier_id)) || 0; if (d && d.riot) plats.add('riot'); }
+    if (ident.subs.length) { const d = await datosValorant(env, ident.subs).catch(() => null); tierV = (d && Number(d.tier_id)) || 0; if (d && (d.riot || d.fuente === 'valotracker')) plats.add('riot'); }
   }
   const { lista } = await identidades(db);
   const top = [...lista].sort((a, b) => (b.xp || 0) - (a.xp || 0)).slice(0, 10);

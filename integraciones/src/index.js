@@ -18,6 +18,8 @@
 
 import { rutasComunidad, refrescarRanking, guardarRanking, esOwner } from './comunidad.js';
 import { rutasJuegos, equipoFaceit } from './juegos.js';
+import { rutasValotracker, cronValotracker } from './valotracker.js';
+import { identidades } from './perfiles.js';
 import { rutasExtras, nickDe } from './extras.js';
 import { rutasEpic } from './epic.js';
 import { rutasAuth, verificarJwtDual } from './auth.js';
@@ -420,6 +422,10 @@ async function rutas(req, env, url) {
   const rx = await rutasExtras(req, env, url, p, m, { json, cacheado, usuario });
   if (rx) return rx;
 
+  // VALORANT desde ValoTracker (roles del Discord de VANTS): ranking y estado públicos
+  const rv = await rutasValotracker(req, env, url, p, m, { json, cacheado, usuario, estado, esOwner, identidades });
+  if (rv) return rv;
+
   // 1000 logros FACEIT/VALORANT, Riot ID, Mi progreso y equipo de FACEIT
   const rj = await rutasJuegos(req, env, url, p, m, { json, cacheado, usuario, fx, perfilFaceit });
   if (rj) return rj;
@@ -562,6 +568,10 @@ export default {
           details: { cron: 'directos', error: String(e) },
         });
       }
+      try {
+        const v = await cronValotracker(env, estado);
+        if (!v.omitido && !v.ok) console.error('cron_valotracker', v.error);
+      } catch (e) { console.error('cron_valotracker', String(e)); }
       try { await refrescarRanking(env, perfilFaceit, 15); } catch (e) {
         console.error('cron_ranking', String(e));
         await alertarPagerDuty(env, {
