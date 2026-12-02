@@ -15,7 +15,7 @@ const PAGOS = [
   ["Pago móvil (Venezuela)", "Pago en bolívares a la tasa oficial del día."],
   ["Transferencia bancaria (Venezuela)", "Transferencia en bolívares a la tasa oficial del día."],
   ["USDT por Binance Pay", "Pago en dólares digitales, confirmación rápida."],
-  ["Zinli y PayPal", "Cobro en dólares, desde tu cuenta."],
+  ["Zinli, Wally y PayPal", "Billeteras digitales para pagar en dólares."],
 ];
 
 const SERVICIOS = [
