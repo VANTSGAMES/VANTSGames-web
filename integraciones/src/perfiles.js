@@ -123,12 +123,12 @@ export async function perfilPublico(env, pid) {
   const roster = await todas(db, "SELECT r.rol, r.juego, t.slug, t.nombre, t.tag, t.logo_url FROM integ_roster r LEFT JOIN pt_teams t ON t.slug = 'vants' WHERE r.pid = ?", pid);
   const codigos = new Set(logros.map((l) => l.code));
   const nF = [...codigos].filter((c) => c.startsWith('f.')).length, nV = [...codigos].filter((c) => c.startsWith('v.')).length;
-  // VALORANT: Riot ID guardado en la web (HenrikDev) o rango que sincronizó el bot.
+  // VALORANT: rango de ValoTracker (roles del Discord de VANTS) de cualquiera de
+  // sus accesos + Riot ID opcional escrito a mano.
   let valorant = null;
-  const subRiot = riot[0] ? riot[0].auth0_sub : id.subs.find((x) => x.startsWith('google-oauth2|')) || id.subs[0];
-  if (subRiot) {
-    const d = await datosValorant(env, subRiot).catch(() => null);
-    if (d && (d.tier_id || d.riot)) valorant = { riot: d.riot || null, tier: d.tier || null, tier_id: d.tier_id || null, rr: d.rr ?? null, icono: iconoTier(d.tier_id), pico: d.pico || null, fuente: d.fuente || null };
+  if (id.subs.length) {
+    const d = await datosValorant(env, riot[0] ? [riot[0].auth0_sub, ...id.subs] : id.subs).catch(() => null);
+    if (d && (d.tier_id || d.riot)) valorant = { riot: d.riot || null, tier: d.tier || null, tier_id: d.tier_id || null, rr: d.rr ?? null, icono: iconoTier(d.tier_id), pico: d.pico || null, fuente: d.fuente || null, region: d.region || null, actualizado: d.actualizado || null };
   }
   const fortnite = await fortnitePublico(env, id.subs).catch(() => null);
   const rk = id.ranking;

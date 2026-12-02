@@ -4,12 +4,13 @@
  * Datos de vants-integraciones: /int/logros/catalogo (público), /int/logros/estado,
  * /int/progreso, /int/riot, /int/faceit/equipo.
  */
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { hace } from "@/lib/format";
 import { Skel, ErrorBox, Empty } from "@/components/ui-vants";
 import { NivelFaceit } from "./PerfilFaceit";
 import { LogrosJuego } from "./Vants";
@@ -28,7 +29,7 @@ export type Progreso = {
   faceit: { activo: boolean; vinculado: boolean; error: string | null; nick: string | null; nivel: number | null; elo: number | null;
     nivel_progreso: { nivel: number; elo: number; desde: number; hasta: number | null; progreso: number; falta: number; siguiente: number | null } | null;
     stats: Record<string, number | null> | null; logros: { conseguidos: number; total: number } };
-  valorant: { activo: boolean; riot: string | null; fuente: string | null; aviso: string | null; tier_id: number | null; tier: string | null; icono: string | null; rr: number | null; elo: number | null;
+  valorant: { activo: boolean; riot: string | null; fuente: string | null; aviso: string | null; tier_id: number | null; tier: string | null; division?: number | null; actualizado?: string | null; icono: string | null; rr: number | null; elo: number | null;
     pico: string | null; pico_icono: string | null; nivel_cuenta: number | null; tarjeta: string | null; region: string | null; competitivas: number | null; victorias: number | null;
     stats: Record<string, number | null> | null; partidas: PartidaValo[]; logros: { conseguidos: number; total: number } };
 };
@@ -98,8 +99,8 @@ function ActivarJuego({ juego }: { juego: "faceit" | "valorant" }) {
     </div>
   ) : (
     <div className="panel panel-pad grid gap-3" data-testid="activar-valorant">
-      <p className="small muted">Los 500 logros de VALORANT se activan al conectar tu cuenta de Riot con tu Riot ID.</p>
-      <RiotIdForm compacto />
+      <p className="small muted">Los logros de rango de VALORANT se activan cuando ValoTracker te da tu rol de rango en el Discord de VANTS.</p>
+      <ValorantValoTracker compacto />
     </div>
   );
 }
@@ -144,7 +145,7 @@ export function LogrosJuegos({ inicial = "faceit" as Juego }: { inicial?: Juego 
           )}
           {g && !g.activo && <ActivarJuego juego={juego} />}
           {juego === "valorant" && e?.valorant.activo && e.valorant.fuente === "bot" && (
-            <p className="small muted">Rango leído del bot de Discord. Las estadísticas por partida, agente y mapa se completan cuando el servidor tenga acceso a la API de VALORANT.</p>
+            <p className="small muted">Rango antiguo leído del bot de Discord. Conecta ValoTracker para que se actualice solo.</p>
           )}
           <div className="flex flex-wrap gap-3 items-end">
             <div className="field"><label htmlFor="lg-f">Mostrar</label><select id="lg-f" className="input" value={filtro} onChange={(ev) => setFiltro(ev.target.value as any)}><option value="todos">Todos</option><option value="ok">Conseguidos</option><option value="pend">Pendientes</option></select></div>
@@ -196,7 +197,7 @@ export function ResumenLogros() {
           const g = est.data![j];
           return (
             <Link key={j} href="/logros" className="panel panel-pad grid gap-2 hover:bg-[var(--grafito-2)] transition-colors">
-              <div className="flex justify-between items-center"><span className="eyebrow">{j === "faceit" ? "FACEIT CS2" : "VALORANT"}</span>{g.activo ? <span className="tag tag-ok">Activo</span> : <span className="tag">{j === "faceit" ? "Vincula FACEIT" : "Añade tu Riot ID"}</span>}</div>
+              <div className="flex justify-between items-center"><span className="eyebrow">{j === "faceit" ? "FACEIT CS2" : "VALORANT"}</span>{g.activo ? <span className="tag tag-ok">Activo</span> : <span className="tag">{j === "faceit" ? "Vincula FACEIT" : "Conecta ValoTracker"}</span>}</div>
               <div className="num d-3">{g.conseguidos}<span className="muted">/500</span></div>
               <div className="h-1.5 bg-[var(--grafito-2)]"><div className="h-1.5" style={{ width: (100 * g.conseguidos) / 500 + "%", background: "var(--rojo)" }} /></div>
             </Link>
@@ -248,16 +249,82 @@ export function InsigniasVants1000() {
   );
 }
 
-/* ------------------------------------------------------------------ Riot ID */
+/* ------------------------------------------------------------- VALORANT · ValoTracker */
+// El rango de VALORANT sale de ValoTracker: el bot «Valorant Stats | ValoTracker»
+// reparte roles de rango en el Discord de VANTS y vants-integraciones los lee
+// cada 10 minutos para las cuentas que tienen Discord vinculado.
+export const DISCORD_VANTS = "https://discord.gg/ttskYESs";
+type ValoDatos = {
+  ok: boolean; fuente: "valotracker" | "bot" | "pendiente"; aviso?: "sin_discord" | "no_en_servidor" | "sin_rol_valotracker" | null;
+  riot: string | null; tier: string | null; tier_id: number | null; region?: string | null; actualizado?: string | null;
+} | null;
+const iconoRango = (id?: number | null) => (id ? "https://media.valorant-api.com/competitivetiers/03621f52-342b-cf4e-4f86-9350a49c6d04/" + id + "/largeicon.png" : null);
+
+function PasoValo({ n, hecho, titulo, children }: { n: number; hecho: boolean; titulo: string; children?: ReactNode }) {
+  return (
+    <li className="flex gap-3 items-start" data-testid={"valo-paso-" + n} data-hecho={hecho ? "1" : "0"}>
+      <span className="num shrink-0 grid place-items-center text-xs font-bold" style={{ width: 22, height: 22, background: hecho ? "var(--ok)" : "var(--grafito-2)", color: hecho ? "#04140b" : "var(--gris-1)" }} aria-hidden>{hecho ? "✓" : n}</span>
+      <div className="grid gap-0.5">
+        <span className="small" style={{ color: hecho ? "var(--gris-1)" : "var(--blanco)", textDecoration: hecho ? "line-through" : "none" }}>{titulo}{hecho ? <span className="sr-only"> (hecho)</span> : null}</span>
+        {!hecho && children && <span className="text-xs muted">{children}</span>}
+      </div>
+    </li>
+  );
+}
+
+/** VALORANT en /perfil/cuentas y Mi progreso: rango de ValoTracker, pasos para conectarlo y Riot ID opcional. */
+export function ValorantValoTracker({ compacto = false, sinPanel = false }: { compacto?: boolean; sinPanel?: boolean }) {
+  const { status } = useAuth();
+  const q = useApi<{ riot: string | null; valorant: ValoDatos }>(status === "autenticado" ? "/int/riot" : null, { auth: true, refetchMs: 120_000 });
+  const d = q.data?.valorant ?? null;
+  const conRango = !!d && (d.fuente === "valotracker" || d.fuente === "bot") && !!d.tier_id;
+  const aviso = d ? d.aviso || null : "sin_discord";
+  const discord = aviso !== "sin_discord";
+  const servidor = discord && aviso !== "no_en_servidor";
+  const cls = compacto || sinPanel ? "grid gap-4" : "panel panel-pad grid gap-4 max-w-xl";
+  return (
+    <div className={cls} data-testid="valorant-valotracker">
+      {!compacto && (
+        <div className="grid gap-1">
+          <h2 className="d-3">Cuenta de VALORANT</h2>
+          <p className="small muted">Tu rango sale de <b style={{ color: "var(--gris-1)" }}>ValoTracker</b>, el bot de VALORANT de nuestro Discord. No tienes que escribir nada aquí: se actualiza solo.</p>
+        </div>
+      )}
+      {q.isLoading ? <div className="sk" style={{ height: 56 }} /> : conRango && d ? (
+        <div className="flex items-center gap-3 flex-wrap" data-testid="valorant-conectado">
+          {iconoRango(d.tier_id) && <img src={iconoRango(d.tier_id)!} alt="" width={48} height={48} />}
+          <div className="grid gap-0.5">
+            <span className="d-3" data-testid="valorant-rango-cuenta">{d.tier}{d.region ? <span className="small muted"> · {d.region.toUpperCase()}</span> : null}</span>
+            <span className="text-xs muted">Fuente: {d.fuente === "valotracker" ? "ValoTracker" : "bot de Discord (antiguo)"}{d.actualizado ? " · actualizado " + hace(d.actualizado) : ""}</span>
+          </div>
+          <span className="tag tag-ok ml-auto">Conectado</span>
+        </div>
+      ) : (
+        <ol className="grid gap-3" data-testid="valorant-pasos">
+          <PasoValo n={1} hecho={discord} titulo="Vincula tu Discord en VANTS">En esta misma página, en la tarjeta de Discord: «Conectar Discord».</PasoValo>
+          <PasoValo n={2} hecho={servidor} titulo="Entra en el Discord de VANTS"><a href={DISCORD_VANTS} target="_blank" rel="noreferrer" className="link-arrow">Unirme al servidor →</a></PasoValo>
+          <PasoValo n={3} hecho={false} titulo="Vincula tu Riot ID en ValoTracker">En el servidor usa <code>/link</code> con tu Riot ID y después <code>/verify begin</code>.</PasoValo>
+          <PasoValo n={4} hecho={false} titulo="Coge tu rol de rango">En el canal ⚡・ROLES pulsa «Añade/actualiza rol/es» o usa <code>/stats general</code>. Tu rango aparece aquí en unos 10 minutos.</PasoValo>
+        </ol>
+      )}
+      <details data-testid="valorant-riot-opcional">
+        <summary className="small muted cursor-pointer">{q.data?.riot ? "Riot ID mostrado en tu perfil: " + q.data.riot : "Mostrar mi Riot ID en el perfil (opcional)"}</summary>
+        <div className="mt-3"><RiotIdForm compacto /></div>
+      </details>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ Riot ID (opcional) */
 const ERR_RIOT: Record<string, string> = {
   riot_invalido: "Usa el formato Nombre#TAG (por ejemplo Kick Feispla#000).",
-  riot_no_encontrado: "Riot no tiene ninguna cuenta con ese Riot ID. Revisa el nombre y el tag.",
   sin_sesion: "Inicia sesión para guardar tu Riot ID.",
 };
+/** Riot ID opcional: solo se muestra en el perfil. El rango lo da ValoTracker. */
 export function RiotIdForm({ compacto = false, sinPanel = false }: { compacto?: boolean; sinPanel?: boolean }) {
   const qc = useQueryClient();
   const { status } = useAuth();
-  const q = useApi<{ riot: string | null; verificado: boolean; hdev: boolean }>(status === "autenticado" ? "/int/riot" : null, { auth: true });
+  const q = useApi<{ riot: string | null }>(status === "autenticado" ? "/int/riot" : null, { auth: true });
   const [v, setV] = useState("");
   const [st, setSt] = useState<{ k: "idle" | "guardando" | "ok" | "error"; m?: string }>({ k: "idle" });
   useEffect(() => { if (q.data?.riot) setV(q.data.riot); }, [q.data?.riot]);
@@ -266,25 +333,23 @@ export function RiotIdForm({ compacto = false, sinPanel = false }: { compacto?: 
     ev.preventDefault();
     setSt({ k: "guardando" });
     try {
-      const r = await api<any>("/int/riot", { method: "POST", auth: true, body: { riot: v.trim() } });
+      await api<any>("/int/riot", { method: "POST", auth: true, body: { riot: v.trim() } });
       await refrescar();
-      const d = r.valorant;
-      setSt({ k: "ok", m: d && d.tier ? "Conectado: " + d.tier + (d.rr != null ? " · " + d.rr + " RR" : "") : "Riot ID guardado." });
+      setSt({ k: "ok", m: "Riot ID guardado. Se mostrará en tu perfil." });
     } catch (e: any) { setSt({ k: "error", m: ERR_RIOT[e.code] || "No se pudo guardar (" + e.code + ")." }); }
   };
   const quitar = async () => { setSt({ k: "guardando" }); try { await api("/int/riot", { method: "POST", auth: true, body: { riot: "" } }); setV(""); await refrescar(); setSt({ k: "idle" }); } catch (e: any) { setSt({ k: "error", m: "No se pudo quitar (" + e.code + ")." }); } };
   const formClass = compacto ? "grid gap-3" : sinPanel ? "grid gap-3" : "panel panel-pad grid gap-4 max-w-xl";
   return (
     <form onSubmit={guardar} className={formClass} data-testid="form-riot">
-      {!compacto && <><h2 className="d-3">Cuenta de VALORANT (Riot ID)</h2><p className="small muted">Escribe tu Riot ID para activar tu rango, estadísticas, Mi progreso y los 500 logros de VALORANT.</p></>}
+      {!compacto && <><h2 className="d-3">Riot ID (opcional)</h2><p className="small muted">Solo para mostrarlo en tu perfil. Tu rango lo da ValoTracker.</p></>}
       <div className="flex flex-wrap gap-2 items-end">
         <div className="field grow"><label htmlFor="riot-id">Riot ID</label><input id="riot-id" className="input" value={v} onChange={(e) => setV(e.target.value)} placeholder="Nombre#TAG" maxLength={24} required data-testid="input-riot" /></div>
-        <button className="btn btn-rojo" disabled={st.k === "guardando"} data-testid="button-guardar-riot">{st.k === "guardando" ? "Conectando…" : q.data?.riot ? "Actualizar" : "Conectar"}</button>
+        <button className="btn" disabled={st.k === "guardando"} data-testid="button-guardar-riot">{st.k === "guardando" ? "Guardando…" : q.data?.riot ? "Actualizar" : "Guardar"}</button>
         {q.data?.riot && <button type="button" className="btn" onClick={quitar} disabled={st.k === "guardando"}>Quitar</button>}
       </div>
       {st.k === "ok" && <span className="small" style={{ color: "var(--ok)" }} role="status">{st.m}</span>}
       {st.k === "error" && <span className="small" style={{ color: "#ff5468" }} role="alert">{st.m}</span>}
-      {q.data?.riot && st.k === "idle" && <span className="small muted">Guardado: <b style={{ color: "var(--gris-1)" }}>{q.data.riot}</b>{q.data.verificado ? " · verificado con Riot" : ""}</span>}
     </form>
   );
 }
@@ -337,9 +402,8 @@ export function PanelValorantProgreso({ p }: { p: Progreso["valorant"] }) {
   if (!p.activo) return (
     <div className="panel panel-pad grid gap-3" data-testid="progreso-valorant-inactivo">
       <div className="eyebrow">VALORANT · inactivo</div>
-      <p className="small muted">Se activa al conectar tu cuenta de Riot: rango, RR, ELO, pico, estadísticas y 500 logros.</p>
-      {p.riot && p.aviso === "hdev_no_config" && <p className="small muted">Riot ID guardado ({p.riot}). Los datos aparecerán en cuanto el servidor tenga acceso a la API de VALORANT.</p>}
-      <RiotIdForm compacto />
+      <p className="small muted">Se activa cuando ValoTracker te da tu rol de rango en el Discord de VANTS.</p>
+      <ValorantValoTracker compacto />
     </div>
   );
   return (
@@ -349,7 +413,8 @@ export function PanelValorantProgreso({ p }: { p: Progreso["valorant"] }) {
         {p.icono && <img src={p.icono} alt="" width={64} height={64} data-testid="valorant-icono" />}
         <div>
           <div className="d-2" data-testid="valorant-rango">{p.tier || "Sin clasificar"}</div>
-          <div className="small muted">{p.riot || "Cuenta de Discord"} · <b className="num" style={{ color: "var(--blanco)" }}>{fmt(p.rr)}</b> RR · ELO {fmt(p.elo)}</div>
+          <div className="small muted">{[p.riot, p.rr != null ? p.rr + " RR" : null, p.elo != null ? "ELO " + p.elo : null].filter(Boolean).join(" · ") || "Cuenta de Discord"}</div>
+          <div className="text-xs muted" data-testid="valorant-fuente">Fuente: {p.fuente === "valotracker" ? "ValoTracker" : p.fuente === "bot" ? "bot de Discord (antiguo)" : p.fuente}{p.actualizado ? " · actualizado " + hace(p.actualizado) : ""}</div>
         </div>
         {p.pico && <div className="ml-auto flex items-center gap-2">{p.pico_icono && <img src={p.pico_icono} alt="" width={36} height={36} />}<div className="small"><div className="eyebrow">Pico</div>{p.pico}</div></div>}
       </div>
@@ -361,7 +426,7 @@ export function PanelValorantProgreso({ p }: { p: Progreso["valorant"] }) {
           ))}
         </div>
       )}
-      {p.fuente === "bot" && <p className="small muted">Rango sincronizado por el bot de Discord. Las estadísticas por partida se completan cuando el servidor tenga acceso a la API de VALORANT.</p>}
+      {p.fuente === "valotracker" && <p className="text-xs muted">ValoTracker da el rango sin división ni RR. Para actualizarlo usa <code>/stats general</code> en el Discord de VANTS.</p>}
       {p.partidas.length > 0 && (
         <div className="overflow-x-auto" data-testid="valorant-partidas">
           <table className="w-full small">
@@ -377,7 +442,7 @@ export function PanelValorantProgreso({ p }: { p: Progreso["valorant"] }) {
         </div>
       )}
       <div className="grid gap-1.5"><div className="flex justify-between small"><span>Logros VALORANT</span><span className="num">{p.logros.conseguidos} / {p.logros.total}</span></div><Barra pct={(100 * p.logros.conseguidos) / p.logros.total} /></div>
-      <details><summary className="small muted cursor-pointer">Cambiar Riot ID</summary><div className="mt-3"><RiotIdForm compacto /></div></details>
+      <details><summary className="small muted cursor-pointer">{p.riot ? "Cambiar Riot ID mostrado" : "Mostrar mi Riot ID (opcional)"}</summary><div className="mt-3"><RiotIdForm compacto /></div></details>
     </div>
   );
 }
