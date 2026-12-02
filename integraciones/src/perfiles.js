@@ -117,7 +117,7 @@ export async function perfilPublico(env, pid) {
   const [equipos, logros, clips, riot] = await Promise.all([
     todas(db, `SELECT t.slug, t.nombre, t.tag, t.game_slug, t.region, t.logo_url, m.rol FROM integ_equipo_miembros m JOIN pt_teams t ON t.slug = m.team_slug WHERE m.auth0_sub IN (${enLista(s)}) ORDER BY m.unido`, ...s),
     todas(db, `SELECT code FROM integ_logros_ok WHERE auth0_sub IN (${enLista(s)})`, ...s),
-    todas(db, `SELECT id, nick, url, plataforma, embed, miniatura, titulo, juego, creado, video FROM integ_clips WHERE publico = 1 AND auth0_sub IN (${enLista(s)}) ORDER BY creado DESC LIMIT 12`, ...s),
+    todas(db, `SELECT id, nick, url, plataforma, embed, miniatura, titulo, juego, creado, video FROM integ_clips WHERE publico = 1 AND plataforma = 'subido' AND auth0_sub IN (${enLista(s)}) ORDER BY creado DESC LIMIT 12`, ...s),
     todas(db, `SELECT auth0_sub, nombre, tag FROM integ_riot WHERE auth0_sub IN (${enLista(s)}) ORDER BY actualizado DESC LIMIT 1`, ...s),
   ]);
   const roster = await todas(db, "SELECT r.rol, r.juego, t.slug, t.nombre, t.tag, t.logo_url FROM integ_roster r LEFT JOIN pt_teams t ON t.slug = 'vants' WHERE r.pid = ?", pid);

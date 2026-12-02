@@ -1,27 +1,25 @@
 /**
- * Biblioteca de clips del jugador.
- *   GET  /int/clips/mios        → Mis clips: subidos desde el ordenador + publicados por enlace (un solo listado)
- *   POST /int/clips             → publicar por enlace (YouTube, Twitch, Kick, Medal, Streamable, Outplayed)
- *   POST /int/clips/borrar      → quitar un clip por enlace
- *   POST /api/clips/featured    → subir un vídeo desde el ordenador (Worker principal → vants-clips)
- *   DELETE /api/clips/featured  → quitar un vídeo subido
- *   GET  /int/clips/comunidad   → clips públicos de la comunidad
- * Kick no deja que los servidores lean su API, pero sí la web (CORS): los clips
- * de Kick se leen desde el navegador.
+ * Clips de VANTS: solo vídeos subidos a VANTS.
+ *   · Desde el launcher VANTS PC (Clipper → clips.vants.cc): la vía principal.
+ *   · Subidos desde la web antes del cambio (se siguen mostrando).
+ * Los enlaces de YouTube, Twitch, Kick, FACEIT… ya no se publican ni se muestran.
+ *   GET  /int/clips/mios        → Mis clips (solo subidos)
+ *   POST /int/clips/borrar      → quitar un clip
+ *   DELETE /api/clips/featured  → quitar un vídeo de la vitrina antigua
+ *   GET  /int/clips/comunidad   → clips públicos de la comunidad (solo subidos)
  */
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { unirMisClips } from "@/lib/clipFiltering";
 import { PublicarYoutube } from "@/components/Creditos";
 import { Link } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
 import { filtrosJuegos, opcionesJuegos } from "@/lib/juegos";
-import { detectKickClipGame, filterClipsByGame } from "@/lib/clipFiltering";
-import { api, apiForm } from "@/lib/api";
+import { filterClipsByGame } from "@/lib/clipFiltering";
+import { api } from "@/lib/api";
 import { Empty, Skel, ErrorBox, GameTag } from "@/components/ui-vants";
 import { useFeedback } from "@/components/FeedbackProvider";
 import { hace } from "@/lib/format";
-import { useRol } from "./Vants";
 
 export type Clip = {
   id: string; origen: "vants" | "twitch" | "kick" | "subido"; plataforma: string; url: string; titulo: string | null; juego: string | null;
@@ -30,31 +28,12 @@ export type Clip = {
 
 const PLAT: Record<string, string> = { youtube: "YouTube", twitch: "Twitch", kick: "Kick", medal: "Medal", streamable: "Streamable", outplayed: "Outplayed", faceit: "FACEIT", vants: "VANTS" };
 const ERR: Record<string, string> = {
-  enlace_invalido: "Ese enlace no es de un clip compatible. Usa FACEIT, YouTube, Twitch, Kick, Medal, Streamable u Outplayed.",
-  clip_repetido: "Ese clip ya está en tu biblioteca.",
-  limite_clips: "Has llegado al máximo de 200 clips.",
   sin_sesion: "Tu sesión expiró. Vuelve a iniciar sesión.",
-  clip_demasiado_grande: "El vídeo pesa más de 50,5 MB. Recórtalo o expórtalo con menos calidad.",
-  falta_video: "Elige un archivo de vídeo.",
-  thumb_invalida: "No se pudo generar la miniatura del vídeo. Prueba con un MP4.",
-  gh_no_config: "El almacenamiento de clips no está configurado en el servidor.",
-  "Demasiadas peticiones": "Has subido muchos clips seguidos. Espera unos minutos.",
-  "Origen no permitido": "Este dominio no puede subir clips todavía.",
   no_es_tuyo: "Ese clip lo subió otra cuenta.",
 };
+/** Clip subido desde el launcher VANTS PC (Clipper Cloud). */
+export const esDelLauncher = (c: Pick<Clip, "url" | "video">) => /^https:\/\/clips\.vants\.cc\//.test(c.video || c.url || "");
 const mensaje = (e: any) => ERR[e?.code] || "No se pudo completar (" + (e?.code || "error") + ").";
-
-/* ---------------- Kick (desde el navegador) ---------------- */
-type KickClip = { id: string; title: string; video_url?: string; clip_url?: string; thumbnail_url?: string; views?: number; view_count?: number; duration?: number; created_at: string; category?: { name?: string; slug?: string }; creator?: { username?: string } };
-const juegoKick = (c?: { name?: string; slug?: string }) => detectKickClipGame(c);
-async function kickApi<T>(path: string): Promise<T> {
-  const r = await fetch("https://kick.com/api/v2" + path, { headers: { accept: "application/json" } });
-  if (!r.ok) throw new Error("kick_" + r.status);
-  return r.json();
-}
-function idClipKick(url: string): string | null {
-  try { const u = new URL(url); if (!/(^|\.)kick\.com$/.test(u.hostname)) return null; const m = u.pathname.match(/\/clips\/(clip_\w+)/); return m ? m[1] : (u.searchParams.get("clip") || "").match(/^clip_\w+$/) ? u.searchParams.get("clip") : null; } catch { return null; }
-}
 
 /* ---------------- Reproductor ---------------- */
 function VideoClip({ src, poster }: { src: string; poster?: string | null }) {
@@ -136,7 +115,7 @@ export function TarjetaClip({ c, onBorrar }: { c: Clip; onBorrar?: (c: Clip) => 
       </div>
       <figcaption className="p-4 grid gap-1.5">
         <span className="flex gap-1.5 items-center flex-wrap">
-          <span className="tag">{c.origen === "subido" ? "Subido" : PLAT[c.plataforma] || c.plataforma}</span>
+          <span className={"tag" + (esDelLauncher(c) ? " tag-rojo" : "")}>{esDelLauncher(c) ? "VANTS PC" : c.origen === "subido" ? "Subido en la web" : PLAT[c.plataforma] || c.plataforma}</span>
           <GameTag g={c.juego === "otro" ? null : c.juego} />
           {(c.origen === "twitch" || c.origen === "kick") && <span className="tag tag-aviso">De tu canal</span>}
           {c.publico === false && <span className="tag">Privado</span>}
@@ -154,132 +133,38 @@ export function TarjetaClip({ c, onBorrar }: { c: Clip; onBorrar?: (c: Clip) => 
   );
 }
 
-/* ---------------- Publicar por enlace ---------------- */
-export function PublicarClip({ onOk }: { onOk?: () => void }) {
-  const qc = useQueryClient();
-  const [url, setUrl] = useState("");
-  const [titulo, setTitulo] = useState("");
-  const [juego, setJuego] = useState("valorant");
-  const [publico, setPublico] = useState(true);
-  const [st, setSt] = useState<{ k: "idle" | "enviando" | "ok" | "error"; m?: string }>({ k: "idle" });
-  const enviar = async (e: FormEvent) => {
-    e.preventDefault();
-    setSt({ k: "enviando" });
-    try {
-      const body: Record<string, unknown> = { url: url.trim(), titulo: titulo.trim(), juego, publico };
-      const kid = idClipKick(url.trim());
-      if (kid) {
-        const d = await kickApi<{ clip: KickClip }>("/clips/" + kid).catch(() => null);
-        if (d?.clip) { body.video = d.clip.video_url || d.clip.clip_url; body.miniatura = d.clip.thumbnail_url; body.titulo_kick = d.clip.title; }
-      }
-      await api("/int/clips", { method: "POST", auth: true, body });
-      setUrl(""); setTitulo("");
-      setSt({ k: "ok", m: "Clip publicado en tu biblioteca." });
-      qc.invalidateQueries({ queryKey: ["/int/clips/mios", true] });
-      qc.invalidateQueries({ queryKey: ["/int/clips/comunidad", false] });
-      onOk?.();
-    } catch (err) { setSt({ k: "error", m: mensaje(err) }); }
-  };
-  return (
-    <form onSubmit={enviar} className="panel panel-pad grid gap-4 min-w-0 overflow-hidden" data-testid="form-publicar-clip">
-      <div><h2 className="d-3">Publicar por enlace</h2><p className="small muted mt-1">Pega el enlace de tu clip de FACEIT, Twitch, Kick, YouTube, Medal, Streamable u Outplayed. Se reproduce aquí mismo.</p></div>
-      <div className="grid gap-4 sm:grid-cols-2 min-w-0 [&>*]:min-w-0">
-        <div className="field sm:col-span-2">
-          <label htmlFor="clip-url">Enlace del clip</label>
-          <input id="clip-url" className="input" type="url" required value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://clips.twitch.tv/… o https://kick.com/canal/clips/…" maxLength={400} data-testid="input-clip-url" />
-          <span className="text-xs muted">FACEIT: faceit.com/…/players/tu-nick/videos/… · Twitch: clips.twitch.tv/… · Kick: kick.com/canal/clips/clip_…</span>
-        </div>
-        <div className="field"><label htmlFor="clip-titulo">Título (opcional)</label><input id="clip-titulo" className="input" value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={100} placeholder="Ace en Mirage" /></div>
-        <div className="field"><label htmlFor="clip-juego">Juego</label><select id="clip-juego" className="input" value={juego} onChange={(e) => setJuego(e.target.value)}>{opcionesJuegos().map((j) => <option key={j.value} value={j.value}>{j.label}</option>)}<option value="otro">Otro</option></select></div>
-      </div>
-      <label className="flex items-center gap-2 small"><input type="checkbox" checked={publico} onChange={(e) => setPublico(e.target.checked)} /> Mostrar también en Clips de la comunidad VANTS</label>
-      <div className="flex items-center gap-3 flex-wrap">
-        <button className="btn btn-rojo" disabled={st.k === "enviando"} data-testid="button-publicar-clip">{st.k === "enviando" ? "Publicando…" : "Publicar clip"}</button>
-        {st.k === "ok" && <span className="small" role="status" style={{ color: "var(--ok)" }}>{st.m}</span>}
-        {st.k === "error" && <span className="small" role="alert" style={{ color: "#ff5468" }}>{st.m}</span>}
-      </div>
-    </form>
-  );
-}
+/* ---------------- Guía: publicar desde VANTS PC ---------------- */
+const PASOS: [string, string, string][] = [
+  ["01", "Instala VANTS PC", "Un solo instalador con el Clipper incluido. Inicia sesión con tu cuenta de VANTS."],
+  ["02", "Graba la jugada", "Pulsa F8 en partida (Instant Replay en GPU) o deja que el Clipper detecte tus clips de Medal."],
+  ["03", "Súbelo desde el Launcher", "En «Mis clips» del Launcher pulsa «Subir a VANTS». Elige el juego y si es público."],
+  ["04", "Aparece solo", "Se publica en tu biblioteca, en Clips de la comunidad y en el canal de clips de nuestro Discord."],
+];
 
-/* ---------------- Subir desde el ordenador ---------------- */
-const MAX_MB = 50.5;
-async function miniaturaDe(file: File): Promise<{ thumb: Blob; dur: number }> {
-  const url = URL.createObjectURL(file);
-  try {
-    const v = document.createElement("video");
-    v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
-    await new Promise<void>((ok, ko) => { v.onloadedmetadata = () => ok(); v.onerror = () => ko(Object.assign(new Error("thumb"), { code: "thumb_invalida" })); });
-    const dur = isFinite(v.duration) ? v.duration : 0;
-    v.currentTime = Math.min(1, dur / 3 || 0);
-    await new Promise<void>((ok) => { v.onseeked = () => ok(); setTimeout(ok, 4000); });
-    const ancho = Math.min(640, v.videoWidth || 640), alto = Math.round(ancho * ((v.videoHeight || 360) / (v.videoWidth || 640)));
-    const c = document.createElement("canvas"); c.width = ancho; c.height = alto;
-    c.getContext("2d")!.drawImage(v, 0, 0, ancho, alto);
-    const thumb = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.8));
-    if (!thumb) throw Object.assign(new Error("thumb"), { code: "thumb_invalida" });
-    return { thumb, dur: Math.round(dur) };
-  } finally { URL.revokeObjectURL(url); }
-}
-
-export function SubirClip() {
-  const qc = useQueryClient();
-  const rol = useRol();
-  const [file, setFile] = useState<File | null>(null);
-  const [titulo, setTitulo] = useState("");
-  const [juego, setJuego] = useState("");
-  const [st, setSt] = useState<{ k: "idle" | "enviando" | "ok" | "error"; m?: string }>({ k: "idle" });
-  const elegir = (f: File | undefined) => {
-    setSt({ k: "idle" });
-    if (!f) return setFile(null);
-    if (!/^video\//.test(f.type) && !/\.(mp4|webm|mov|mkv|m4v)$/i.test(f.name)) { setFile(null); return setSt({ k: "error", m: "Elige un vídeo MP4, WEBM, MOV o MKV." }); }
-    if (f.size > MAX_MB * 1024 * 1024) { setFile(null); return setSt({ k: "error", m: ERR.clip_demasiado_grande }); }
-    setFile(f);
-    if (!titulo) setTitulo(f.name.replace(/\.[^.]+$/, "").slice(0, 80));
-  };
-  const enviar = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!file) return setSt({ k: "error", m: ERR.falta_video });
-    if (!juego) return setSt({ k: "error", m: "Elige el juego correcto del clip para que aparezca en su categoría." });
-    setSt({ k: "enviando", m: "Preparando el vídeo…" });
-    try {
-      const { thumb, dur } = await miniaturaDe(file);
-      const ext = (file.name.match(/\.(mp4|webm|mov|mkv|m4v)$/i)?.[1] || "mp4").toLowerCase();
-      const fd = new FormData();
-      fd.append("video", file, "clip." + ext);
-      fd.append("thumb", thumb, "thumb.jpg");
-      fd.append("ext", ext);
-      fd.append("titulo", titulo.trim() || "Clip destacado");
-      fd.append("juego", juego);
-      fd.append("nick", rol.data?.nick || "JUGADOR");
-      fd.append("dur", String(dur));
-      setSt({ k: "enviando", m: "Subiendo " + (file.size / 1048576).toFixed(1) + " MB…" });
-      await apiForm("/int/clips/subir", fd);
-      setFile(null); setTitulo(""); setJuego("");
-      setSt({ k: "ok", m: "Clip subido. Ya aparece en tu biblioteca y en Clips de la comunidad VANTS." });
-      qc.invalidateQueries({ queryKey: ["/int/clips/mios", true] });
-      qc.invalidateQueries({ queryKey: ["/api/clips/featured", false] });
-      qc.invalidateQueries({ queryKey: ["/int/clips/comunidad", false] });
-    } catch (err) { setSt({ k: "error", m: mensaje(err) }); }
-  };
+export function GuiaLauncher() {
   return (
-    <form onSubmit={enviar} className="panel panel-pad grid gap-4 min-w-0 overflow-hidden" data-testid="form-subir-clip">
-      <div><h2 className="d-3">Subir desde tu ordenador</h2><p className="small muted mt-1">Sube un vídeo de hasta 50,5 MB (MP4, WEBM, MOV o MKV). Se publica en tu biblioteca y en Clips de la comunidad VANTS.</p></div>
-      <div className="grid gap-4 sm:grid-cols-2 min-w-0">
-        <div className="field sm:col-span-2 min-w-0">
-          <label htmlFor="clip-archivo">Vídeo</label>
-          <input id="clip-archivo" className="input" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-matroska,.mp4,.webm,.mov,.mkv,.m4v" onChange={(e) => elegir(e.target.files?.[0])} data-testid="input-clip-archivo" />
-          {file && <span className="text-xs muted">{file.name} · {(file.size / 1048576).toFixed(1)} MB</span>}
+    <section className="panel overflow-hidden" data-testid="guia-launcher">
+      <div className="grid lg:grid-cols-[1.1fr_1fr]">
+        <div className="panel-pad grid gap-5 content-start" style={{ background: "linear-gradient(135deg, rgba(255,13,46,.14), transparent 60%)" }}>
+          <div className="eyebrow">Publicar clips</div>
+          <h2 className="d-2">Tus clips se suben desde <span style={{ color: "var(--rojo)" }}>VANTS PC</span></h2>
+          <p className="lead">Graba, sube y comparte sin salir del juego. La web ya no acepta enlaces de YouTube, Twitch o Kick: aquí solo se ven vídeos subidos a VANTS.</p>
+          <div className="flex gap-3 flex-wrap">
+            <Link href="/apps" className="btn btn-rojo" data-testid="guia-descargar-pc">Descargar VANTS PC + Clipper</Link>
+            <Link href="/clips/biblioteca" className="btn btn-ghost">Ver mi biblioteca</Link>
+          </div>
         </div>
-        <div className="field min-w-0"><label htmlFor="clip-titulo-up">Título</label><input id="clip-titulo-up" className="input" value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={80} placeholder="Clutch 1v3" /></div>
-        <div className="field min-w-0"><label htmlFor="clip-juego-up">Juego</label><select id="clip-juego-up" className="input" value={juego} onChange={(e) => setJuego(e.target.value)} required data-testid="select-clip-juego-up"><option value="" disabled>Selecciona el juego</option>{opcionesJuegos().map((j) => <option key={j.value} value={j.value}>{j.label}</option>)}<option value="otro">Otro</option></select></div>
+        <ol className="grid sm:grid-cols-2 gap-px" style={{ background: "var(--linea-suave)" }}>
+          {PASOS.map(([n, t, d]) => (
+            <li key={n} className="panel-pad grid gap-2 content-start" style={{ background: "var(--grafito-1)" }}>
+              <span className="num text-xs" style={{ color: "var(--rojo)" }}>{n}</span>
+              <strong className="d-3">{t}</strong>
+              <span className="small muted">{d}</span>
+            </li>
+          ))}
+        </ol>
       </div>
-      <div className="flex items-center gap-3 flex-wrap">
-        <button className="btn btn-rojo" disabled={st.k === "enviando" || !file || !juego} data-testid="button-subir-clip">{st.k === "enviando" ? "Subiendo…" : "Subir clip"}</button>
-        {file && !juego && st.k !== "enviando" && !st.m && <span className="small muted">Elige el juego para poder subir.</span>}
-        {st.m && <span className="small" role={st.k === "error" ? "alert" : "status"} style={{ color: st.k === "error" ? "#ff5468" : st.k === "ok" ? "var(--ok)" : undefined }}>{st.m}</span>}
-      </div>
-    </form>
+    </section>
   );
 }
 
@@ -290,7 +175,7 @@ function Rejilla({ xs, onBorrar }: { xs: Clip[]; onBorrar?: (c: Clip) => void })
   return <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{xs.map((c) => <TarjetaClip key={c.id} c={c} onBorrar={onBorrar} />)}</div>;
 }
 
-export function MiBiblioteca({ conFormulario = true }: { conFormulario?: boolean }) {
+export function MiBiblioteca() {
   const { confirm, toast } = useFeedback();
   const qc = useQueryClient();
   const q = useApi<Mios>("/int/clips/mios", { auth: true });
@@ -306,12 +191,21 @@ export function MiBiblioteca({ conFormulario = true }: { conFormulario?: boolean
     } catch (e) { toast({ kind: "error", title: "No se pudo quitar el clip", description: mensaje(e) }); }
   };
   const f = (xs: Clip[] | undefined) => filterClipsByGame(xs, filtro);
-  // Un solo listado: subidos desde el ordenador + publicados por enlace, del más reciente al más antiguo.
+  // Un solo listado: subidos desde VANTS PC y desde la web, del más reciente al más antiguo.
   const misClips = unirMisClips(f(q.data?.subidos), f(q.data?.clips));
+  const todos = unirMisClips(q.data?.subidos, q.data?.clips);
+  const delLauncher = todos.filter(esDelLauncher).length;
+  const publicos = todos.filter((c) => c.publico !== false).length;
   const filtros = filtrosJuegos();
   return (
     <div className="grid gap-8" data-testid="mi-biblioteca">
-      {conFormulario && <div className="grid gap-4 lg:grid-cols-2 items-start [&>*]:min-w-0"><SubirClip /><PublicarClip /></div>}
+      {!q.isLoading && !q.error && todos.length > 0 && (
+        <dl className="grid grid-cols-3 gap-px panel" style={{ background: "var(--linea-suave)" }} data-testid="clips-resumen">
+          {([["Clips", todos.length], ["Desde VANTS PC", delLauncher], ["Públicos", publicos]] as const).map(([l, v]) => (
+            <div key={l} className="panel-pad grid gap-1" style={{ background: "var(--grafito-1)" }}><dt className="eyebrow">{l}</dt><dd className="d-2 num">{v}</dd></div>
+          ))}
+        </dl>
+      )}
       <div className="flex gap-1.5 flex-wrap" role="group" aria-label="Filtrar por juego">
         {filtros.map((j) => (
           <button
@@ -330,7 +224,7 @@ export function MiBiblioteca({ conFormulario = true }: { conFormulario?: boolean
           <section className="grid gap-4" data-testid="mis-clips">
             <h2 className="d-3">Mis clips <span className="muted small">({misClips.length})</span></h2>
             {misClips.length === 0
-              ? <Empty code="clips · 0" title="Aún no tienes clips" text="Sube un vídeo desde tu ordenador o pega el enlace de un clip de Twitch o Kick y aparecerá aquí." />
+              ? <Empty code="clips · 0" title={filtro ? "No tienes clips de este juego" : "Aún no tienes clips"} text="Graba con F8 en VANTS PC y súbelo desde el Launcher: aparecerá aquí al momento." action={<Link href="/apps" className="btn btn-sm btn-rojo">Descargar VANTS PC</Link>} />
               : <Rejilla xs={misClips} onBorrar={borrar} />}
           </section>
         </>
@@ -351,8 +245,8 @@ export function ClipsComunidad({ juego, mostrarVacio = false }: { juego?: string
         <Empty
           code={"clips · " + (juego || "0")}
           title={juego ? "Todavía no hay clips publicados en esta categoría" : "Todavía no hay clips de la comunidad"}
-          text="Cuando subas o pegues un clip eligiendo este juego, aparecerá exclusivamente aquí."
-          action={<Link href="/clips/publicar" className="btn btn-sm btn-rojo">Publicar clip</Link>}
+          text="Los clips se suben desde VANTS PC. Elige este juego al subirlo y aparecerá aquí."
+          action={<Link href="/clips/publicar" className="btn btn-sm btn-rojo">Cómo publicar un clip</Link>}
         />
       </div>
     );
