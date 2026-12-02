@@ -12,9 +12,21 @@
 import { esOwner } from './comunidad.js';
 import { identidadDe, invalidarIdentidades, perfilPublico, jugadoresPublicos, rosterOficial, editarRoster } from './perfiles.js';
 import { rutasInsignias, invalidarInsignias } from './insignias.js';
+import { avisarClipDiscord } from './avisosDiscord.js';
 
 // Dominio oficial de este Worker (ruta int.vants.cc/*). Se guarda en las URLs de los clips.
 const INT_URL = 'https://int.vants.cc';
+
+// Anuncia en el canal de clips de Discord un clip público recién publicado (best-effort).
+async function anunciarClip(env, sub, id) {
+  try {
+    const clip = await env.DB.prepare('SELECT id, nick, url, plataforma, miniatura, titulo, juego, publico FROM integ_clips WHERE id = ?').bind(id).first();
+    if (!clip || !clip.publico) return;
+    const ident = await identidadDe(env.DB, sub).catch(() => null);
+    const r = await avisarClipDiscord(env, clip, { pid: ident ? ident.pid : null });
+    if (!r.enviado) console.log(JSON.stringify({ tipo: 'clip_discord', id, ...r }));
+  } catch (e) { console.error('clip_discord', String(e)); }
+}
 const JUEGOS = ['valorant', 'cs2', 'fortnite', 'fc27', 'smash', 'warzone', 'freefire', 'lol', 'wildrift', 'mlbb', 'clashroyale', 'otro'];
 const normalizarJuego = (v) => {
   const s = String(v || '').trim().toLowerCase();
@@ -520,6 +532,7 @@ export async function rutasExtras(req, env, url, p, m, H) {
       'INSERT INTO integ_clips (id, auth0_sub, nick, url, plataforma, embed, miniatura, titulo, juego, publico, video) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(auth0_sub, url) DO NOTHING'
     ).bind(id, sub, await nickDe(env.DB, sub), limpio, info.plataforma, info.embed, miniatura, titulo || 'Clip de ' + (info.plataforma === 'faceit' ? 'FACEIT' : info.plataforma), juego === 'otro' && juegoDet ? juegoDet : juego, b.publico === false ? 0 : 1, video).run();
     if (!r.meta || !r.meta.changes) return H.json({ ok: false, error: 'clip_repetido' }, 409);
+    await anunciarClip(env, sub, id);
     return H.json({ ok: true, id });
   }
 
@@ -566,6 +579,7 @@ export async function rutasExtras(req, env, url, p, m, H) {
     await env.DB.prepare(
       "INSERT INTO integ_clips (id, auth0_sub, nick, url, plataforma, embed, miniatura, titulo, juego, publico, video) VALUES (?, ?, ?, ?, 'subido', NULL, ?, ?, ?, ?, ?)"
     ).bind(id, sub, await nickDe(env.DB, sub), vurl, hayMini ? INT_URL + '/clips/mini/' + id : null, txt(form.get('titulo'), 100) || 'Clip', juego, form.get('publico') === '0' ? 0 : 1, vurl).run();
+    await anunciarClip(env, sub, id);
     return H.json({ ok: true, id, video: vurl });
   }
 
