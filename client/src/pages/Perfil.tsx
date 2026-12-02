@@ -6,7 +6,7 @@ import { PlanesCatalogo, MisLogros, useMisInsignias } from "./Membresias";
 import { Sello3D, SelloAvatar } from "@/components/Insignia3D";
 import { useVitrinaGuardada } from "@/components/VitrinaInsignias";
 import { TarjetaEpic, PanelFortnite, useCuentaEpic } from "@/components/Fortnite";
-import { PanelValorantPerfil, ValorantValoTracker } from "./Juegos";
+import { PanelValorantPerfil, ValorantValoTracker, DISCORD_VANTS } from "./Juegos";
 import { Link, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
@@ -24,7 +24,6 @@ import {
   getGrantedBadges,
   getSavedPlayerAvatar,
   getSavedPlayerBanner,
-  getSupportTickets,
   imagenBanner,
   resolveAvatarBadge,
   resolvePlayerCountry,
@@ -32,8 +31,6 @@ import {
   savePlayerAvatar,
   savePlayerBanner,
   savePlayerCountry,
-  saveSupportTickets,
-  type SupportTicket,
 } from "@/lib/playerProfileMeta";
 
 type Estado = "conectada" | "desconectada" | "pendiente" | "error";
@@ -686,17 +683,23 @@ const CATEGORIAS_SOPORTE = [
   "Otro",
 ] as const;
 
+type ConsultaSoporte = { id: string; categoria: string; asunto: string; mensaje: string; estado: string; estado_txt: string; creado: string };
+const ERR_SOPORTE: Record<string, string> = {
+  categoria_invalida: "Elige una categoría de la lista.",
+  asunto_corto: "Escribe un asunto (mínimo 4 caracteres).",
+  mensaje_corto: "Detalla tu consulta (mínimo 10 caracteres).",
+  demasiadas_consultas: "Has enviado 5 consultas en las últimas 24 horas. Espera o abre un ticket en Discord.",
+  sin_sesion: "Tu sesión expiró. Vuelve a iniciar sesión.",
+};
+
 function Soporte() {
-  const { user } = useAuth();
+  const qc = useQueryClient();
+  const q = useApi<{ consultas: ConsultaSoporte[] }>("/int/soporte/mios", { auth: true });
   const [categoria, setCategoria] = useState<string>(CATEGORIAS_SOPORTE[0]);
   const [asunto, setAsunto] = useState("");
   const [mensaje, setMensaje] = useState("");
-  const [tickets, setTickets] = useState<SupportTicket[]>(() => getSupportTickets(user?.sub));
   const [st, setSt] = useState<{ k: "idle" | "enviando" | "ok" | "error"; m?: string }>({ k: "idle" });
-
-  useEffect(() => {
-    setTickets(getSupportTickets(user?.sub));
-  }, [user?.sub]);
+  const consultas = q.data?.consultas || [];
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
@@ -707,35 +710,15 @@ function Soporte() {
       return;
     }
     setSt({ k: "enviando" });
-    const nuevo: SupportTicket = {
-      id: "VNT-" + String(Date.now()).slice(-6),
-      categoria,
-      asunto: cleanAsunto,
-      mensaje: cleanMsg,
-      estado: "recibido",
-      creadoEn: new Date().toISOString(),
-    };
     try {
-      await api("/int/soporte", {
-        method: "POST",
-        auth: true,
-        body: { categoria: nuevo.categoria, asunto: nuevo.asunto, mensaje: nuevo.mensaje },
-      });
-    } catch {
-      // Se guarda en el historial local si el servicio remoto no está activo en vista previa.
+      const r = await api<{ id: string; avisado: boolean }>("/int/soporte", { method: "POST", auth: true, body: { categoria, asunto: cleanAsunto, mensaje: cleanMsg } });
+      setAsunto("");
+      setMensaje("");
+      setSt({ k: "ok", m: `Consulta ${r.id} enviada. El equipo de soporte de VANTS la ha recibido y te responderá lo antes posible.` });
+      qc.invalidateQueries({ queryKey: ["/int/soporte/mios", true] });
+    } catch (err: any) {
+      setSt({ k: "error", m: ERR_SOPORTE[err?.code] || "No se pudo enviar (" + (err?.code || "error") + "). Inténtalo de nuevo o abre un ticket en Discord." });
     }
-    const next = [nuevo, ...tickets];
-    setTickets(next);
-    saveSupportTickets(user?.sub, next);
-    setAsunto("");
-    setMensaje("");
-    setSt({ k: "ok", m: `Consulta ${nuevo.id} enviada al equipo de soporte VANTS.` });
-  };
-
-  const eliminar = (id: string) => {
-    const next = tickets.filter((t) => t.id !== id);
-    setTickets(next);
-    saveSupportTickets(user?.sub, next);
   };
 
   return (
@@ -744,7 +727,7 @@ function Soporte() {
         <div>
           <div className="eyebrow mb-1">Centro de ayuda</div>
           <h2 className="d-3">Enviar consulta a soporte</h2>
-          <p className="small muted mt-1">Cuéntanos qué ocurrió con tu cuenta, tus vínculos, torneos o pagos y te ayudamos lo antes posible.</p>
+          <p className="small muted mt-1">Cuéntanos qué ocurrió con tu cuenta, tus vínculos, torneos o pagos. Tu consulta llega al momento al equipo de soporte de VANTS.</p>
         </div>
         <div className="field">
           <label htmlFor="soporte-cat">Categoría</label>
@@ -758,7 +741,8 @@ function Soporte() {
         </div>
         <div className="field">
           <label htmlFor="soporte-msg">Detalle</label>
-          <textarea id="soporte-msg" className="input" rows={4} value={mensaje} onChange={(e) => setMensaje(e.target.value)} maxLength={1200} placeholder="Describe el problema, tu nick y cualquier detalle útil…" required data-testid="input-soporte-mensaje" />
+          <textarea id="soporte-msg" className="input" rows={5} value={mensaje} onChange={(e) => setMensaje(e.target.value)} maxLength={1200} placeholder="Describe el problema, tu nick, el torneo o la partida y cualquier detalle útil…" required data-testid="input-soporte-mensaje" />
+          <span className="text-xs muted num">{mensaje.length}/1200</span>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <button className="btn btn-rojo" disabled={st.k === "enviando"} data-testid="button-enviar-soporte">
@@ -773,32 +757,34 @@ function Soporte() {
         <div className="panel panel-pad grid gap-4" data-testid="soporte-historial">
           <div className="flex items-center justify-between gap-2">
             <h2 className="d-3">Mis consultas</h2>
-            <span className="tag">{tickets.length}</span>
+            <span className="tag">{consultas.length}</span>
           </div>
-          {tickets.length === 0 ? (
-            <Empty code="soporte · 0" title="Aún no has enviado consultas" text="Cuando abras una solicitud de soporte aparecerá aquí con su número de seguimiento." />
+          {q.isLoading ? <div className="sk" style={{ height: 80 }} /> : consultas.length === 0 ? (
+            <Empty code="soporte · 0" title="Aún no has enviado consultas" text="Cuando envíes una consulta aparecerá aquí con su número de seguimiento y su estado." />
           ) : (
             <div className="grid gap-3">
-              {tickets.map((t) => (
+              {consultas.map((t) => (
                 <article key={t.id} className="p-4 border grid gap-2" style={{ borderColor: "var(--linea-suave)", background: "var(--negro)" }} data-testid={"ticket-" + t.id}>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="tag tag-ok">{t.id}</span>
-                      <span className="tag">{t.categoria}</span>
-                    </div>
-                    <button type="button" className="text-xs muted underline hover:text-white" onClick={() => eliminar(t.id)} aria-label={"Cerrar consulta " + t.id}>Cerrar</button>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="tag tag-ok">{t.id}</span>
+                    <span className="tag">{t.categoria}</span>
+                    <span className={"tag" + (t.estado === "resuelta" ? " tag-ok" : " tag-aviso")}>{t.estado_txt}</span>
                   </div>
                   <div className="font-semibold text-sm">{t.asunto}</div>
                   <p className="small muted">{t.mensaje}</p>
-                  <div className="text-xs muted">{formatJoinDateEs(t.creadoEn) || ""} · Estado: Recibido</div>
+                  <div className="text-xs muted">{formatJoinDateEs(t.creado) || ""}</div>
                 </article>
               ))}
             </div>
           )}
         </div>
-        <div className="panel panel-pad grid gap-2">
-          <div className="eyebrow">Canales directos</div>
-          <p className="small muted">¿Necesitas ayuda rápida antes de un torneo? Revisa también tus vínculos en <Link href="/perfil/cuentas" className="link-arrow">Cuentas vinculadas →</Link> o revisa tus <Link href="/perfil/membresia" className="link-arrow">Planes →</Link>.</p>
+        <div className="panel panel-pad grid gap-3" data-testid="soporte-discord">
+          <div className="eyebrow">¿Prefieres chatear?</div>
+          <p className="small muted">Abre un ticket privado en nuestro Discord: entra en el canal <b style={{ color: "var(--gris-1)" }}>🎫・tickets</b> y pulsa «Abrir ticket». Te atiende el mismo equipo de soporte.</p>
+          <div className="flex flex-wrap gap-3">
+            <a href={DISCORD_VANTS} target="_blank" rel="noreferrer" className="btn btn-sm btn-rojo">Abrir Discord de VANTS</a>
+            <Link href="/perfil/cuentas" className="btn btn-sm btn-ghost">Revisar mis cuentas</Link>
+          </div>
         </div>
       </div>
     </div>
