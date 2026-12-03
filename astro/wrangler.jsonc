@@ -1,0 +1,8 @@
+// vants.cc en Astro · vista previa en https://nueva.vants.cc (no toca la web de producción).
+{
+  "name": "vants-astro",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "nueva.vants.cc", "custom_domain": true }],
+  "observability": { "enabled": true }
+}

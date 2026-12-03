@@ -1,0 +1,124 @@
+---
+import Base from "../layouts/Base.astro";
+import TarjetaTorneo from "../components/TarjetaTorneo.astro";
+import { JUEGOS, clips, jugadores, torneos } from "../lib/vants";
+
+// Datos en vivo (mismas APIs que vants.cc). Si una falla, la sección se muestra vacía sin romper la página.
+const [proximos, enCurso, ultimosClips, ranking] = await Promise.all([torneos("upcoming", 12), torneos("ongoing", 6), clips(), jugadores()]);
+const destacados = [...enCurso, ...proximos].slice(0, 6);
+Astro.response.headers.set("cache-control", "public, max-age=60, s-maxage=60");
+---
+<Base>
+  <!-- Portada -->
+  <section class="foco relative isolate overflow-hidden border-b border-linea">
+    <img src="/img/arena.webp" alt="" class="absolute inset-0 -z-10 size-full object-cover opacity-35" fetchpriority="high" transition:name="arena" />
+    <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_15%_0%,rgba(255,13,46,.35),transparent_55%),linear-gradient(180deg,rgba(5,5,10,.1),#05050a_95%)]"></div>
+    <div class="wrap grid gap-14 py-24 md:py-32 lg:grid-cols-[1.2fr_.8fr] lg:items-center">
+      <div>
+        <p class="eyebrow" data-aparece>Temporada S4 · Venezuela y LATAM</p>
+        <h1 class="text-[clamp(52px,9vw,120px)] leading-[0.85] font-extrabold" data-aparece style="--retraso:80ms">
+          Compete.<br />Connect.<br /><span class="inline-block bg-gradient-to-r from-rojo via-rojo-2 to-oro bg-clip-text text-transparent [animation:barrido_1.2s_.3s_both]">Dominate.</span>
+        </h1>
+        <p class="sub" data-aparece style="--retraso:160ms">Torneos con bracket, ranking verificado, clips y comunidad para 9 juegos. Inscríbete, juega y sube de rango.</p>
+        <div class="mt-9 flex flex-wrap gap-3" data-aparece style="--retraso:240ms">
+          <a href="/torneos" class="btn text-[16px]">Ver torneos</a>
+          <a href="/membresias" class="btn-sec text-[16px]">Hazte PRO</a>
+        </div>
+      </div>
+      <div class="relative" data-aparece style="--retraso:300ms">
+        <div class="absolute -inset-8 -z-10 animate-pulso rounded-full bg-rojo/20 blur-3xl"></div>
+        <div class="tarjeta animate-flotar p-6" data-inclina>
+          <div class="flex items-center justify-between">
+            <span class="chip"><span class="size-2 rounded-full bg-rojo shadow-[0_0_12px] shadow-rojo"></span>{enCurso.length ? "En curso" : "Próximo"}</span>
+            <span class="font-mono text-[12px] text-tenue">{destacados[0]?.game.nombre ?? "VANTS"}</span>
+          </div>
+          <p class="mt-6 font-display text-[34px] leading-none font-extrabold text-white uppercase">{destacados[0]?.nombre ?? "Nuevos torneos cada semana"}</p>
+          <div class="mt-6 grid grid-cols-3 gap-3 text-center">
+            <div class="rounded-xl bg-alto p-3"><p class="font-display text-[28px] font-extrabold text-white" data-cuenta={proximos.length}>0</p><p class="text-[11px] tracking-wider text-tenue uppercase">Próximos</p></div>
+            <div class="rounded-xl bg-alto p-3"><p class="font-display text-[28px] font-extrabold text-white" data-cuenta={ranking.length}>0</p><p class="text-[11px] tracking-wider text-tenue uppercase">Jugadores</p></div>
+            <div class="rounded-xl bg-alto p-3"><p class="font-display text-[28px] font-extrabold text-white" data-cuenta={JUEGOS.length}>0</p><p class="text-[11px] tracking-wider text-tenue uppercase">Juegos</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cinta de juegos -->
+  <section class="overflow-hidden border-b border-linea bg-carbon py-5" aria-label="Juegos">
+    <div class="flex w-max animate-cinta gap-12 hover:[animation-play-state:paused]">
+      {[...JUEGOS, ...JUEGOS].map((j) => <span class="font-display text-[26px] font-extrabold tracking-wider whitespace-nowrap text-tenue uppercase">{j.nombre} <span class="text-rojo">/</span></span>)}
+    </div>
+  </section>
+
+  <!-- Torneos -->
+  <section class="wrap py-24">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div><p class="eyebrow" data-aparece>Compite</p><h2 class="titulo" data-aparece>Torneos</h2></div>
+      <a href="/torneos" class="btn-sec" data-aparece>Todos los torneos →</a>
+    </div>
+    <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {destacados.map((t, i) => <TarjetaTorneo torneo={t} retraso={i * 70} />)}
+      {destacados.length === 0 && <p class="tarjeta col-span-full p-10 text-center text-gris">Estamos preparando la próxima jornada. Vuelve pronto.</p>}
+    </div>
+  </section>
+
+  <!-- Juegos -->
+  <section class="border-y border-linea bg-carbon py-24">
+    <div class="wrap">
+      <p class="eyebrow" data-aparece>9 juegos</p>
+      <h2 class="titulo" data-aparece>Elige tu arena</h2>
+      <div class="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
+        {JUEGOS.map((j, i) => (
+          <a href={`/torneos?juego=${j.slug}`} class="group relative block aspect-[3/4] overflow-hidden rounded-2xl border border-linea no-underline" data-aparece data-inclina style={`--retraso:${i * 50}ms`}>
+            <img src={`/img/juegos/${j.slug}.webp`} alt="" loading="lazy" class="size-full object-cover transition duration-500 group-hover:scale-110" />
+            <span class="absolute inset-0 bg-gradient-to-t from-negro via-negro/30 to-transparent"></span>
+            <span class="absolute inset-x-4 bottom-4 font-display text-[22px] leading-none font-extrabold text-white uppercase">{j.nombre}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Ranking y clips -->
+  <section class="wrap grid gap-6 py-24 lg:grid-cols-[.9fr_1.1fr]">
+    <div class="tarjeta p-7" data-aparece>
+      <div class="flex items-center justify-between"><h2 class="text-[34px]">Top jugadores</h2><a href="/ranking" class="text-[14px] text-gris hover:text-white">Ranking →</a></div>
+      <ol class="mt-6 grid gap-2">
+        {ranking.slice(0, 6).map((j, i) => (
+          <li class="flex items-center gap-4 rounded-xl bg-alto/60 px-4 py-3">
+            <span class:list={["w-6 font-display text-[22px] font-extrabold", i === 0 ? "text-oro" : i < 3 ? "text-white" : "text-tenue"]}>{i + 1}</span>
+            {j.avatar ? <img src={j.avatar} alt="" class="size-9 rounded-lg object-cover" loading="lazy" /> : <span class="grid size-9 place-items-center rounded-lg bg-linea font-display font-extrabold">{j.nick.slice(0, 2).toUpperCase()}</span>}
+            <span class="flex-1 truncate font-semibold">{j.nick}</span>
+            <span class="font-mono text-[14px] text-oro">{j.xp.toLocaleString("es")} XP</span>
+          </li>
+        ))}
+        {ranking.length === 0 && <li class="text-gris">El ranking se está actualizando.</li>}
+      </ol>
+    </div>
+    <div data-aparece style="--retraso:120ms">
+      <div class="flex items-end justify-between"><h2 class="text-[34px]">Clips de la comunidad</h2><a href="/clips" class="text-[14px] text-gris hover:text-white">Ver clips →</a></div>
+      <div class="mt-6 grid gap-4 sm:grid-cols-2">
+        {ultimosClips.slice(0, 4).map((c) => (
+          <a href="/clips" class="group tarjeta block overflow-hidden no-underline" data-inclina>
+            <div class="relative aspect-video bg-alto">
+              {c.miniatura ? <img src={c.miniatura} alt="" loading="lazy" class="size-full object-cover transition duration-500 group-hover:scale-105" /> : <div class="size-full bg-[radial-gradient(circle_at_30%_20%,rgba(255,13,46,.3),transparent_60%)]"></div>}
+              <span class="absolute inset-0 grid place-items-center"><span class="grid size-11 place-items-center rounded-full bg-rojo/90 text-white transition group-hover:scale-110">▶</span></span>
+            </div>
+            <p class="truncate p-3 text-[14px] font-semibold">{c.titulo || "Clip"} <span class="text-tenue">· {c.autor || "VANTS"}</span></p>
+          </a>
+        ))}
+        {ultimosClips.length === 0 && <p class="tarjeta col-span-full p-8 text-center text-gris">Aún no hay clips públicos.</p>}
+      </div>
+    </div>
+  </section>
+
+  <!-- Llamada final -->
+  <section class="wrap">
+    <div class="foco relative overflow-hidden rounded-3xl border border-rojo/40 p-10 md:p-16" data-aparece>
+      <div class="absolute -top-24 -right-24 -z-10 size-96 animate-pulso rounded-full bg-rojo/25 blur-3xl"></div>
+      <h2 class="titulo max-w-3xl">Tu próximo torneo empieza aquí</h2>
+      <p class="sub">Crea tu cuenta, únete a un equipo y compite. Con VANTS PRO te inscribes sin fee y tienes cola prioritaria en Ranked.</p>
+      <div class="mt-8 flex flex-wrap gap-3"><a href="https://vants.cc/torneos" class="btn text-[16px]">Compite ahora</a><a href="/membresias" class="btn-sec text-[16px]">Ver planes</a></div>
+    </div>
+  </section>
+</Base>

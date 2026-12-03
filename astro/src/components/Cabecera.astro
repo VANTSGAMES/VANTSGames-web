@@ -1,0 +1,39 @@
+---
+const ruta = Astro.url.pathname.replace(/\/$/, "") || "/";
+const NAV = [
+  { href: "/", label: "Inicio" },
+  { href: "/torneos", label: "Torneos" },
+  { href: "/ranking", label: "Ranking" },
+  { href: "/clips", label: "Clips" },
+  { href: "/membresias", label: "Membresías" },
+];
+---
+<header class="sticky top-0 z-50 border-b border-linea/60 bg-negro/75 backdrop-blur-xl" transition:persist="cabecera">
+  <div class="wrap flex h-16 items-center gap-6">
+    <a href="/" class="flex items-center gap-2.5 no-underline" aria-label="VANTS GAMES, inicio">
+      <img src="/brand/vants-mark.svg" alt="" width="30" height="30" transition:name="marca" />
+      <span class="font-display text-[22px] font-extrabold tracking-wider text-white">VANTS</span>
+    </a>
+    <nav class="ml-6 hidden items-center gap-1 lg:flex" aria-label="Principal">
+      {NAV.map((n) => (
+        <a href={n.href} aria-current={ruta === n.href ? "page" : undefined}
+          class:list={["relative rounded-lg px-3 py-2 text-[14px] font-semibold no-underline transition", ruta === n.href ? "text-white" : "text-gris hover:text-white"]}>
+          {n.label}
+          {ruta === n.href && <span class="absolute inset-x-3 -bottom-[13px] h-0.5 rounded-full bg-rojo" transition:name="nav-activo" />}
+        </a>
+      ))}
+    </nav>
+    <div class="ml-auto flex items-center gap-2">
+      <a href="https://vants.cc/perfil" class="btn-sec hidden min-h-10 px-4 text-[14px] sm:inline-flex">Entrar</a>
+      <a href="https://vants.cc/torneos" class="btn min-h-10 px-4 text-[14px]">Compite</a>
+      <details class="relative lg:hidden">
+        <summary class="list-none rounded-lg p-2 text-gris marker:content-none" aria-label="Menú">
+          <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </summary>
+        <nav class="tarjeta absolute right-0 mt-3 grid w-56 gap-1 p-2" aria-label="Móvil">
+          {NAV.map((n) => <a href={n.href} class="rounded-lg px-3 py-2.5 font-semibold text-gris no-underline hover:bg-alto hover:text-white">{n.label}</a>)}
+        </nav>
+      </details>
+    </div>
+  </div>
+</header>
