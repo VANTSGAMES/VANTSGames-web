@@ -54,6 +54,7 @@ const Apps = lazy(() => import("./pages/Apps"));
 const Rankeds = lazy(() => import("./pages/Rankeds"));
 const Patrocinadores = lazy(() => import("./pages/Patrocinadores"));
 const Guia = lazy(() => import("./pages/Guia"));
+const Servicios = lazy(() => import("./pages/Servicios"));
 
 /** URLs de la web anterior → equivalente en la nueva (enlaces externos, buscadores, Auth0/Stripe). */
 const ANTIGUAS: [string, string][] = [
@@ -100,6 +101,7 @@ function Rutas() {
           <Route path="/patrocinadores" component={Patrocinadores} />
           <Route path="/patrocinantes">{() => <Redirect to="/patrocinadores" replace />}</Route>
           <Route path="/guia" component={Guia} />
+          <Route path="/servicios" component={Servicios} />
           <Route path="/control">{() => <Privado what="VANTS Control"><Control /></Privado>}</Route>
           <Route path="/arena-3d" component={Arena3D} />
           <Route path="/agenda">{() => <Privado what="la agenda de torneos"><Agenda modo="agenda" /></Privado>}</Route>

@@ -1,0 +1,50 @@
+name: "Astro · vista previa en nueva.vants.cc"
+
+# vants.cc en Astro (carpeta astro/). Publica la vista previa en https://nueva.vants.cc
+# desde las ramas claude/astro-*. No toca el Worker `vants` ni https://vants.cc.
+on:
+  push:
+    branches: ["claude/astro-**"]
+    paths: ["astro/**", ".github/workflows/astro-preview.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: astro-preview
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: astro } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - name: Instalar y compilar
+        run: |
+          npm ci
+          npx astro build
+      - name: Desplegar en Cloudflare Workers (vants-astro)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 8f2424e95fec4860e19257226f209fbc
+        run: npx -y wrangler@4 deploy
+      - name: Comprobar la vista previa
+        run: |
+          set -u
+          ok=1
+          # El subdominio nuevo puede tardar en resolver la primera vez.
+          for i in $(seq 1 12); do c=$(curl -s -o /dev/null -w '%{http_code}' https://nueva.vants.cc/ || true); [ "$c" = 200 ] && break; sleep 10; done
+          for r in / /torneos /ranking /clips /membresias /app /juegos/valorant /juegos/cs2; do
+            c=$(curl -s -o p.html -w '%{http_code}' "https://nueva.vants.cc$r"); echo "$r -> $c"
+            [ "$c" = 200 ] || ok=0
+          done
+          grep -q 'vants.cc/membresias#plan-pro' <(curl -s https://nueva.vants.cc/membresias) && echo "Membresías: botón de pago apunta al checkout de vants.cc" || { echo "Membresías: falta el enlace al checkout"; ok=0; }
+          c=$(curl -s -o /dev/null -w '%{http_code}' https://nueva.vants.cc/juegos/no-existe); echo "/juegos/no-existe -> $c (esperado 404)"; [ "$c" = 404 ] || ok=0
+          echo "Contadores de la portada (próximos, jugadores, juegos):"
+          curl -s https://nueva.vants.cc/ | grep -o 'data-cuenta="[0-9]*"' | head -3
+          n=$(curl -s https://nueva.vants.cc/ranking | grep -c '<tr class="border-t' || true); echo "Filas del ranking: $n"
+          [ $ok = 1 ]

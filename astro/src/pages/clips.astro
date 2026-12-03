@@ -1,0 +1,22 @@
+---
+import Base from "../layouts/Base.astro";
+import { clips } from "../lib/vants";
+const lista = await clips();
+Astro.response.headers.set("cache-control", "public, max-age=60, s-maxage=60");
+---
+<Base titulo="Clips · VANTS GAMES" descripcion="Las mejores jugadas de la comunidad de VANTS GAMES.">
+  <section class="wrap py-20">
+    <p class="eyebrow" data-aparece>Comunidad</p>
+    <h1 class="titulo" data-aparece>Clips</h1>
+    <p class="sub" data-aparece>Jugadas subidas desde VANTS PC, VANTS Clipper y vants.cc. <a href="https://clipper.vants.cc" class="text-rojo">Sube las tuyas</a>.</p>
+    <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {lista.map((c, i) => (
+        <article class="tarjeta overflow-hidden" data-aparece style={`--retraso:${(i % 6) * 60}ms`}>
+          <video src={c.video!} poster={c.miniatura || undefined} controls preload="none" playsinline class="aspect-video w-full bg-black"></video>
+          <div class="p-4"><h2 class="truncate font-sans text-[15px] font-semibold tracking-normal normal-case">{c.titulo || "Clip"}</h2><p class="text-[13px] text-tenue">{c.autor || "VANTS"}</p></div>
+        </article>
+      ))}
+      {lista.length === 0 && <p class="tarjeta col-span-full p-10 text-center text-gris">Aún no hay clips públicos.</p>}
+    </div>
+  </section>
+</Base>

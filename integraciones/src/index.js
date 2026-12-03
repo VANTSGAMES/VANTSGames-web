@@ -19,8 +19,11 @@
 import { rutasComunidad, refrescarRanking, guardarRanking, esOwner } from './comunidad.js';
 import { rutasJuegos, equipoFaceit } from './juegos.js';
 import { rutasValotracker, cronValotracker } from './valotracker.js';
-import { identidades } from './perfiles.js';
+import { avisarClipsNuevos } from './avisosDiscord.js';
+import { identidades, identidadDe } from './perfiles.js';
 import { rutasExtras, nickDe } from './extras.js';
+import { rutasSoporte } from './soporte.js';
+import { rutasMarcas } from './marcas.js';
 import { rutasEpic } from './epic.js';
 import { rutasAuth, verificarJwtDual } from './auth.js';
 import { rutasAppCheck } from './appCheck.js';
@@ -423,6 +426,14 @@ async function rutas(req, env, url) {
   if (rx) return rx;
 
   // VALORANT desde ValoTracker (roles del Discord de VANTS): ranking y estado públicos
+  // Propuestas de marcas desde /patrocinadores (público, con anti-spam)
+  const rmar = await rutasMarcas(req, env, url, p, m, { json });
+  if (rmar) return rmar;
+
+  // Soporte desde la web (/perfil/soporte): D1 + aviso en el canal de staff de Discord
+  const rs = await rutasSoporte(req, env, url, p, m, { json, usuario }, { nickDe, pidDe: async (s2) => { const i = await identidadDe(env.DB, s2); return i ? i.pid : null; } });
+  if (rs) return rs;
+
   const rv = await rutasValotracker(req, env, url, p, m, { json, cacheado, usuario, estado, esOwner, identidades });
   if (rv) return rv;
 
@@ -568,6 +579,10 @@ export default {
           details: { cron: 'directos', error: String(e) },
         });
       }
+      try {
+        const c = await avisarClipsNuevos(env, estado, { pidDe: async (s) => { const i = await identidadDe(env.DB, s); return i ? i.pid : null; } });
+        if (c.motivo && c.motivo !== 'inicio') console.log(JSON.stringify({ tipo: 'cron_clips_discord', ...c }));
+      } catch (e) { console.error('cron_clips_discord', String(e)); }
       try {
         const v = await cronValotracker(env, estado);
         if (!v.omitido && !v.ok) console.error('cron_valotracker', v.error);

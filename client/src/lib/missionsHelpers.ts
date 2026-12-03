@@ -71,7 +71,7 @@ export const WEEKLY_MISSIONS: WeeklyMissionDef[] = [
     code: "weekly-clip",
     title: "Sube 1 clip esta semana",
     description:
-      "Comparte una jugada desde tu equipo o enlaza tu clip de Twitch/Kick en el juego correspondiente.",
+      "Graba una jugada con VANTS PC (F8) y súbela desde el Launcher en el juego correspondiente.",
     category: "clips",
     target: 1,
     xp: 150,

@@ -17,6 +17,7 @@ import { avisarClipDiscord } from './avisosDiscord.js';
 // Dominio oficial de este Worker (ruta int.vants.cc/*). Se guarda en las URLs de los clips.
 const INT_URL = 'https://int.vants.cc';
 
+ claude/clips-a-discord
 // Anuncia en el canal de clips de Discord un clip público recién publicado (best-effort).
 async function anunciarClip(env, sub, id) {
   try {
@@ -27,6 +28,12 @@ async function anunciarClip(env, sub, id) {
     if (!r.enviado) console.log(JSON.stringify({ tipo: 'clip_discord', id, ...r }));
   } catch (e) { console.error('clip_discord', String(e)); }
 }
+
+// Clips que se muestran en la web: solo los vídeos subidos a VANTS (desde el
+// launcher VANTS PC → clips.vants.cc, o desde la web). Los enlaces de YouTube,
+// Twitch, Kick, FACEIT… se guardan pero no se muestran.
+export const SQL_CLIP_VISIBLE = "plataforma = 'subido'";
+ main
 const JUEGOS = ['valorant', 'cs2', 'fortnite', 'fc27', 'smash', 'warzone', 'freefire', 'lol', 'wildrift', 'mlbb', 'clashroyale', 'otro'];
 const normalizarJuego = (v) => {
   const s = String(v || '').trim().toLowerCase();
@@ -68,155 +75,7 @@ export async function nickDe(db, sub) {
 
 /* ------------------------------------------------------------ clips */
 
-// Devuelve { plataforma, embed, miniatura, id } o null si el enlace no es válido.
-export function analizarClip(raw) {
-  let u;
-  try { u = new URL(String(raw || '').trim()); } catch { return null; }
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
-  const h = u.hostname.replace(/^www\.|^m\./, '').toLowerCase();
-  // Twitch exige el dominio que incrusta el reproductor: la web oficial.
-  const parent = 'vants.cc&parent=www.vants.cc';
-  let m;
-  if (h === 'youtu.be' && (m = u.pathname.match(/^\/([\w-]{11})/))) return yt(m[1]);
-  if (h === 'youtube.com') {
-    if (u.searchParams.get('v') && /^[\w-]{11}$/.test(u.searchParams.get('v'))) return yt(u.searchParams.get('v'));
-    if ((m = u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{11})/))) return yt(m[1]);
-  }
-  if (h === 'clips.twitch.tv' && (m = u.pathname.match(/^\/([\w-]{3,120})/))) return tw(m[1]);
-  if (h === 'twitch.tv' && (m = u.pathname.match(/^\/[\w]+\/clip\/([\w-]{3,120})/))) return tw(m[1]);
-  if (h === 'twitch.tv' && (m = u.pathname.match(/^\/videos\/(\d+)/))) return { plataforma: 'twitch', id: m[1], embed: 'https://player.twitch.tv/?video=' + m[1] + '&parent=' + parent + '&autoplay=false', miniatura: null };
-  if (h === 'kick.com' && (m = u.pathname.match(/^\/([\w-]+)\/clips\/(clip_[\w]+)/))) return { plataforma: 'kick', id: m[2], canal: m[1], embed: null, miniatura: null };
-  if (h === 'kick.com' && /^clip_[\w]+$/.test(u.searchParams.get('clip') || '')) return { plataforma: 'kick', id: u.searchParams.get('clip'), canal: u.pathname.split('/')[1] || null, embed: null, miniatura: null };
-  if (h === 'medal.tv' && (m = u.pathname.match(/\/clips\/([\w-]+)/))) return { plataforma: 'medal', id: m[1], embed: 'https://medal.tv/clip/' + m[1] + '?autoplay=0', miniatura: null };
-  if (h === 'streamable.com' && (m = u.pathname.match(/^\/(?:e\/)?([a-z0-9]{4,12})$/i))) return { plataforma: 'streamable', id: m[1], embed: 'https://streamable.com/e/' + m[1], miniatura: null };
-  if (h === 'outplayed.tv' || h.endsWith('.outplayed.tv')) return { plataforma: 'outplayed', id: u.pathname, embed: null, miniatura: null };
-  // FACEIT: los vídeos de faceit.com/<idioma>/players/<nick>/videos/<id> son clips de Allstar.
-  if (h === 'faceit.com' && (m = u.pathname.match(/\/players\/[^/]+\/videos\/([0-9a-f]{24})/i))) return fc(m[1].toLowerCase());
-  if (h === 'allstar.gg' && /^[0-9a-f]{24}$/i.test(u.searchParams.get('clip') || '')) return fc(u.searchParams.get('clip').toLowerCase());
-  if (h === 'allstar.gg' && (m = u.pathname.match(/^\/clip\/([0-9a-f]{24})/i))) return fc(m[1].toLowerCase());
-  return null;
-  function fc(id) { return { plataforma: 'faceit', id, embed: 'https://allstar.gg/iframe?clip=' + id + '&known=true&platform=FACEIT&useCase=BP', miniatura: null }; }
-  function yt(id) { return { plataforma: 'youtube', id, embed: 'https://www.youtube-nocookie.com/embed/' + id, miniatura: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' }; }
-  function tw(id) { return { plataforma: 'twitch', id, embed: 'https://clips.twitch.tv/embed?clip=' + id + '&parent=' + parent + '&autoplay=false', miniatura: null }; }
-}
-
-async function datosClipFaceit(id) {
-  const r = await fetch('https://www.faceit.com/api/allstar/v1/clips/' + id, { headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130 Safari/537.36' } });
-  if (!r.ok) return null;
-  const j = await r.json().catch(() => null);
-  const c = j && j.payload;
-  if (!c) return null;
-  const ok = (v) => { try { const x = new URL(String(v || '')); return x.protocol === 'https:' && /(^|\.)allstar\.gg$/.test(x.hostname) ? x.toString().slice(0, 400) : null; } catch { return null; } };
-  return { title: c.title || null, thumbnail_url: ok(c.thumbnail_url) };
-}
-
-async function twitchHeaders(env, H) {
-  if (!env.TWITCH_CLIENT_ID || !env.TWITCH_CLIENT_SECRET) return null;
-  const tk = await H.cacheado('tok:twitch:x', 3000_000, async () => {
-    const r = await fetch('https://id.twitch.tv/oauth2/token', {
-      method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ grant_type: 'client_credentials', client_id: env.TWITCH_CLIENT_ID, client_secret: env.TWITCH_CLIENT_SECRET }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!j.access_token) throw new Error('token_twitch');
-    return j.access_token;
-  });
-  return { Authorization: 'Bearer ' + tk, 'Client-Id': env.TWITCH_CLIENT_ID };
-}
-
-async function datosClipTwitch(env, H, id) {
-  const hd = await twitchHeaders(env, H).catch(() => null);
-  if (!hd) return null;
-  const r = await fetch('https://api.twitch.tv/helix/clips?id=' + encodeURIComponent(id), { headers: hd });
-  const j = await r.json().catch(() => ({}));
-  return (j.data || [])[0] || null;
-}
-
-const TWITCH_JUEGOS = {
-  '516575': 'valorant',
-  '32399': 'cs2',
-  '33214': 'fortnite',
-  '2011938005': 'fc27',
-  '143106037': 'fc27',
-  '1745202732': 'fc27',
-  '504461': 'smash',
-  '512710': 'warzone',
-  '502732': 'freefire',
-  '21779': 'lol',
-  '514858': 'wildrift',
-  '512923': 'mlbb',
-  '491168': 'clashroyale',
-};
-const juegoTwitch = (gid) => TWITCH_JUEGOS[String(gid || '')] || 'otro';
-
-// Clips del canal de Twitch del jugador (los más vistos de los últimos 180 días).
-async function clipsTwitchCanal(env, H, login) {
-  if (!login) return [];
-  return H.cacheado('twclips:' + login, 600_000, async () => {
-    const hd = await twitchHeaders(env, H).catch(() => null);
-    if (!hd) return [];
-    const ru = await fetch('https://api.twitch.tv/helix/users?login=' + encodeURIComponent(login), { headers: hd });
-    const u = ((await ru.json().catch(() => ({}))).data || [])[0];
-    if (!u) return [];
-    const desde = new Date(Date.now() - 180 * 864e5).toISOString();
-    const rc = await fetch('https://api.twitch.tv/helix/clips?first=24&started_at=' + desde + '&broadcaster_id=' + u.id, { headers: hd });
-    const cs = (await rc.json().catch(() => ({}))).data || [];
-    return cs.map((c) => ({
-      id: 'tw_' + c.id, origen: 'twitch', plataforma: 'twitch', url: c.url, titulo: c.title, juego: juegoTwitch(c.game_id),
-      miniatura: c.thumbnail_url || null, embed: 'https://clips.twitch.tv/embed?clip=' + c.id + '&parent=vants.cc&parent=www.vants.cc&autoplay=false',
-      vistas: c.view_count, duracion: c.duration, creado: c.created_at, autor: c.creator_name, propio: false,
-    }));
-  });
-}
-
 const UA_NAV = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
-async function kickJson(path) {
-  const r = await fetch('https://kick.com/api/v2' + path, { headers: { 'User-Agent': UA_NAV, Accept: 'application/json' } });
-  if (!r.ok) throw new Error('kick_' + r.status);
-  return r.json();
-}
-const juegoKick = (c) => {
-  const n = String((c && (c.slug || c.name)) || '').toLowerCase();
-  if (n.includes('valorant')) return 'valorant';
-  if (/counter|cs2|cs-2/.test(n)) return 'cs2';
-  if (n.includes('fortnite')) return 'fortnite';
-  if (/ea[- ]?sports[- ]?fc|\bfc[- ]?2[4-9]\b|fifa/.test(n)) return 'fc27';
-  if (n.includes('smash')) return 'smash';
-  if (/warzone|call[- ]?of[- ]?duty/.test(n)) return 'warzone';
-  if (/free[- ]?fire/.test(n)) return 'freefire';
-  if (/wild[- ]?rift/.test(n)) return 'wildrift';
-  if (/league[- ]?of[- ]?legends|\blol\b/.test(n)) return 'lol';
-  if (/mobile[- ]?legends|mlbb/.test(n)) return 'mlbb';
-  if (/clash[- ]?royale/.test(n)) return 'clashroyale';
-  return 'otro';
-};
-
-async function datosClipKick(id) {
-  const j = await kickJson('/clips/' + encodeURIComponent(id));
-  const c = j && j.clip;
-  return c ? { titulo: c.title, video: c.video_url || c.clip_url || null, miniatura: c.thumbnail_url || null, juego: juegoKick(c.category), canal: c.channel && c.channel.slug } : null;
-}
-
-// Clips del canal de Kick del jugador (los últimos 24).
-async function clipsKickCanal(H, canal) {
-  if (!canal) return [];
-  return H.cacheado('kkclips:' + canal, 600_000, async () => {
-    const j = await kickJson('/channels/' + encodeURIComponent(canal) + '/clips?sort=date&time=all');
-    return ((j && j.clips) || []).slice(0, 24).map((c) => ({
-      id: 'kk_' + c.id, origen: 'kick', plataforma: 'kick', url: 'https://kick.com/' + canal + '/clips/' + c.id, titulo: c.title, juego: juegoKick(c.category),
-      miniatura: c.thumbnail_url || null, embed: null, video: c.video_url || c.clip_url || null,
-      vistas: c.views ?? c.view_count ?? null, duracion: c.duration, creado: c.created_at, autor: (c.creator && c.creator.username) || canal, propio: false,
-    }));
-  });
-}
-
-async function canalKickDe(db, sub) {
-  const c = await db.prepare('SELECT kick FROM integ_canales WHERE auth0_sub = ?').bind(sub).first().catch(() => null);
-  if (c && c.kick) return c.kick.toLowerCase();
-  const l = await db.prepare("SELECT handle FROM vants_links WHERE auth0_sub = ? AND platform = 'kick'").bind(sub).first().catch(() => null);
-  return l && l.handle ? String(l.handle).toLowerCase() : null;
-}
-
 // Clips subidos desde el ordenador (vitrina vants-clips del Worker principal).
 async function clipsSubidos(env, H, subs) {
   const j = await H.cacheado('featured', 60_000, async () => {
@@ -230,13 +89,6 @@ async function clipsSubidos(env, H, subs) {
     id: c.id, origen: 'subido', plataforma: 'vants', url: c.video, titulo: c.titulo, juego: normalizarJuego(c.juego),
     miniatura: c.thumb || null, embed: null, video: c.video, duracion: c.dur, creado: c.fecha, autor: c.nick, propio: true,
   }));
-}
-
-async function canalTwitchDe(db, sub) {
-  const c = await db.prepare('SELECT twitch FROM integ_canales WHERE auth0_sub = ?').bind(sub).first().catch(() => null);
-  if (c && c.twitch) return c.twitch.toLowerCase();
-  const l = await db.prepare("SELECT handle FROM vants_links WHERE auth0_sub = ? AND platform = 'twitch'").bind(sub).first().catch(() => null);
-  return l && l.handle ? String(l.handle).toLowerCase() : null;
 }
 
 const isoD1 = (v) => (v && !/[TZ]/.test(v) ? v.replace(' ', 'T') + 'Z' : v);
@@ -358,7 +210,7 @@ export async function rutasExtras(req, env, url, p, m, H) {
     await preparar(env);
     const juego = url.searchParams.get('juego');
     const rs = await env.DB.prepare(
-      'SELECT id, nick, url, plataforma, embed, miniatura, titulo, juego, publico, creado, video FROM integ_clips WHERE publico = 1 ' + (juego && JUEGOS.includes(juego) ? 'AND juego = ? ' : '') + 'ORDER BY creado DESC LIMIT 48'
+      'SELECT id, nick, url, plataforma, embed, miniatura, titulo, juego, publico, creado, video FROM integ_clips WHERE publico = 1 AND ' + SQL_CLIP_VISIBLE + ' ' + (juego && JUEGOS.includes(juego) ? 'AND juego = ? ' : '') + 'ORDER BY creado DESC LIMIT 48'
     ).bind(...(juego && JUEGOS.includes(juego) ? [juego] : [])).all();
     return H.json({ ok: true, clips: (rs.results || []).map((r) => ({ ...filaClip(r), propio: false })) }, 200, { 'Cache-Control': 'public, max-age=60' });
   }
@@ -481,26 +333,15 @@ export async function rutasExtras(req, env, url, p, m, H) {
   if (p === '/clips/mios' && m === 'GET') {
     const ident = await identidadDe(env.DB, sub).catch(() => null);
     const subs = ident ? ident.subs : [sub];
-    const rs = await env.DB.prepare('SELECT id, nick, url, plataforma, embed, miniatura, titulo, juego, publico, creado, video FROM integ_clips WHERE auth0_sub IN (' + subs.map(() => '?').join(',') + ') ORDER BY creado DESC LIMIT 200').bind(...subs).all();
-    let canal = await canalTwitchDe(env.DB, sub), kick = await canalKickDe(env.DB, sub);
-    for (const s2 of subs) { if (!canal) canal = await canalTwitchDe(env.DB, s2); if (!kick) kick = await canalKickDe(env.DB, s2); }
-    let twitch = [], errorTwitch = null, kk = [], errorKick = null;
-    const [rt, rk, subidos] = await Promise.all([
-      clipsTwitchCanal(env, H, canal).catch((e) => { errorTwitch = String(e.message || e); return []; }),
-      clipsKickCanal(H, kick).catch((e) => { errorKick = String(e.message || e); return []; }),
-      clipsSubidos(env, H, subs),
-    ]);
-    twitch = rt; kk = rk;
-    const propios = new Set((rs.results || []).map((r) => r.url));
+    const rs = await env.DB.prepare('SELECT id, nick, url, plataforma, embed, miniatura, titulo, juego, publico, creado, video FROM integ_clips WHERE ' + SQL_CLIP_VISIBLE + ' AND auth0_sub IN (' + subs.map(() => '?').join(',') + ') ORDER BY creado DESC LIMIT 200').bind(...subs).all();
+    // Solo vídeos subidos a VANTS (launcher o web): ya no se listan clips de canales de Twitch/Kick.
+    const subidos = await clipsSubidos(env, H, subs);
     const filas = (rs.results || []).map(filaClip);
-    return H.json({
-      ok: true, canal_twitch: canal, canal_kick: kick, clips: filas.filter((c) => !c.kv), subidos: [...filas.filter((c) => c.kv), ...subidos],
-      twitch: twitch.filter((c) => !propios.has(c.url)), kick: kk.filter((c) => !propios.has(c.url)),
-      error_twitch: errorTwitch, error_kick: errorKick,
-    });
+    return H.json({ ok: true, clips: [], subidos: [...filas, ...subidos], twitch: [], kick: [] });
   }
 
   if (p === '/clips' && m === 'POST') {
+claude/clips-a-discord
     const b = await req.json().catch(() => ({}));
     const info = analizarClip(b.url);
     if (!info) return H.json({ ok: false, error: 'enlace_invalido' }, 400);
@@ -534,8 +375,11 @@ export async function rutasExtras(req, env, url, p, m, H) {
     if (!r.meta || !r.meta.changes) return H.json({ ok: false, error: 'clip_repetido' }, 409);
     await anunciarClip(env, sub, id);
     return H.json({ ok: true, id });
-  }
 
+    // Publicar por enlace (YouTube, Twitch, Kick…) desactivado: los clips se suben desde VANTS PC.
+    return H.json({ ok: false, error: 'enlaces_desactivados' }, 410);
+main
+  }
   if (p === '/clips/subir' && m === 'POST') {
     if (!env.CLIPS_KV) return H.json({ ok: false, error: 'gh_no_config' }, 503);
     const len = parseInt(req.headers.get('content-length') || '0', 10);
