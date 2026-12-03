@@ -1,0 +1,48 @@
+---
+import Base from "../layouts/Base.astro";
+import { jugadores, rango } from "../lib/vants";
+const todos = await jugadores();
+const q = (Astro.url.searchParams.get("q") || "").trim().toLowerCase().slice(0, 40);
+const lista = q ? todos.filter((j) => j.nick.toLowerCase().includes(q)) : todos;
+const podio = q ? [] : lista.slice(0, 3);
+const puesto = new Map(todos.map((j, i) => [j.pid, i + 1]));
+Astro.response.headers.set("cache-control", "public, max-age=60, s-maxage=60");
+---
+<Base titulo="Ranking · VANTS GAMES" descripcion="Ranking de jugadores de VANTS GAMES por XP: torneos, misiones y logros.">
+  <section class="wrap py-20">
+    <p class="eyebrow" data-aparece>Clasificación oficial</p>
+    <h1 class="titulo" data-aparece>Ranking</h1>
+    <p class="sub" data-aparece>XP ganada en torneos, misiones semanales, logros y comunidad.</p>
+    <form action="/ranking" method="get" role="search" class="mt-6 flex max-w-md gap-2" data-aparece>
+      <input name="q" type="search" value={q} placeholder="Buscar jugador por nick" aria-label="Buscar jugador" class="h-12 flex-1 rounded-xl border border-linea bg-panel px-4 text-tinta placeholder:text-tenue focus:border-rojo focus:outline-none" />
+      <button class="btn">Buscar</button>
+    </form>
+    {q && <p class="mt-4 text-gris">{lista.length} resultado{lista.length === 1 ? "" : "s"} para «{q}» · <a href="/ranking" class="text-rojo">ver todos</a></p>}
+    <div class="mt-12 grid items-end gap-4 md:grid-cols-3">
+      {[1, 0, 2].map((i) => podio[i] && (
+        <div class:list={["tarjeta p-6 text-center", i === 0 ? "border-oro/50 md:pb-12" : ""]} data-aparece data-inclina style={`--retraso:${i * 120}ms`}>
+          <p class:list={["font-display text-[56px] leading-none font-extrabold", i === 0 ? "text-oro" : "text-white"]}>#{i + 1}</p>
+          <p class="mt-3 font-display text-[28px] font-extrabold text-white uppercase">{podio[i].nick}</p>
+          <p class="mt-1 text-[14px] text-gris">{rango(podio[i].xp)} · <span class="text-oro" data-cuenta={podio[i].xp}>0</span> XP</p>
+        </div>
+      ))}
+    </div>
+    <div class="tarjeta mt-8 overflow-x-auto" data-aparece>
+      <table class="w-full min-w-[520px] text-left text-[14px]">
+        <thead class="text-[12px] tracking-wider text-tenue uppercase"><tr><th class="p-4">#</th><th class="p-4">Jugador</th><th class="p-4">Rango</th><th class="p-4 text-right">XP</th><th class="p-4 text-right">ELO</th></tr></thead>
+        <tbody>
+          {lista.slice(0, 100).map((j, i) => (
+            <tr class="border-t border-linea/70 transition hover:bg-alto/50">
+              <td class="p-4 font-display text-[18px] font-extrabold text-tenue">{puesto.get(j.pid) ?? i + 1}</td>
+              <td class="p-4 font-semibold">{j.nick} {j.sello && <span class="chip ml-2 border-rojo/40 text-rojo">{j.sello}</span>}</td>
+              <td class="p-4 text-gris">{rango(j.xp)}</td>
+              <td class="p-4 text-right font-mono text-oro">{j.xp.toLocaleString("es")}</td>
+              <td class="p-4 text-right font-mono text-gris">{j.elo ?? "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {lista.length === 0 && <p class="p-10 text-center text-gris">{q ? "Ningún jugador coincide con esa búsqueda." : "El ranking se está actualizando."}</p>}
+    </div>
+  </section>
+</Base>
