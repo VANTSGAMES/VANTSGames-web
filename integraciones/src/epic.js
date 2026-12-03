@@ -43,6 +43,94 @@ const callbackUrl = (env, url) => env.EPIC_REDIRECT_URI || (url.origin + '/epic/
 const epicScope = (env) => (env.EPIC_SCOPE || 'basic_profile').trim();
 const volver = (env, q) => Response.redirect((env.SITE_URL || 'https://vants.cc') + '/perfil/cuentas?' + q, 302);
 const esContinuationEpic = (u) => typeof u === 'string' && /^https:\/\/(www\.)?epicgames\.com\//i.test(u);
+const escHtml = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+async function crearContinuacion(env, payload) {
+  const datos = b64u(enc.encode(JSON.stringify({ ...payload, e: Date.now() + 10 * 60_000 })));
+  return datos + '.' + (await firma(env, datos));
+}
+async function leerContinuacion(env, tok) {
+  const [datos, f] = String(tok || '').split('.');
+  if (!datos || !f || f !== (await firma(env, datos))) return null;
+  const o = JSON.parse(desB64u(datos));
+  return o && o.e > Date.now() ? o : null;
+}
+
+function renderPuenteEpic({ continuationUrl, signedToken, actionPath, cancelUrl, retryUrl, accion, aviso }) {
+  const accionTxt = escHtml(accion || 'SCOPE_CONSENT');
+  const avisoHtml = aviso
+    ? `<div class="aviso">${escHtml(aviso)}</div>`
+    : '';
+  const paso2 = signedToken
+    ? `<form method="POST" action="${escHtml(actionPath)}" style="margin:0">
+        <input type="hidden" name="token" value="${escHtml(signedToken)}">
+        <button type="submit" class="btn btn-primary">2. Ya acepté en Epic · Completar vinculación</button>
+      </form>`
+    : `<a class="btn btn-primary" href="${escHtml(retryUrl || cancelUrl)}">2. Ya acepté en Epic · Reintentar vinculación</a>`;
+
+  const html = `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Confirmar vinculación con Epic Games · VANTS</title>
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0a0b0e;color:#f3f4f6;font-family:Inter,system-ui,-apple-system,sans-serif;padding:24px}
+  .card{width:100%;max-width:460px;background:#12141a;border:1px solid #242834;border-radius:16px;padding:28px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+  .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a5b4fc;background:rgba(99,102,241,.14);border:1px solid rgba(99,102,241,.3);padding:4px 10px;border-radius:999px;margin-bottom:14px}
+  h1{margin:0 0 10px;font-size:21px;line-height:1.25}
+  p{margin:0 0 18px;font-size:14px;line-height:1.55;color:#9ca3af}
+  .steps{display:grid;gap:10px;margin:18px 0}
+  .btn{display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;font:600 14px/1.2 inherit;padding:13px 16px;border-radius:10px;border:1px solid transparent;cursor:pointer;transition:transform .12s,opacity .12s}
+  .btn:hover{opacity:.92}
+  .btn-epic{background:#1f232e;color:#fff;border-color:#343a4c}
+  .btn-primary{background:#e11d48;color:#fff}
+  .aviso{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);color:#fcd34d;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.45;margin-bottom:16px}
+  .foot{margin-top:16px;text-align:center}
+  .foot a{color:#9ca3af;font-size:13px;text-decoration:none}
+  .foot a:hover{color:#fff}
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="tag">Epic Games · ${accionTxt}</div>
+    <h1>Confirma los permisos en Epic Games</h1>
+    <p>Epic solicita una confirmación adicional antes de entregar tu cuenta a VANTS. Como la página de Epic termina en <strong>activate/complete</strong> sin redirigir de vuelta, mantén esta pestaña abierta:</p>
+    ${avisoHtml}
+    <div class="steps">
+      <a class="btn btn-epic" href="${escHtml(continuationUrl)}" target="_blank" rel="noopener noreferrer">1. Abrir confirmación en Epic Games ↗</a>
+      ${paso2}
+    </div>
+    <div class="foot"><a href="${escHtml(cancelUrl)}">Cancelar y volver a VANTS</a></div>
+  </main>
+</body>
+</html>`;
+  return new Response(html, {
+    status: 200,
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+  });
+}
+
+async function completarVinculoEpic(env, sub, t) {
+  let nombre = null;
+  try {
+    const a = await fetch(CUENTAS + '?accountId=' + encodeURIComponent(t.account_id), { headers: { Authorization: 'Bearer ' + t.access_token } });
+    const lista = await a.json();
+    nombre = (Array.isArray(lista) && lista[0] && lista[0].displayName) || null;
+  } catch { /* el nombre es opcional */ }
+  const otro = await env.DB.prepare('SELECT auth0_sub FROM integ_epic WHERE account_id = ?').bind(t.account_id).first();
+  if (otro && otro.auth0_sub !== sub) return volver(env, 'linkerr=epic_ya_vinculada');
+  await env.DB.prepare("INSERT INTO integ_epic (auth0_sub, account_id, display_name) VALUES (?, ?, ?) ON CONFLICT(auth0_sub) DO UPDATE SET account_id=excluded.account_id, display_name=excluded.display_name, actualizado=datetime('now')")
+    .bind(sub, t.account_id, nombre).run();
+  // No guardamos el token: solo hace falta el accountId. Se revoca en Epic.
+  fetch('https://api.epicgames.dev/epic/oauth/v2/revoke', {
+    method: 'POST',
+    headers: { Authorization: 'Basic ' + btoa(env.EPIC_CLIENT_ID + ':' + env.EPIC_CLIENT_SECRET), 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ token: t.access_token }),
+  }).catch(() => {});
+  return volver(env, 'linked=epic');
+}
 
 function resumen(d) {
   const s = d && d.stats && d.stats.all && d.stats.all.overall;
@@ -117,11 +205,30 @@ export async function rutasEpic(req, env, url, p, m, { json, cacheado, usuario }
     });
     const t = await r.json().catch(() => ({}));
     if (!r.ok || !t.account_id) {
-      // Si Epic requiere una acción correctiva (p. ej. aceptar políticas o permisos)
-      // y devuelve continuationUrl oficial de epicgames.com, redirigimos directo ahí.
+      // Si Epic requiere una acción correctiva (p. ej. SCOPE_CONSENT, políticas o permisos)
+      // y devuelve continuationUrl oficial de epicgames.com, abrimos nuestro puente VANTS
+      // para que el usuario confirme en nueva pestaña (sin quedar atrapado en /id/activate/complete)
+      // y luego intercambiamos continuation_token al pulsar "Completar vinculación".
       if (esContinuationEpic(t.continuationUrl)) {
-        console.warn(JSON.stringify({ tipo: 'epic_continuation', accion: t.correctiveAction || null, redirect }));
-        return Response.redirect(t.continuationUrl, 302);
+        console.warn(JSON.stringify({
+          tipo: 'epic_continuation',
+          accion: t.correctiveAction || null,
+          hasContinuation: !!t.continuation,
+          scope,
+          redirect,
+          desc: t.errorDescription || t.errorMessage || null,
+        }));
+        const signedToken = t.continuation
+          ? await crearContinuacion(env, { s: sub, c: t.continuation, u: t.continuationUrl, a: t.correctiveAction || 'SCOPE_CONSENT' })
+          : null;
+        return renderPuenteEpic({
+          continuationUrl: t.continuationUrl,
+          signedToken,
+          actionPath: '/epic/continuar',
+          cancelUrl: (env.SITE_URL || 'https://vants.cc') + '/perfil/cuentas',
+          retryUrl: (env.SITE_URL || 'https://vants.cc') + '/perfil/cuentas',
+          accion: t.correctiveAction,
+        });
       }
       // El motivo real del fallo viaja en el código: intercambio_epic_<status>_<errorCode>
       // Epic usa códigos con puntos (errors.com.epicgames.oauth.xxx): nos quedamos con el último tramo.
@@ -142,23 +249,60 @@ export async function rutasEpic(req, env, url, p, m, { json, cacheado, usuario }
       }));
       return volver(env, 'linkerr=intercambio_epic_' + r.status + '_' + motivo);
     }
-    let nombre = null;
-    try {
-      const a = await fetch(CUENTAS + '?accountId=' + encodeURIComponent(t.account_id), { headers: { Authorization: 'Bearer ' + t.access_token } });
-      const lista = await a.json();
-      nombre = (Array.isArray(lista) && lista[0] && lista[0].displayName) || null;
-    } catch { /* el nombre es opcional */ }
-    const otro = await env.DB.prepare('SELECT auth0_sub FROM integ_epic WHERE account_id = ?').bind(t.account_id).first();
-    if (otro && otro.auth0_sub !== sub) return volver(env, 'linkerr=epic_ya_vinculada');
-    await env.DB.prepare("INSERT INTO integ_epic (auth0_sub, account_id, display_name) VALUES (?, ?, ?) ON CONFLICT(auth0_sub) DO UPDATE SET account_id=excluded.account_id, display_name=excluded.display_name, actualizado=datetime('now')")
-      .bind(sub, t.account_id, nombre).run();
-    // No guardamos el token: solo hace falta el accountId. Se revoca en Epic.
-    fetch('https://api.epicgames.dev/epic/oauth/v2/revoke', {
+    return completarVinculoEpic(env, sub, t);
+  }
+
+  if (p === '/epic/continuar' && m === 'POST') {
+    const fd = await req.formData().catch(() => null);
+    const rawTok = fd ? fd.get('token') : null;
+    const st = await leerContinuacion(env, rawTok).catch(() => null);
+    if (!st || !st.s || !st.c) return volver(env, 'linkerr=epic_state');
+    const scope = epicScope(env);
+    const tokenParams = new URLSearchParams({
+      grant_type: 'continuation_token',
+      continuation_token: st.c,
+      scope,
+    });
+    if (env.EPIC_DEPLOYMENT_ID) tokenParams.set('deployment_id', env.EPIC_DEPLOYMENT_ID);
+    const r = await fetch(TOKEN, {
       method: 'POST',
       headers: { Authorization: 'Basic ' + btoa(env.EPIC_CLIENT_ID + ':' + env.EPIC_CLIENT_SECRET), 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ token: t.access_token }),
-    }).catch(() => {});
-    return volver(env, 'linked=epic');
+      body: tokenParams,
+    });
+    const t = await r.json().catch(() => ({}));
+    if (r.ok && t.account_id) {
+      return completarVinculoEpic(env, st.s, t);
+    }
+    console.warn(JSON.stringify({
+      tipo: 'epic_continuation_retry',
+      status: r.status,
+      error: t.errorCode || t.error || null,
+      accion: t.correctiveAction || null,
+      hasContinuation: !!t.continuation,
+      hasContinuationUrl: !!t.continuationUrl,
+      desc: t.errorDescription || t.errorMessage || null,
+      scope,
+    }));
+    const nextUrl = esContinuationEpic(t.continuationUrl) ? t.continuationUrl : st.u;
+    const nextCont = t.continuation || st.c;
+    const nextAction = t.correctiveAction || st.a || 'SCOPE_CONSENT';
+    if (esContinuationEpic(nextUrl)) {
+      const signedToken = await crearContinuacion(env, { s: st.s, c: nextCont, u: nextUrl, a: nextAction });
+      const detalle = t.errorDescription || t.errorMessage || t.correctiveAction || 'Aún falta confirmar los permisos en Epic.';
+      return renderPuenteEpic({
+        continuationUrl: nextUrl,
+        signedToken,
+        actionPath: '/epic/continuar',
+        cancelUrl: (env.SITE_URL || 'https://vants.cc') + '/perfil/cuentas',
+        retryUrl: (env.SITE_URL || 'https://vants.cc') + '/perfil/cuentas',
+        accion: nextAction,
+        aviso: `Epic aún no confirmó el acceso (${detalle}). Abre el Paso 1, acepta los permisos hasta ver la confirmación de Epic y vuelve a pulsar el Paso 2.`,
+      });
+    }
+    const codigo = String(t.errorCode || t.error || 'desconocido').split('.').pop();
+    const accion = t.correctiveAction ? '_' + String(t.correctiveAction) : '';
+    const motivo = (codigo + accion).replace(/[^a-zA-Z0-9_]/g, '').slice(0, 60);
+    return volver(env, 'linkerr=intercambio_epic_' + r.status + '_' + motivo);
   }
 
   if (p === '/epic/jugador' && m === 'GET') {
