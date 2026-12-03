@@ -114,6 +114,16 @@ async function token(env, params, fetchImpl) {
 }
 
 export async function completarCallback(env, url, fetchImpl = fetch) {
+  const rawState = String(url.searchParams.get('state') || '');
+  // Puente OAuth para VANTS TRACK (reutiliza https://int.vants.cc/youtube/callback ya registrado en Google Cloud)
+  if (rawState.startsWith('vt_')) {
+    const fwd = new URL('https://track.vants.cc/api/link/youtube/callback');
+    for (const k of ['code', 'state', 'error', 'error_description', 'scope']) {
+      const v = url.searchParams.get(k);
+      if (v !== null) fwd.searchParams.set(k, v);
+    }
+    return Response.redirect(fwd.toString(), 302);
+  }
   const c = configYoutube(env);
   const volver = (q) => Response.redirect(c.sitio + '/perfil/creditos?' + new URLSearchParams(q).toString(), 302);
   if (url.searchParams.get('error')) return volver({ youtube: 'cancelado' });
@@ -337,9 +347,47 @@ export async function subirClip(env, sub, b, fetchImpl = fetch) {
 }
 
 // ---------------------------------------------------------------- rutas
+function eqConstante(a, b) {
+  const sa = String(a || ''), sb = String(b || '');
+  if (!sa || sa.length !== sb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < sa.length; i++) diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+  return diff === 0;
+}
+
 export async function rutasYoutube(req, env, url, p, m, H) {
   if (!p.startsWith('/youtube/')) return null;
   if (p === '/youtube/callback' && m === 'GET') return completarCallback(env, url);
+  // Puente interno exclusivo (Service Binding) para que vants-track use el cliente OAuth 2.0 de Google de vants.cc sin exponer el secreto
+  if (p === '/youtube/internal/token' && m === 'POST') {
+    if (!env.TRACK_INT_BRIDGE_SECRET || !eqConstante(req.headers.get('x-vants-bridge'), env.TRACK_INT_BRIDGE_SECRET)) {
+      return H.json({ ok: false, error: 'prohibido' }, 403);
+    }
+    const c = configYoutube(env);
+    if (!c.clientId || !c.clientSecret) return H.json({ ok: false, error: 'youtube_no_configurado' }, 503);
+    const b = await req.json().catch(() => ({}));
+    const grant = String(b.grant_type || '');
+    const params = new URLSearchParams({ client_id: c.clientId, client_secret: c.clientSecret, grant_type: grant });
+    if (grant === 'authorization_code') {
+      if (!b.code) return H.json({ ok: false, error: 'falta_code' }, 400);
+      params.set('code', String(b.code));
+      params.set('redirect_uri', String(b.redirect_uri || c.redirect));
+      if (b.code_verifier) params.set('code_verifier', String(b.code_verifier));
+    } else if (grant === 'refresh_token') {
+      if (!b.refresh_token) return H.json({ ok: false, error: 'falta_refresh_token' }, 400);
+      params.set('refresh_token', String(b.refresh_token));
+    } else {
+      return H.json({ ok: false, error: 'grant_invalido' }, 400);
+    }
+    const r = await fetch(GOOGLE_TOKEN, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+      body: params.toString(),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const d = await r.json().catch(() => ({}));
+    return H.json(d, r.status);
+  }
   const sub = await H.usuario(req, env);
   if (p === '/youtube/conectar' && m === 'POST') {
     try { return H.json({ ok: true, url: await urlConsentimiento(env, sub) }); } catch (e) { return H.json({ ok: false, error: String(e.message) }, 503); }
