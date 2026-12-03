@@ -22,12 +22,25 @@ function via(url: string): Servicio | null {
   return null;
 }
 
-async function json<T>(url: string, ms = 6000): Promise<T | null> {
+/** Caché de Cloudflare (caches.default) para no recalcular en cada visita. */
+const cache = (): Cache | null => (typeof caches !== "undefined" && "default" in caches ? (caches as unknown as { default: Cache }).default : null);
+
+async function json<T>(url: string, ms = 6000, cacheSeg = 60): Promise<T | null> {
+  const clave = new Request(url);
+  try {
+    const guardada = await cache()?.match(clave);
+    if (guardada) return (await guardada.json()) as T;
+  } catch { /* sin caché */ }
   try {
     const req = new Request(url, { headers: { accept: "application/json", "user-agent": "Mozilla/5.0 (compatible; vants-astro/1.0; +https://vants.cc)" }, signal: AbortSignal.timeout(ms) });
     const s = via(url);
     const r = s ? await s.fetch(req) : await fetch(req);
-    return r.ok ? ((await r.json()) as T) : null;
+    if (!r.ok) return null;
+    const cuerpo = await r.text();
+    try {
+      await cache()?.put(clave, new Response(cuerpo, { headers: { "content-type": "application/json", "cache-control": `public, max-age=${cacheSeg}` } }));
+    } catch { /* sin caché */ }
+    return JSON.parse(cuerpo) as T;
   } catch {
     return null;
   }
@@ -42,8 +55,9 @@ export async function clips(): Promise<Clip[]> {
   return (r?.clips || []).filter((c) => c.video);
 }
 export async function jugadores(): Promise<Jugador[]> {
-  const r = await json<{ jugadores?: Jugador[] }>(`${ORIGEN_INT}/jugadores`);
-  return (r?.jugadores || []).sort((a, b) => b.xp - a.xp);
+  // /jugadores evalúa hasta 200 perfiles: puede tardar; se espera más y se guarda 3 minutos.
+  const r = await json<{ jugadores?: Jugador[] }>(`${ORIGEN_INT}/jugadores`, 20000, 180);
+  return (r?.jugadores || []).map((j) => ({ ...j, xp: Number(j.xp) || 0 })).sort((a, b) => b.xp - a.xp);
 }
 
 export const JUEGOS = [
