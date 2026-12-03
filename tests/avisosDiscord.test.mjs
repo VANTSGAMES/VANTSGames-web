@@ -36,8 +36,6 @@ test('no publica clips privados, sin token o sin canal', async () => {
   assert.equal((await avisarClipDiscord({ DB: db('1') }, CLIP, { fetchImpl: nunca })).motivo, 'falta_DISCORD_BOT_TOKEN');
   assert.equal((await avisarClipDiscord({ DB: db(null), DISCORD_BOT_TOKEN: 't' }, CLIP, { fetchImpl: nunca })).motivo, 'sin_canal_clips');
 });
- claude/clips-a-discord
-
 
 // ---------------------------------------------------------------- cron de clips
 import { DatabaseSync } from 'node:sqlite';
@@ -88,4 +86,3 @@ test('cron de clips: si Discord falla no avanza el cursor', async () => {
   await avisarClipsNuevos(env, estadoMem, { fetchImpl: async () => { n++; return new Response('{}', { status: 200 }); } });
   assert.equal(n, 1);
 });
- main
