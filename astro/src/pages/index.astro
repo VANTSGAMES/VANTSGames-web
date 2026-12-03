@@ -1,0 +1,81 @@
+---
+import Base from "../layouts/Base.astro";
+import { JUEGOS, descargas, jugadores, torneos } from "../lib/vants";
+
+// Datos en vivo (mismas APIs que vants.cc). Si una falla, se muestra 0 sin romper la página.
+const [proximos, enCurso, ranking, apps] = await Promise.all([torneos("upcoming", 50), torneos("ongoing", 50), jugadores(), descargas()]);
+const porJuego = new Map<string, number>();
+for (const t of [...enCurso, ...proximos]) porJuego.set(t.game.slug, (porJuego.get(t.game.slug) || 0) + 1);
+// «Por popularidad»: primero los juegos con más torneos activos.
+const juegosOrden = [...JUEGOS].sort((a, b) => (porJuego.get(b.slug) || 0) - (porJuego.get(a.slug) || 0));
+Astro.response.headers.set("cache-control", "public, max-age=60, s-maxage=60");
+const WIN = "M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zm8.4 1.2L21 21v-8.4h-9.6zm0-15.4v7.2H21V3z";
+---
+<Base>
+  <!-- Portada (pantalla 1 del diseño) -->
+  <section class="foco relative isolate overflow-hidden bg-[linear-gradient(180deg,#1a0710,#05050a)]">
+    <div class="absolute -top-40 left-1/4 -z-10 size-[620px] animate-pulso rounded-full bg-rojo/10 blur-3xl"></div>
+    <div class="wrap py-14">
+      <h1 class="text-[clamp(30px,4vw,46px)] leading-tight font-extrabold normal-case tracking-normal font-sans" data-aparece>Torneos, ranking y clips de tus 9 juegos, en un solo sitio</h1>
+      <div class="mt-8 flex flex-wrap items-end justify-between gap-8" data-aparece style="--retraso:100ms">
+        <dl class="flex flex-wrap items-end gap-x-12 gap-y-5">
+          <div><dd class="text-[24px] font-bold text-white"><span data-cuenta={ranking.length}>0</span></dd><dt class="text-[13px] text-gris">Jugadores</dt></div>
+          <div><dd class="text-[24px] font-bold text-white"><span data-cuenta={enCurso.length + proximos.length}>0</span></dd><dt class="text-[13px] text-gris">Torneos activos</dt></div>
+          <div><dd class="text-[24px] font-bold text-white"><span data-cuenta={JUEGOS.length}>0</span></dd><dt class="text-[13px] text-gris">Juegos</dt></div>
+          <div>
+            <dd class="flex gap-1.5 pb-1">{["Vanguard", "EAC", "BattlEye"].map((a) => <span class="rounded-md bg-alto px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-gris">{a}</span>)}</dd>
+            <dt class="text-[13px] text-gris">Juego limpio · VANTS Shield</dt>
+          </div>
+        </dl>
+        <a href={apps.pc ? apps.pc.url : "/app"} class="btn">
+          <svg class="size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={WIN} /></svg>
+          Descargar VANTS PC
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Todos los juegos (como «All Games · Sort by popularity» del diseño) -->
+  <section class="wrap py-16" id="juegos">
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+      <h2 class="text-[30px]" data-aparece>Todos los juegos</h2>
+      <label class="flex items-center gap-2 text-[13px] text-tenue" data-aparece>Ordenar por
+        <select id="orden-juegos" class="rounded-lg border border-linea bg-panel px-2 py-1 text-[13px] text-gris focus:border-rojo focus:outline-none">
+          <option value="popularidad">popularidad</option>
+          <option value="nombre">nombre (A-Z)</option>
+          <option value="genero">género</option>
+        </select>
+      </label>
+    </div>
+    <ul id="lista-juegos" class="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-5">
+      {juegosOrden.map((j, i) => (
+        <li data-pop={i} data-nombre={j.nombre.toLowerCase()} data-genero={j.genero.toLowerCase()} data-aparece style={`--retraso:${i * 50}ms`}>
+          <a href={`/juegos/${j.slug}`} class="group block no-underline">
+            <span class="relative block aspect-[3/4] overflow-hidden rounded-xl border border-linea transition duration-300 group-hover:border-rojo/70 group-hover:shadow-[0_20px_50px_-20px] group-hover:shadow-rojo" data-inclina transition:name={`juego-${j.slug}`}>
+              <img src={`/img/juegos/${j.slug}.webp`} alt="" loading="lazy" class="size-full object-cover transition duration-500 group-hover:scale-110" />
+              {porJuego.get(j.slug) ? <span class="chip absolute top-2.5 left-2.5 border-rojo/50 bg-black/70 text-rojo"><span class="size-1.5 animate-pulso rounded-full bg-rojo"></span>{porJuego.get(j.slug)} torneo{porJuego.get(j.slug) === 1 ? "" : "s"}</span> : null}
+            </span>
+            <span class="mt-2.5 block text-[15px] font-semibold text-white transition group-hover:text-rojo">{j.nombre}</span>
+            <span class="block text-[12px] text-tenue">{j.genero}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+</Base>
+
+<script>
+  // Ordenar «Todos los juegos» sin recargar (popularidad = torneos activos).
+  document.addEventListener("astro:page-load", () => {
+    const sel = document.getElementById("orden-juegos") as HTMLSelectElement | null;
+    const lista = document.getElementById("lista-juegos");
+    if (!sel || !lista) return;
+    sel.addEventListener("change", () => {
+      const items = [...lista.children] as HTMLElement[];
+      const k = sel.value;
+      items.sort((a, b) => k === "popularidad" ? Number(a.dataset.pop) - Number(b.dataset.pop) : (a.dataset[k] || "").localeCompare(b.dataset[k] || "", "es"));
+      items.forEach((el) => lista.appendChild(el));
+    });
+  });
+</script>

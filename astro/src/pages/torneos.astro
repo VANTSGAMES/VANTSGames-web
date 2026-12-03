@@ -1,0 +1,32 @@
+---
+import Base from "../layouts/Base.astro";
+import TarjetaTorneo from "../components/TarjetaTorneo.astro";
+import { JUEGOS, torneos } from "../lib/vants";
+const juego = Astro.url.searchParams.get("juego") || "";
+const [curso, prox, arch] = await Promise.all([torneos("ongoing", 50), torneos("upcoming", 50), torneos("archive", 24)]);
+const filtra = (l: typeof curso) => (juego ? l.filter((t) => t.game.slug === juego) : l);
+const secciones = [
+  { titulo: "En curso", lista: filtra(curso) },
+  { titulo: "Inscripción abierta", lista: filtra(prox) },
+  { titulo: "Finalizados", lista: filtra(arch) },
+].filter((s) => s.lista.length);
+Astro.response.headers.set("cache-control", "public, max-age=60, s-maxage=60");
+---
+<Base titulo="Torneos · VANTS GAMES" descripcion="Torneos de esports con bracket, premios y ranking verificado en VANTS GAMES.">
+  <section class="wrap py-20">
+    <p class="eyebrow" data-aparece>Compite</p>
+    <h1 class="titulo" data-aparece>Torneos</h1>
+    <p class="sub" data-aparece>Inscripción, bracket y resultados verificados. Elige tu juego.</p>
+    <nav class="mt-8 flex flex-wrap gap-2" aria-label="Filtrar por juego" data-aparece>
+      <a href="/torneos" class:list={["rounded-full border px-4 py-2 text-[13px] font-semibold no-underline transition", !juego ? "border-rojo bg-rojo text-white" : "border-linea text-gris hover:text-white"]}>Todos</a>
+      {JUEGOS.map((j) => <a href={`/torneos?juego=${j.slug}`} class:list={["rounded-full border px-4 py-2 text-[13px] font-semibold no-underline transition", juego === j.slug ? "border-rojo bg-rojo text-white" : "border-linea text-gris hover:text-white"]}>{j.nombre}</a>)}
+    </nav>
+    {secciones.map((s) => (
+      <div class="mt-14">
+        <h2 class="text-[32px]" data-aparece>{s.titulo} <span class="text-tenue">· {s.lista.length}</span></h2>
+        <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{s.lista.map((t, i) => <TarjetaTorneo torneo={t} retraso={(i % 6) * 60} />)}</div>
+      </div>
+    ))}
+    {secciones.length === 0 && <p class="tarjeta mt-12 p-10 text-center text-gris">No hay torneos {juego ? "de este juego " : ""}ahora mismo. Vuelve pronto.</p>}
+  </section>
+</Base>

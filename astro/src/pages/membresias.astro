@@ -1,0 +1,42 @@
+---
+import Base from "../layouts/Base.astro";
+export const prerender = true;
+
+// Mismos planes, precios e ids que client/src/lib/planes.ts de vants.cc.
+// El pago NO se toca: los botones llevan al checkout actual de vants.cc (Stripe), que exige sesión.
+const CHECKOUT = "https://vants.cc/membresias";
+const PLANES = [
+  { id: "pro", badge: "PRO", nombre: "VANTS PRO", precio: "4,99 €", periodo: "/ mes", alt: "o 39,99 € al año", lema: "Todo lo competitivo desbloqueado para subir de rango.", beneficios: ["Insignia PRO en tu ficha", "Sello PRO junto a tu nick", "Cola prioritaria en VANTS Ranked", "Inscripciones sin fee en torneos abiertos", "Marcos y tarjetas premium"], destacado: true },
+  { id: "creator", badge: "CREATOR", nombre: "VANTS CREATOR", precio: "9,99 €", periodo: "/ mes", alt: "o 79,99 € al año", lema: "Para quienes muestran la arena: clips, streams y comunidad.", beneficios: ["Insignia y sello CREATOR", "Canal de clips verificado", "Destacado en la sala de jugadores", "Soporte directo con el equipo", "Kit de overlays de marca"] },
+  { id: "pase", badge: "PLUS", nombre: "PASE S4", precio: "7,99 €", periodo: "pago único", alt: "180 días de temporada", lema: "Un solo pago para toda la temporada S4.", beneficios: ["Insignia PLUS en tu ficha", "Sello PRO junto a tu nick", "Inscripciones sin fee en torneos abiertos"] },
+  { id: "socio", badge: "PARTNER", nombre: "SOCIO VANTS", precio: "Invitación", periodo: "", alt: "La organización contacta a los socios", lema: "Para quienes construyen VANTS con nosotros.", beneficios: ["Insignia PARTNER", "Acceso total a la plataforma", "Voz en las decisiones de la temporada"], sinPago: true },
+];
+---
+<Base titulo="Membresías · VANTS GAMES" descripcion="Planes VANTS PRO, CREATOR, PASE S4 y SOCIO. Pago seguro con Stripe.">
+  <section class="foco relative overflow-hidden">
+    <div class="absolute top-0 left-1/2 -z-10 size-[700px] -translate-x-1/2 animate-pulso rounded-full bg-rojo/15 blur-3xl"></div>
+    <div class="wrap py-20 text-center">
+      <p class="eyebrow justify-center" data-aparece>Membresías</p>
+      <h1 class="titulo mx-auto max-w-4xl" data-aparece>Sube de nivel con VANTS</h1>
+      <p class="sub mx-auto" data-aparece>Elige tu plan. El pago es seguro con Stripe y puedes cancelar cuando quieras.</p>
+      <div class="mt-14 grid gap-5 text-left md:grid-cols-2 xl:grid-cols-4">
+        {PLANES.map((p, i) => (
+          <article class:list={["tarjeta flex flex-col p-7", p.destacado && "border-rojo/70 shadow-[0_30px_80px_-30px] shadow-rojo/60"]} data-aparece data-inclina style={`--retraso:${i * 90}ms`}>
+            <div class="flex items-center justify-between"><span class="chip border-rojo/40 text-rojo">{p.badge}</span>{p.destacado && <span class="chip border-oro/50 text-oro">Más elegido</span>}</div>
+            <h2 class="mt-5 text-[28px]">{p.nombre}</h2>
+            <p class="mt-1 text-[14px] text-gris">{p.lema}</p>
+            <p class="mt-6"><span class="font-display text-[44px] font-extrabold text-white">{p.precio}</span> <span class="text-tenue">{p.periodo}</span></p>
+            <p class="text-[13px] text-tenue">{p.alt}</p>
+            <ul class="mt-6 grid flex-1 gap-2.5 text-[14px] text-gris">
+              {p.beneficios.map((b) => <li class="flex gap-2"><span class="text-rojo">✓</span>{b}</li>)}
+            </ul>
+            {p.sinPago
+              ? <a href="https://vants.cc/patrocinadores" class="btn-sec mt-7">Contactar</a>
+              : <a href={`${CHECKOUT}#plan-${p.id}`} class:list={["mt-7", p.destacado ? "btn" : "btn-sec"]} data-testid={`plan-${p.id}`}>Suscribirme</a>}
+          </article>
+        ))}
+      </div>
+      <p class="mt-10 text-[13px] text-tenue" data-aparece>Pagos procesados por Stripe en vants.cc. Necesitas iniciar sesión con tu cuenta de VANTS.</p>
+    </div>
+  </section>
+</Base>

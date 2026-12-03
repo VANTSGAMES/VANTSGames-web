@@ -1,0 +1,66 @@
+---
+import { JUEGOS } from "../lib/vants";
+const ruta = Astro.url.pathname.replace(/\/$/, "") || "/";
+const NAV = [
+  { href: "/", label: "Inicio" },
+  { href: "/torneos", label: "Torneos" },
+  { href: "/ranking", label: "Ranking" },
+  { href: "/clips", label: "Clips" },
+  { href: "/app", label: "VANTS PC" },
+  { href: "/membresias", label: "Membresías" },
+];
+---
+<header class="sticky top-0 z-50 border-b border-linea/60 bg-negro/80 backdrop-blur-xl" transition:persist="cabecera">
+  <!-- Fila 1: marca + pestañas de juegos -->
+  <div class="border-b border-linea/50">
+    <div class="wrap flex h-11 items-center gap-5">
+      <a href="/" class="flex shrink-0 items-center gap-2 no-underline" aria-label="VANTS GAMES, inicio">
+        <img src="/brand/vants-mark.svg" alt="" width="22" height="22" transition:name="marca" />
+        <span class="font-display text-[17px] font-extrabold tracking-wider text-white">VANTS</span>
+      </a>
+      <nav class="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]" aria-label="Juegos">
+        {JUEGOS.map((j) => {
+          const activo = ruta === `/juegos/${j.slug}`;
+          return (
+            <a href={`/juegos/${j.slug}`} aria-current={activo ? "page" : undefined}
+              class:list={["relative flex h-11 shrink-0 items-center gap-1.5 px-2.5 text-[12px] font-semibold no-underline transition", activo ? "text-white" : "text-tenue hover:text-white"]}>
+              <img src={`/img/juegos/${j.slug}.webp`} alt="" class="size-4 rounded-sm object-cover" loading="lazy" />{j.corto}
+              {activo && <span class="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-rojo" transition:name="juego-activo" />}
+            </a>
+          );
+        })}
+      </nav>
+    </div>
+  </div>
+  <!-- Fila 2: buscador + navegación + cuenta -->
+  <div class="wrap flex h-14 items-center gap-4">
+    <form action="/ranking" method="get" role="search" class="relative hidden w-full max-w-sm md:block">
+      <svg class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-tenue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      <input name="q" type="search" placeholder="Buscar jugador por nick" aria-label="Buscar jugador" class="h-10 w-full rounded-lg border border-linea bg-panel pr-3 pl-9 text-[14px] text-tinta placeholder:text-tenue focus:border-rojo focus:outline-none" />
+    </form>
+    <nav class="hidden items-center gap-1 lg:flex" aria-label="Principal">
+      {NAV.map((n) => (
+        <a href={n.href} aria-current={ruta === n.href ? "page" : undefined}
+          class:list={["relative rounded-lg px-3 py-2 text-[14px] font-semibold no-underline transition", ruta === n.href ? "text-white" : "text-gris hover:text-white"]}>
+          {n.label}
+          {ruta === n.href && <span class="absolute inset-x-3 -bottom-[9px] h-0.5 rounded-full bg-rojo" transition:name="nav-activo" />}
+        </a>
+      ))}
+    </nav>
+    <div class="ml-auto flex items-center gap-2">
+      <span class="hidden text-[13px] text-tenue xl:inline">Español</span>
+      <a href="https://vants.cc/perfil" class="btn-sec min-h-10 px-4 text-[14px]">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>Entrar
+      </a>
+      <details class="relative lg:hidden">
+        <summary class="list-none rounded-lg p-2 text-gris marker:content-none" aria-label="Menú">
+          <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </summary>
+        <nav class="tarjeta absolute right-0 mt-3 grid w-60 gap-1 p-2" aria-label="Móvil">
+          <form action="/ranking" method="get" role="search" class="p-1"><input name="q" type="search" placeholder="Buscar jugador" class="h-10 w-full rounded-lg border border-linea bg-carbon px-3 text-[14px]" /></form>
+          {NAV.map((n) => <a href={n.href} class="rounded-lg px-3 py-2.5 font-semibold text-gris no-underline hover:bg-alto hover:text-white">{n.label}</a>)}
+        </nav>
+      </details>
+    </div>
+  </div>
+</header>

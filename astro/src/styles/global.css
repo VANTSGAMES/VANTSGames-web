@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("/fonts/inter-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("/fonts/inter-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url("/fonts/inter-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Saira Condensed"; font-weight: 700; font-display: swap; src: url("/fonts/saira-condensed-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Saira Condensed"; font-weight: 800; font-display: swap; src: url("/fonts/saira-condensed-latin-800-normal.woff2") format("woff2"); }
+
+@theme {
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-display: "Saira Condensed", "Arial Narrow", sans-serif;
+  --color-negro: #05050a;
+  --color-carbon: #0b0b12;
+  --color-panel: #111119;
+  --color-alto: #181822;
+  --color-linea: #23232f;
+  --color-tinta: #f3f3f6;
+  --color-gris: #a7a9b7;
+  --color-tenue: #6c6f80;
+  --color-rojo: #ff0d2e;
+  --color-rojo-2: #ff3a55;
+  --color-oro: #f5c044;
+  --color-verde: #2ee58d;
+  --animate-flotar: flotar 6s ease-in-out infinite;
+  --animate-cinta: cinta 40s linear infinite;
+  --animate-pulso: pulso 2.4s ease-in-out infinite;
+}
+
+@keyframes flotar { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-14px) } }
+@keyframes cinta { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+@keyframes pulso { 0%, 100% { opacity: .55; transform: scale(1) } 50% { opacity: 1; transform: scale(1.06) } }
+@keyframes entrar { from { opacity: 0; transform: translateY(28px) } to { opacity: 1; transform: none } }
+@keyframes barrido { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0 0 0 0) } }
+
+@layer base {
+  html { scroll-behavior: smooth; color-scheme: dark; }
+  body { @apply bg-negro font-sans text-tinta antialiased; }
+  h1, h2, h3 { @apply font-display tracking-wide text-white uppercase; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-rojo; }
+  ::selection { @apply bg-rojo text-white; }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-[1240px] px-5 sm:px-8; }
+  .eyebrow { @apply mb-4 flex items-center gap-3 text-[12px] font-semibold tracking-[0.22em] text-rojo uppercase before:h-px before:w-8 before:bg-rojo; }
+  .titulo { @apply text-[clamp(38px,6vw,76px)] leading-[0.9] font-extrabold; }
+  .sub { @apply mt-5 max-w-[620px] text-[17px] leading-relaxed text-gris; }
+  .btn { @apply relative inline-flex min-h-12 items-center justify-center gap-2 overflow-hidden rounded-xl bg-rojo px-6 font-semibold text-white no-underline transition hover:bg-rojo-2 hover:shadow-[0_10px_40px_-10px] hover:shadow-rojo; }
+  .btn-sec { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-linea bg-panel/70 px-6 font-semibold text-tinta no-underline backdrop-blur transition hover:border-tenue; }
+  .tarjeta { @apply rounded-2xl border border-linea bg-panel/80 backdrop-blur; }
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full border border-linea bg-alto px-3 py-1 text-[11px] font-semibold tracking-wider text-gris uppercase; }
+}
+
+/* Aparición al hacer scroll (la activa src/scripts/movimiento.ts). */
+[data-aparece] { opacity: 0; transform: translateY(28px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); transition-delay: var(--retraso, 0ms); }
+[data-aparece].visible { opacity: 1; transform: none; }
+/* Tarjetas con inclinación 3D al pasar el ratón. */
+[data-inclina] { transform-style: preserve-3d; transition: transform .25s ease; }
+/* Luz que sigue al cursor. */
+.foco { background: radial-gradient(600px circle at var(--mx, 50%) var(--my, 30%), rgba(255, 13, 46, .18), transparent 60%); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  [data-aparece] { opacity: 1; transform: none; }
+}
