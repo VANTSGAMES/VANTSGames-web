@@ -1,0 +1,71 @@
+---
+import Base from "../layouts/Base.astro";
+import { descargas } from "../lib/vants";
+
+const apps = await descargas();
+const mb = (b: number | null) => (b ? `${Math.round(b / 1048576)} MB` : "");
+Astro.response.headers.set("cache-control", "public, max-age=300, s-maxage=300");
+
+const FUNCIONES = [
+  "Perfil competitivo", "Ranking y rangos 3D", "Torneos y salas", "Directos dentro del launcher", "VANTS Shield",
+  "Instant Replay F8", "Voz «saca clip»", "Clips en la nube", "Publicar en YouTube", "VANTS IA", "Biblioteca de juegos", "Planes y pagos",
+];
+const HISTORIAL = [
+  { juego: "valorant", res: "Victoria", marcador: "13-9", kd: "1.42", barra: 78 },
+  { juego: "cs2", res: "Victoria", marcador: "16-12", kd: "1.18", barra: 64 },
+  { juego: "valorant", res: "Derrota", marcador: "9-13", kd: "0.94", barra: 41 },
+  { juego: "lol", res: "Victoria", marcador: "24/11", kd: "2.10", barra: 86 },
+];
+---
+<Base titulo="VANTS PC · El launcher de VANTS GAMES" descripcion="Descarga VANTS PC para Windows: torneos, ranking, perfil competitivo, VANTS Clipper, voz «saca clip», clips en la nube y VANTS IA.">
+  <section class="foco relative overflow-hidden">
+    <div class="absolute top-10 left-1/2 -z-10 size-[760px] -translate-x-1/2 animate-pulso rounded-full bg-rojo/12 blur-3xl"></div>
+    <div class="wrap py-20 text-center">
+      <p class="eyebrow justify-center" data-aparece>VANTS PC para Windows</p>
+      <h1 class="titulo mx-auto max-w-4xl" data-aparece>Desata tu potencial con VANTS PC</h1>
+      <ul class="mx-auto mt-8 flex max-w-4xl flex-wrap justify-center gap-2" data-aparece style="--retraso:100ms">
+        {FUNCIONES.map((f) => <li class="chip normal-case tracking-normal text-[12px] text-tinta">{f}</li>)}
+      </ul>
+
+      <!-- Vista del perfil competitivo (ilustrativa) -->
+      <div class="mx-auto mt-14 grid max-w-5xl gap-4 text-left md:grid-cols-[.9fr_1.4fr]" data-aparece style="--retraso:180ms">
+        <div class="tarjeta p-6" data-inclina>
+          <div class="flex items-center gap-2 text-[12px]"><span class="chip border-rojo/50 text-white">General</span><span class="chip">Temporada S4</span></div>
+          <div class="mt-6 flex items-center gap-4">
+            <span class="grid size-20 animate-flotar place-items-center rounded-full bg-[conic-gradient(var(--color-oro)_0_72%,var(--color-linea)_72%)]"><span class="grid size-16 place-items-center rounded-full bg-panel font-display text-[20px] font-extrabold text-oro">ORO</span></span>
+            <div><p class="font-display text-[26px] font-extrabold text-white uppercase">Rango Oro</p><p class="text-[13px] text-tenue">1.800 XP · faltan 1.200 para Platino</p></div>
+          </div>
+          <dl class="mt-6 grid grid-cols-3 gap-3 text-center">
+            <div class="rounded-xl bg-alto p-3"><dt class="text-[11px] text-tenue uppercase">K/D</dt><dd class="font-display text-[22px] font-extrabold">1.31</dd></div>
+            <div class="rounded-xl bg-alto p-3"><dt class="text-[11px] text-tenue uppercase">Victorias</dt><dd class="font-display text-[22px] font-extrabold">58%</dd></div>
+            <div class="rounded-xl bg-alto p-3"><dt class="text-[11px] text-tenue uppercase">Clips</dt><dd class="font-display text-[22px] font-extrabold">41</dd></div>
+          </dl>
+        </div>
+        <div class="tarjeta p-6" data-inclina>
+          <p class="text-[12px] font-semibold tracking-wider text-tenue uppercase">Historial de partidas</p>
+          <ul class="mt-4 grid gap-3">
+            {HISTORIAL.map((h) => (
+              <li class="flex items-center gap-4 rounded-xl bg-alto/60 p-3">
+                <img src={`/img/juegos/${h.juego}.webp`} alt="" class="size-10 rounded-lg object-cover" loading="lazy" />
+                <div class="w-24"><p class:list={["font-semibold", h.res === "Victoria" ? "text-verde" : "text-rojo"]}>{h.res}</p><p class="text-[12px] text-tenue">{h.marcador}</p></div>
+                <div class="flex-1"><div class="h-1.5 overflow-hidden rounded-full bg-linea"><span class:list={["block h-full rounded-full", h.res === "Victoria" ? "bg-verde" : "bg-rojo"]} style={`width:${h.barra}%`}></span></div></div>
+                <span class="w-14 text-right font-mono text-[13px] text-gris">K/D {h.kd}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <p class="mt-4 text-[12px] text-tenue">Vista de ejemplo del perfil competitivo de VANTS PC.</p>
+
+      <p class="mt-14 text-[17px] text-gris" data-aparece>Sigue tus métricas temporada a temporada y mide cómo mejoras.</p>
+      <div class="mt-6 flex flex-wrap justify-center gap-3" data-aparece>
+        {apps.pc
+          ? <a href={apps.pc.url} class="btn text-[16px]"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>Descargar VANTS PC {apps.pc.version}</a>
+          : <a href="https://vants.cc/apps" class="btn text-[16px]">Descargar VANTS PC</a>}
+        <a href="https://clipper.vants.cc" class="btn-sec text-[16px]">VANTS Clipper</a>
+        {apps.android && <a href={apps.android.url} class="btn-sec text-[16px]">Android {apps.android.version}</a>}
+      </div>
+      <p class="mt-4 text-[13px] text-tenue" data-aparece>Windows 10 y 11 · {apps.pc ? `${apps.pc.archivo}${apps.pc.bytes ? " · " + mb(apps.pc.bytes) : ""}` : "instalador firmado"} · también con <code class="text-gris">winget install VANTSGAMES.Banter</code></p>
+    </div>
+  </section>
+</Base>

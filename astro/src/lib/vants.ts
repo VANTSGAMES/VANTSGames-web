@@ -61,16 +61,24 @@ export async function jugadores(): Promise<Jugador[]> {
 }
 
 export const JUEGOS = [
-  { slug: "valorant", nombre: "VALORANT" },
-  { slug: "cs2", nombre: "Counter-Strike 2" },
-  { slug: "fortnite", nombre: "Fortnite" },
-  { slug: "fc27", nombre: "EA SPORTS FC 27" },
-  { slug: "freefire", nombre: "Free Fire" },
-  { slug: "lol", nombre: "League of Legends" },
-  { slug: "wildrift", nombre: "Wild Rift" },
-  { slug: "warzone", nombre: "Warzone" },
-  { slug: "mlbb", nombre: "Mobile Legends" },
+  { slug: "valorant", nombre: "VALORANT", corto: "VALORANT", genero: "Shooter táctico 5v5" },
+  { slug: "cs2", nombre: "Counter-Strike 2", corto: "CS2", genero: "Shooter táctico 5v5" },
+  { slug: "fortnite", nombre: "Fortnite", corto: "Fortnite", genero: "Battle royale" },
+  { slug: "fc27", nombre: "EA SPORTS FC 27", corto: "FC 27", genero: "Fútbol" },
+  { slug: "freefire", nombre: "Free Fire", corto: "Free Fire", genero: "Battle royale móvil" },
+  { slug: "lol", nombre: "League of Legends", corto: "LoL", genero: "MOBA 5v5" },
+  { slug: "wildrift", nombre: "Wild Rift", corto: "Wild Rift", genero: "MOBA móvil" },
+  { slug: "warzone", nombre: "Warzone", corto: "Warzone", genero: "Battle royale" },
+  { slug: "mlbb", nombre: "Mobile Legends", corto: "MLBB", genero: "MOBA móvil" },
 ];
+export const juego = (slug: string) => JUEGOS.find((j) => j.slug === slug) || null;
+
+export interface Release { version: string; url: string; archivo: string; bytes: number | null; fecha: string | null }
+/** Últimas versiones publicadas (VANTS PC, Clipper, Android). */
+export async function descargas(): Promise<{ pc: Release | null; clipper: Release | null; android: Release | null }> {
+  const r = await json<{ pc?: Release | null; clipper?: Release | null; android?: Release | null }>(`${ORIGEN_INT}/descargas`, 8000, 600);
+  return { pc: r?.pc ?? null, clipper: r?.clipper ?? null, android: r?.android ?? null };
+}
 
 export const fecha = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("es", { day: "numeric", month: "short", timeZone: "America/Caracas" }) : "Por anunciar";

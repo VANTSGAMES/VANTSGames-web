@@ -1,45 +1,46 @@
 ---
 import Base from "../layouts/Base.astro";
 import TarjetaTorneo from "../components/TarjetaTorneo.astro";
-import { JUEGOS, clips, jugadores, torneos } from "../lib/vants";
+import { JUEGOS, clips, descargas, jugadores, torneos } from "../lib/vants";
 
 // Datos en vivo (mismas APIs que vants.cc). Si una falla, la sección se muestra vacía sin romper la página.
-const [proximos, enCurso, ultimosClips, ranking] = await Promise.all([torneos("upcoming", 12), torneos("ongoing", 6), clips(), jugadores()]);
+const [proximos, enCurso, ultimosClips, ranking, apps] = await Promise.all([torneos("upcoming", 12), torneos("ongoing", 6), clips(), jugadores(), descargas()]);
+const porJuego = new Map<string, number>();
+for (const t of [...enCurso, ...proximos]) porJuego.set(t.game.slug, (porJuego.get(t.game.slug) || 0) + 1);
+// «Por popularidad»: primero los juegos con más torneos activos.
+const juegosOrden = [...JUEGOS].sort((a, b) => (porJuego.get(b.slug) || 0) - (porJuego.get(a.slug) || 0));
 const destacados = [...enCurso, ...proximos].slice(0, 6);
 Astro.response.headers.set("cache-control", "public, max-age=60, s-maxage=60");
 ---
 <Base>
-  <!-- Portada -->
+  <!-- Portada (estructura del diseño «Game website», estilo VANTS) -->
   <section class="foco relative isolate overflow-hidden border-b border-linea">
-    <img src="/img/arena.webp" alt="" class="absolute inset-0 -z-10 size-full object-cover opacity-35" fetchpriority="high" transition:name="arena" />
-    <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_15%_0%,rgba(255,13,46,.35),transparent_55%),linear-gradient(180deg,rgba(5,5,10,.1),#05050a_95%)]"></div>
-    <div class="wrap grid gap-14 py-24 md:py-32 lg:grid-cols-[1.2fr_.8fr] lg:items-center">
-      <div>
-        <p class="eyebrow" data-aparece>Temporada S4 · Venezuela y LATAM</p>
-        <h1 class="text-[clamp(52px,9vw,120px)] leading-[0.85] font-extrabold" data-aparece style="--retraso:80ms">
-          Compete.<br />Connect.<br /><span class="inline-block bg-gradient-to-r from-rojo via-rojo-2 to-oro bg-clip-text text-transparent [animation:barrido_1.2s_.3s_both]">Dominate.</span>
-        </h1>
-        <p class="sub" data-aparece style="--retraso:160ms">Torneos con bracket, ranking verificado, clips y comunidad para 9 juegos. Inscríbete, juega y sube de rango.</p>
-        <div class="mt-9 flex flex-wrap gap-3" data-aparece style="--retraso:240ms">
-          <a href="/torneos" class="btn text-[16px]">Ver torneos</a>
-          <a href="/membresias" class="btn-sec text-[16px]">Hazte PRO</a>
+    <img src="/img/arena.webp" alt="" class="absolute inset-0 -z-10 size-full object-cover opacity-25" fetchpriority="high" transition:name="arena" />
+    <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_10%_0%,rgba(255,13,46,.32),transparent_55%),linear-gradient(180deg,rgba(5,5,10,.2),#05050a_96%)]"></div>
+    <div class="wrap py-20 md:py-28">
+      <p class="eyebrow" data-aparece>Temporada S4 · Venezuela y LATAM</p>
+      <div class="grid gap-10 lg:grid-cols-[1.25fr_.75fr] lg:items-end">
+        <div>
+          <h1 class="text-[clamp(44px,7vw,96px)] leading-[0.88] font-extrabold" data-aparece style="--retraso:80ms">
+            Torneos, ranking y clips<br /><span class="inline-block bg-gradient-to-r from-rojo via-rojo-2 to-oro bg-clip-text text-transparent [animation:barrido_1.2s_.3s_both]">de tus 9 juegos.</span>
+          </h1>
+          <p class="sub" data-aparece style="--retraso:160ms">Compite en torneos con bracket, sube en el ranking verificado y guarda tus mejores jugadas. Todo en VANTS.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 lg:justify-end" data-aparece style="--retraso:220ms">
+          <a href="/app" class="btn text-[16px]">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>
+            Descargar VANTS PC
+          </a>
+          <a href="/torneos" class="btn-sec text-[16px]">Ver torneos</a>
         </div>
       </div>
-      <div class="relative" data-aparece style="--retraso:300ms">
-        <div class="absolute -inset-8 -z-10 animate-pulso rounded-full bg-rojo/20 blur-3xl"></div>
-        <div class="tarjeta animate-flotar p-6" data-inclina>
-          <div class="flex items-center justify-between">
-            <span class="chip"><span class="size-2 rounded-full bg-rojo shadow-[0_0_12px] shadow-rojo"></span>{enCurso.length ? "En curso" : "Próximo"}</span>
-            <span class="font-mono text-[12px] text-tenue">{destacados[0]?.game.nombre ?? "VANTS"}</span>
-          </div>
-          <p class="mt-6 font-display text-[34px] leading-none font-extrabold text-white uppercase">{destacados[0]?.nombre ?? "Nuevos torneos cada semana"}</p>
-          <div class="mt-6 grid grid-cols-3 gap-3 text-center">
-            <div class="rounded-xl bg-alto p-3"><p class="font-display text-[28px] font-extrabold text-white" data-cuenta={proximos.length}>0</p><p class="text-[11px] tracking-wider text-tenue uppercase">Próximos</p></div>
-            <div class="rounded-xl bg-alto p-3"><p class="font-display text-[28px] font-extrabold text-white" data-cuenta={ranking.length}>0</p><p class="text-[11px] tracking-wider text-tenue uppercase">Jugadores</p></div>
-            <div class="rounded-xl bg-alto p-3"><p class="font-display text-[28px] font-extrabold text-white" data-cuenta={JUEGOS.length}>0</p><p class="text-[11px] tracking-wider text-tenue uppercase">Juegos</p></div>
-          </div>
-        </div>
-      </div>
+      <dl class="mt-12 grid max-w-3xl grid-cols-2 gap-6 sm:grid-cols-4" data-aparece style="--retraso:280ms">
+        <div><dt class="text-[12px] tracking-wider text-tenue uppercase">Jugadores</dt><dd class="font-display text-[40px] leading-none font-extrabold text-white"><span data-cuenta={ranking.length}>0</span></dd></div>
+        <div><dt class="text-[12px] tracking-wider text-tenue uppercase">Torneos activos</dt><dd class="font-display text-[40px] leading-none font-extrabold text-white"><span data-cuenta={enCurso.length + proximos.length}>0</span></dd></div>
+        <div><dt class="text-[12px] tracking-wider text-tenue uppercase">Juegos</dt><dd class="font-display text-[40px] leading-none font-extrabold text-white"><span data-cuenta={JUEGOS.length}>0</span></dd></div>
+        <div><dt class="text-[12px] tracking-wider text-tenue uppercase">Juego limpio</dt><dd class="mt-2 text-[14px] font-semibold text-verde">VANTS Shield ✓</dd></div>
+      </dl>
+      {apps.pc && <p class="mt-6 text-[13px] text-tenue" data-aparece>VANTS PC {apps.pc.version} para Windows · incluye VANTS Clipper</p>}
     </div>
   </section>
 
@@ -62,17 +63,23 @@ Astro.response.headers.set("cache-control", "public, max-age=60, s-maxage=60");
     </div>
   </section>
 
-  <!-- Juegos -->
+  <!-- Todos los juegos -->
   <section class="border-y border-linea bg-carbon py-24">
     <div class="wrap">
-      <p class="eyebrow" data-aparece>9 juegos</p>
-      <h2 class="titulo" data-aparece>Elige tu arena</h2>
-      <div class="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
-        {JUEGOS.map((j, i) => (
-          <a href={`/torneos?juego=${j.slug}`} class="group relative block aspect-[3/4] overflow-hidden rounded-2xl border border-linea no-underline" data-aparece data-inclina style={`--retraso:${i * 50}ms`}>
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div><p class="eyebrow" data-aparece>9 juegos</p><h2 class="titulo" data-aparece>Todos los juegos</h2></div>
+        <p class="text-[13px] text-tenue" data-aparece>Ordenados por torneos activos</p>
+      </div>
+      <div class="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {juegosOrden.map((j, i) => (
+          <a href={`/juegos/${j.slug}`} class="group relative block aspect-[3/4] overflow-hidden rounded-2xl border border-linea no-underline transition hover:border-rojo/70" data-aparece data-inclina style={`--retraso:${i * 50}ms`} transition:name={`juego-${j.slug}`}>
             <img src={`/img/juegos/${j.slug}.webp`} alt="" loading="lazy" class="size-full object-cover transition duration-500 group-hover:scale-110" />
-            <span class="absolute inset-0 bg-gradient-to-t from-negro via-negro/30 to-transparent"></span>
-            <span class="absolute inset-x-4 bottom-4 font-display text-[22px] leading-none font-extrabold text-white uppercase">{j.nombre}</span>
+            <span class="absolute inset-0 bg-gradient-to-t from-negro via-negro/20 to-transparent"></span>
+            {porJuego.get(j.slug) ? <span class="chip absolute top-3 left-3 border-rojo/50 bg-black/60 text-rojo"><span class="size-1.5 animate-pulso rounded-full bg-rojo"></span>{porJuego.get(j.slug)} torneo{porJuego.get(j.slug) === 1 ? "" : "s"}</span> : null}
+            <span class="absolute inset-x-4 bottom-4">
+              <span class="block font-display text-[22px] leading-none font-extrabold text-white uppercase">{j.nombre}</span>
+              <span class="mt-1 block text-[12px] text-gris">{j.genero}</span>
+            </span>
           </a>
         ))}
       </div>

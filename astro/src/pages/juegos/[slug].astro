@@ -1,0 +1,14 @@
+---
+import { env } from "cloudflare:workers";
+import PaginaJuego from "../../components/PaginaJuego.astro";
+import { juego } from "../../lib/vants";
+
+const j = juego(Astro.params.slug || "");
+if (!j) {
+  // Juego desconocido: se sirve la página 404 prerenderizada con su estado 404.
+  const assets = (env as unknown as { ASSETS?: { fetch: (r: Request) => Promise<Response> } }).ASSETS;
+  const pagina = assets ? await assets.fetch(new Request(new URL("/404.html", Astro.url))) : null;
+  return new Response(pagina && pagina.ok ? pagina.body : "No encontrado", { status: 404, headers: { "content-type": "text/html; charset=utf-8", "X-Astro-Reroute": "no" } });
+}
+---
+<PaginaJuego j={j} />

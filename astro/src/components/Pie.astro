@@ -1,33 +1,33 @@
 ---
+import { JUEGOS } from "../lib/vants";
 const anio = new Date().getFullYear();
+const COLUMNAS = [
+  { titulo: "VANTS", enlaces: [["Membresías", "/membresias"], ["VANTS PC", "/app"], ["Patrocinadores", "https://vants.cc/patrocinadores"], ["VANTS AI", "https://ai.vants.cc"], ["Guía del jugador", "https://vants.cc/guia"]] },
+  { titulo: "Redes", enlaces: [["Twitch", "https://www.twitch.tv/feisreal"], ["YouTube", "https://www.youtube.com/@feispla"], ["VANTS Clipper", "https://clipper.vants.cc"]] },
+];
 ---
 <footer class="mt-28 border-t border-linea bg-carbon">
-  <div class="wrap grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+  <div class="wrap grid gap-12 py-16 md:grid-cols-[1.3fr_1fr_1fr_1.2fr]">
     <div>
-      <div class="flex items-center gap-2.5"><img src="/brand/vants-mark.svg" alt="" width="28" height="28" /><span class="font-display text-[20px] font-extrabold tracking-wider text-white">VANTS GAMES</span></div>
-      <p class="mt-3 max-w-xs text-[14px] leading-relaxed text-tenue">Compete. Connect. Dominate. Esports en Venezuela y Latinoamérica.</p>
+      <a href="/" class="flex items-center gap-2.5 no-underline"><img src="/brand/vants-mark.svg" alt="" width="30" height="30" /><span class="font-display text-[22px] font-extrabold tracking-wider text-white">VANTS GAMES</span></a>
+      <a href="/app" class="btn mt-6">Descargar VANTS PC</a>
+      <p class="mt-6 text-[12px] font-semibold tracking-wider text-tenue uppercase">Juego limpio</p>
+      <p class="mt-2 max-w-xs text-[13px] leading-relaxed text-tenue">VANTS Shield verifica los anti-cheat oficiales (Vanguard, FACEIT, EAC, BattlEye) en torneos.</p>
     </div>
+    {COLUMNAS.map((c) => (
+      <div>
+        <h3 class="mb-4 text-[14px] tracking-[0.18em] text-tenue">{c.titulo}</h3>
+        <ul class="grid gap-2.5 text-[14px] text-gris">{c.enlaces.map(([t, h]) => <li><a href={h} class="hover:text-white">{t}</a></li>)}</ul>
+      </div>
+    ))}
     <div>
-      <h3 class="mb-3 text-[15px]">Competir</h3>
-      <ul class="grid gap-2 text-[14px] text-gris">
-        <li><a href="/torneos" class="hover:text-white">Torneos</a></li><li><a href="/ranking" class="hover:text-white">Ranking</a></li><li><a href="https://vants.cc/rankeds" class="hover:text-white">VANTS Ranked</a></li>
-      </ul>
-    </div>
-    <div>
-      <h3 class="mb-3 text-[15px]">Comunidad</h3>
-      <ul class="grid gap-2 text-[14px] text-gris">
-        <li><a href="/clips" class="hover:text-white">Clips</a></li><li><a href="https://clipper.vants.cc" class="hover:text-white">VANTS Clipper</a></li><li><a href="https://vants.cc/apps" class="hover:text-white">VANTS PC y Android</a></li>
-      </ul>
-    </div>
-    <div>
-      <h3 class="mb-3 text-[15px]">VANTS</h3>
-      <ul class="grid gap-2 text-[14px] text-gris">
-        <li><a href="/membresias" class="hover:text-white">Membresías</a></li><li><a href="https://ai.vants.cc" class="hover:text-white">VANTS AI</a></li><li><a href="https://vants.cc/patrocinadores" class="hover:text-white">Patrocinadores</a></li>
-      </ul>
+      <h3 class="mb-4 text-[14px] tracking-[0.18em] text-tenue">Juegos</h3>
+      <ul class="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[14px] text-gris">{JUEGOS.map((j) => <li><a href={`/juegos/${j.slug}`} class="hover:text-white">{j.corto}</a></li>)}</ul>
     </div>
   </div>
-  <div class="border-t border-linea/70"><div class="wrap flex flex-wrap justify-between gap-3 py-5 text-[12px] text-tenue">
-    <span>© {anio} VANTS GAMES</span>
-    <span class="flex gap-4"><a href="https://vants.cc/privacidad" class="hover:text-white">Privacidad</a><a href="https://vants.cc/terminos" class="hover:text-white">Términos</a></span>
+  <div class="border-t border-linea/70"><div class="wrap flex flex-wrap items-center justify-between gap-3 py-5 text-[12px] text-tenue">
+    <span>© {anio} VANTS GAMES · Hecho en Venezuela para LATAM</span>
+    <span>Español</span>
+    <span class="flex gap-4"><a href="https://vants.cc/terminos" class="hover:text-white">Términos</a><a href="https://vants.cc/privacidad" class="hover:text-white">Privacidad</a></span>
   </div></div>
 </footer>

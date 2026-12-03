@@ -1,0 +1,121 @@
+---
+import Base from "../layouts/Base.astro";
+import { clips, fecha, jugadores, premio, torneos, type JUEGOS } from "../lib/vants";
+
+interface Props { j: (typeof JUEGOS)[number] }
+const { j } = Astro.props;
+
+const [curso, prox, arch, todosClips, ranking] = await Promise.all([torneos("ongoing", 50), torneos("upcoming", 50), torneos("archive", 30), clips(), jugadores()]);
+const deJuego = (l: typeof curso) => l.filter((t) => t.game.slug === j.slug);
+const activos = [...deJuego(curso), ...deJuego(prox)];
+const finalizados = deJuego(arch);
+const clipsJuego = todosClips.filter((c) => c.juego === j.slug);
+const podio = ranking.slice(0, 3);
+const ultimos = clipsJuego.length ? clipsJuego.slice(0, 3) : [];
+Astro.response.headers.set("cache-control", "public, max-age=60, s-maxage=60");
+const SUB = [["Inicio", "#inicio"], ["Torneos", "#torneos"], ["Ranking", "#ranking"], ["Clips", "#clips"], ["Lo último", "#ultimo"]];
+---
+<Base titulo={`${j.nombre} · Torneos, ranking y clips · VANTS GAMES`} descripcion={`Torneos de ${j.nombre}, ranking de jugadores y clips de la comunidad de VANTS GAMES.`}>
+  <!-- Subnavegación del juego -->
+  <nav class="sticky top-[100px] z-40 border-b border-linea/60 bg-negro/80 backdrop-blur" aria-label={`Secciones de ${j.nombre}`}>
+    <div class="wrap flex h-11 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
+      {SUB.map(([t, h], i) => <a href={h} class:list={["shrink-0 rounded-md px-3 py-1.5 text-[13px] font-semibold no-underline transition", i === 0 ? "text-white" : "text-gris hover:text-white"]}>{t}</a>)}
+    </div>
+  </nav>
+
+  <!-- Portada del juego -->
+  <section id="inicio" class="foco relative isolate overflow-hidden border-b border-linea">
+    <img src={`/img/juegos/${j.slug}.webp`} alt="" class="absolute inset-0 -z-10 size-full object-cover opacity-30 blur-[2px]" transition:name={`juego-${j.slug}`} />
+    <div class="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#05050a_25%,rgba(5,5,10,.55)),linear-gradient(180deg,transparent_60%,#05050a)]"></div>
+    <div class="wrap grid gap-12 py-16 lg:grid-cols-[1fr_1.05fr] lg:items-center">
+      <div>
+        <p class="eyebrow" data-aparece>{j.genero}</p>
+        <h1 class="text-[clamp(48px,7vw,92px)] leading-[0.9] font-extrabold" data-aparece style="--retraso:60ms">{j.nombre}</h1>
+        <form action="/ranking" method="get" role="search" class="mt-8 flex max-w-lg gap-2" data-aparece style="--retraso:120ms">
+          <input name="q" type="search" placeholder={`Buscar jugador de ${j.corto}`} aria-label="Buscar jugador" class="h-12 flex-1 rounded-xl border border-linea bg-white/95 px-4 text-[15px] text-negro placeholder:text-tenue focus:outline-none focus:ring-2 focus:ring-rojo" />
+          <button class="btn">Buscar</button>
+        </form>
+        <div class="mt-6 flex flex-wrap items-center gap-6" data-aparece style="--retraso:180ms">
+          <a href="/app" class="btn">Descargar VANTS PC</a>
+          <span class="text-[14px] text-gris"><b class="font-display text-[26px] text-white" data-cuenta={activos.length}>0</b> torneos activos</span>
+          <span class="text-[14px] text-gris"><b class="font-display text-[26px] text-white" data-cuenta={clipsJuego.length}>0</b> clips</span>
+        </div>
+      </div>
+      <!-- Podio -->
+      <div id="ranking" class="grid grid-cols-3 items-end gap-3" data-aparece style="--retraso:220ms">
+        {[1, 0, 2].map((i) => {
+          const p = podio[i];
+          return (
+            <div class:list={["tarjeta p-4 text-center", i === 0 && "border-oro/50 pb-8"]} data-inclina>
+              <span class:list={["chip mx-auto", i === 0 ? "border-oro/50 text-oro" : ""]}>#{i + 1}</span>
+              {p ? (
+                <>
+                  {p.avatar ? <img src={p.avatar} alt="" class="mx-auto mt-4 size-14 rounded-full object-cover ring-2 ring-rojo/60" loading="lazy" /> : <span class="mx-auto mt-4 grid size-14 place-items-center rounded-full bg-alto font-display text-[20px] font-extrabold ring-2 ring-rojo/60">{p.nick.slice(0, 2).toUpperCase()}</span>}
+                  <p class="mt-3 truncate font-semibold">{p.nick}</p>
+                  <p class="font-mono text-[12px] text-oro">{p.xp.toLocaleString("es")} XP</p>
+                </>
+              ) : <p class="mt-6 text-[13px] text-tenue">—</p>}
+              <a href="/ranking" class="btn-sec mt-4 min-h-9 w-full px-2 text-[12px]">Ranking</a>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <!-- Torneos + Clips -->
+  <section class="wrap grid gap-5 py-20 lg:grid-cols-2">
+    <div id="torneos" class="tarjeta p-6" data-aparece>
+      <h2 class="text-[26px]">Torneos</h2>
+      <p class="mt-1 text-[13px] text-tenue">En curso e inscripción abierta de {j.nombre}.</p>
+      <table class="mt-5 w-full text-left text-[13px]">
+        <thead class="text-[11px] tracking-wider text-tenue uppercase"><tr><th class="pb-3">Torneo</th><th class="pb-3">Fecha</th><th class="pb-3 text-right">Premio</th></tr></thead>
+        <tbody>
+          {activos.slice(0, 6).map((t) => (
+            <tr class="border-t border-linea/70">
+              <td class="py-3 pr-3"><a href={`https://vants.cc/torneos/${t.slug}`} class="font-semibold text-white hover:text-rojo">{t.nombre}</a>{t.estado === "ongoing" && <span class="ml-2 text-[11px] text-rojo">● En curso</span>}</td>
+              <td class="py-3 whitespace-nowrap text-gris">{fecha(t.starts_at)}</td>
+              <td class="py-3 text-right text-gris">{premio(t.prize)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {activos.length === 0 && <p class="py-6 text-center text-gris">No hay torneos activos de {j.nombre} ahora mismo.{finalizados.length ? ` Hay ${finalizados.length} finalizados.` : ""}</p>}
+      <a href={`/torneos?juego=${j.slug}`} class="mt-4 block text-center text-[13px] font-semibold text-gris hover:text-white">Ver todos los torneos</a>
+    </div>
+    <div id="clips" class="tarjeta p-6" data-aparece style="--retraso:100ms">
+      <h2 class="text-[26px]">Clips</h2>
+      <p class="mt-1 text-[13px] text-tenue">Jugadas de {j.nombre} de la comunidad.</p>
+      <ul class="mt-5 grid gap-3">
+        {clipsJuego.slice(0, 4).map((c) => (
+          <li class="flex items-center gap-3 rounded-xl bg-alto/50 p-2">
+            <span class="relative block aspect-video w-28 shrink-0 overflow-hidden rounded-lg bg-linea">{c.miniatura && <img src={c.miniatura} alt="" class="size-full object-cover" loading="lazy" />}<span class="absolute inset-0 grid place-items-center text-white">▶</span></span>
+            <span class="min-w-0"><span class="block truncate text-[14px] font-semibold">{c.titulo || "Clip"}</span><span class="text-[12px] text-tenue">{c.autor || "VANTS"}</span></span>
+          </li>
+        ))}
+      </ul>
+      {clipsJuego.length === 0 && <p class="py-6 text-center text-gris">Aún no hay clips de {j.nombre}. <a href="https://clipper.vants.cc" class="text-rojo">Sube el primero</a>.</p>}
+      <a href="/clips" class="mt-4 block text-center text-[13px] font-semibold text-gris hover:text-white">Ver clips</a>
+    </div>
+  </section>
+
+  <!-- Lo último -->
+  <section id="ultimo" class="wrap">
+    <h2 class="text-[30px]" data-aparece>Lo último <span class="font-sans text-[15px] font-normal tracking-normal text-tenue normal-case">· lo nuevo de {j.nombre} en VANTS</span></h2>
+    <div class="mt-6 grid gap-5 md:grid-cols-3">
+      {ultimos.map((c, i) => (
+        <a href="/clips" class="group tarjeta block overflow-hidden no-underline" data-aparece data-inclina style={`--retraso:${i * 80}ms`}>
+          <div class="aspect-[4/5] overflow-hidden bg-alto">{c.miniatura ? <img src={c.miniatura} alt="" class="size-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" /> : <img src={`/img/juegos/${j.slug}.webp`} alt="" class="size-full object-cover opacity-60" loading="lazy" />}</div>
+          <p class="truncate p-4 font-semibold">{c.titulo || "Clip"}</p>
+        </a>
+      ))}
+      {ultimos.length === 0 && [0, 1, 2].map((i) => (
+        <a href={i === 0 ? `/torneos?juego=${j.slug}` : i === 1 ? "/ranking" : "https://clipper.vants.cc"} class="group tarjeta relative block aspect-[4/5] overflow-hidden no-underline" data-aparece data-inclina style={`--retraso:${i * 80}ms`}>
+          <img src={i === 0 ? `/img/juegos/${j.slug}.webp` : i === 1 ? "/img/arena.webp" : "/img/setup.webp"} alt="" class="absolute inset-0 size-full object-cover opacity-60 transition duration-500 group-hover:scale-105" loading="lazy" />
+          <span class="absolute inset-0 bg-gradient-to-t from-negro to-transparent"></span>
+          <span class="absolute inset-x-5 bottom-5 font-display text-[26px] font-extrabold text-white uppercase">{["Torneos de " + j.corto, "Sube en el ranking", "Sube tus clips"][i]}</span>
+        </a>
+      ))}
+    </div>
+  </section>
+</Base>
