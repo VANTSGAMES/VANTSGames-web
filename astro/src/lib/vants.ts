@@ -71,6 +71,9 @@ export const JUEGOS = [
   { slug: "warzone", nombre: "Warzone", corto: "Warzone", genero: "Battle royale" },
   { slug: "mlbb", nombre: "Mobile Legends", corto: "MLBB", genero: "MOBA móvil" },
 ];
+/** Rangos de VANTS por XP (los mismos que vants.cc/rankeds). */
+export const RANGOS = [["Leyenda", 20000], ["Maestro", 10000], ["Diamante", 6000], ["Platino", 3000], ["Oro", 1500], ["Plata", 750], ["Bronce", 250], ["Recluta", 0]] as const;
+export const rango = (xp: number) => RANGOS.find(([, d]) => xp >= d)![0];
 export const juego = (slug: string) => JUEGOS.find((j) => j.slug === slug) || null;
 
 export interface Release { version: string; url: string; archivo: string; bytes: number | null; fecha: string | null }

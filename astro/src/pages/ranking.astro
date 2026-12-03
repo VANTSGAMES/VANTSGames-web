@@ -1,11 +1,9 @@
 ---
 import Base from "../layouts/Base.astro";
-import { jugadores } from "../lib/vants";
+import { jugadores, rango } from "../lib/vants";
 const todos = await jugadores();
 const q = (Astro.url.searchParams.get("q") || "").trim().toLowerCase().slice(0, 40);
 const lista = q ? todos.filter((j) => j.nick.toLowerCase().includes(q)) : todos;
-const RANGOS = [["Leyenda", 20000], ["Maestro", 10000], ["Diamante", 6000], ["Platino", 3000], ["Oro", 1500], ["Plata", 750], ["Bronce", 250], ["Recluta", 0]] as const;
-const rango = (xp: number) => RANGOS.find(([, d]) => xp >= d)![0];
 const podio = q ? [] : lista.slice(0, 3);
 const puesto = new Map(todos.map((j, i) => [j.pid, i + 1]));
 Astro.response.headers.set("cache-control", "public, max-age=60, s-maxage=60");

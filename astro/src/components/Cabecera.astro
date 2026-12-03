@@ -23,8 +23,9 @@ const NAV = [
           const activo = ruta === `/juegos/${j.slug}`;
           return (
             <a href={`/juegos/${j.slug}`} aria-current={activo ? "page" : undefined}
-              class:list={["flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-[12px] font-semibold no-underline transition", activo ? "bg-rojo text-white" : "text-tenue hover:bg-alto hover:text-white"]}>
+              class:list={["relative flex h-11 shrink-0 items-center gap-1.5 px-2.5 text-[12px] font-semibold no-underline transition", activo ? "text-white" : "text-tenue hover:text-white"]}>
               <img src={`/img/juegos/${j.slug}.webp`} alt="" class="size-4 rounded-sm object-cover" loading="lazy" />{j.corto}
+              {activo && <span class="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-rojo" transition:name="juego-activo" />}
             </a>
           );
         })}
