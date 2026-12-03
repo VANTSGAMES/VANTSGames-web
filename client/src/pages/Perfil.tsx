@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { PanelCreditos, BarraCreditos } from "@/components/Creditos";
-import { PanelFaceit, EstadisticasFaceit, CanalesForm } from "./PerfilFaceit";
+import { PanelFaceit, CanalesForm } from "./PerfilFaceit";
+import { EstadisticasCircuito } from "./Estadisticas";
 import { imagenEquipo, mensajeError, useRol } from "./Vants";
 import { PlanesCatalogo, MisLogros, useMisInsignias } from "./Membresias";
 import { Sello3D, SelloAvatar } from "@/components/Insignia3D";
 import { useVitrinaGuardada } from "@/components/VitrinaInsignias";
-import { TarjetaEpic, PanelFortnite, useCuentaEpic } from "@/components/Fortnite";
-import { PanelValorantPerfil, ValorantValoTracker, DISCORD_VANTS } from "./Juegos";
+import { TarjetaEpic } from "@/components/Fortnite";
+import { ValorantValoTracker, DISCORD_VANTS } from "./Juegos";
 import { Link, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
@@ -669,11 +670,6 @@ function Membresia() {
   );
 }
 
-function FortnitePropio() {
-  const q = useCuentaEpic();
-  return <div className="wrap grid gap-3"><h2 className="d-3">Fortnite</h2>{q.isLoading ? <div className="sk" style={{ height: 120 }} /> : <PanelFortnite c={q.data} propio />}</div>;
-}
-
 const CATEGORIAS_SOPORTE = [
   "Cuenta y acceso",
   "Cuentas vinculadas",
@@ -799,7 +795,7 @@ const SUB: Record<string, { t: string; el: () => JSX.Element }> = {
   creditos: { t: "Créditos", el: PanelCreditos },
   logros: { t: "Insignias y logros", el: MisLogros },
   soporte: { t: "Soporte", el: Soporte },
-  estadisticas: { t: "Estadísticas", el: () => <div className="grid gap-8"><EstadisticasFaceit /><div className="wrap grid gap-3"><h2 className="d-3">VALORANT</h2><PanelValorantPerfil /></div><FortnitePropio /></div> },
+  estadisticas: { t: "Estadísticas", el: EstadisticasCircuito },
 };
 
 export default function Perfil() {
