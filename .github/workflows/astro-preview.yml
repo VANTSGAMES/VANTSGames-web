@@ -36,11 +36,14 @@ jobs:
         run: |
           set -u
           ok=1
-          for i in 1 2 3 4 5 6; do c=$(curl -s -o /dev/null -w '%{http_code}' https://nueva.vants.cc/); [ "$c" = 200 ] && break; sleep 10; done
+          # El subdominio nuevo puede tardar en resolver la primera vez.
+          for i in $(seq 1 12); do c=$(curl -s -o /dev/null -w '%{http_code}' https://nueva.vants.cc/ || true); [ "$c" = 200 ] && break; sleep 10; done
           for r in / /torneos /ranking /clips /membresias; do
             c=$(curl -s -o p.html -w '%{http_code}' "https://nueva.vants.cc$r"); echo "$r -> $c"
             [ "$c" = 200 ] || ok=0
           done
           grep -q 'vants.cc/membresias#plan-pro' <(curl -s https://nueva.vants.cc/membresias) && echo "Membresías: botón de pago apunta al checkout de vants.cc" || { echo "Membresías: falta el enlace al checkout"; ok=0; }
+          echo "Contadores de la portada (próximos, jugadores, juegos):"
           curl -s https://nueva.vants.cc/ | grep -o 'data-cuenta="[0-9]*"' | head -3
+          n=$(curl -s https://nueva.vants.cc/ranking | grep -c '<tr class="border-t' || true); echo "Filas del ranking: $n"
           [ $ok = 1 ]

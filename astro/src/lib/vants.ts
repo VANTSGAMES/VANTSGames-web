@@ -11,9 +11,22 @@ export interface Torneo {
 export interface Clip { id: string; titulo: string | null; juego: string | null; autor: string | null; miniatura: string | null; video: string | null; creado: string | null }
 export interface Jugador { pid: string; nick: string; avatar: string | null; xp: number; fundador: boolean; sello: string | null; nivel: number | null; elo: number | null }
 
+import { env } from "cloudflare:workers";
+
+type Servicio = { fetch: (r: Request) => Promise<Response> };
+/** En producción usa los Service Bindings (INT → vants-integraciones, WEB → vants); si no, internet. */
+function via(url: string): Servicio | null {
+  const e = env as unknown as { INT?: Servicio; WEB?: Servicio };
+  if (url.startsWith(ORIGEN_INT)) return e.INT ?? null;
+  if (url.startsWith(ORIGEN_WEB)) return e.WEB ?? null;
+  return null;
+}
+
 async function json<T>(url: string, ms = 6000): Promise<T | null> {
   try {
-    const r = await fetch(url, { headers: { accept: "application/json", "user-agent": "vants-astro" }, signal: AbortSignal.timeout(ms) });
+    const req = new Request(url, { headers: { accept: "application/json", "user-agent": "Mozilla/5.0 (compatible; vants-astro/1.0; +https://vants.cc)" }, signal: AbortSignal.timeout(ms) });
+    const s = via(url);
+    const r = s ? await s.fetch(req) : await fetch(req);
     return r.ok ? ((await r.json()) as T) : null;
   } catch {
     return null;

@@ -12,4 +12,7 @@ export default defineConfig({
   adapter: cloudflare({ imageService: "passthrough" }),
   vite: { plugins: [tailwindcss()] },
   prefetch: { prefetchAll: true, defaultStrategy: "hover" },
+  // /membresias se sirve tal cual (sin redirigir a /membresias/).
+  build: { format: "file" },
+  trailingSlash: "never",
 });
