@@ -40,7 +40,9 @@ async function leerState(env, st) {
 // Redirect URI fijo (debe coincidir EXACTAMENTE con el registrado en el Epic
 // Developer Portal). Se puede sobreescribir con la variable EPIC_REDIRECT_URI.
 const callbackUrl = (env, url) => env.EPIC_REDIRECT_URI || (url.origin + '/epic/callback');
+const epicScope = (env) => (env.EPIC_SCOPE || 'basic_profile').trim();
 const volver = (env, q) => Response.redirect((env.SITE_URL || 'https://vants.cc') + '/perfil/cuentas?' + q, 302);
+const esContinuationEpic = (u) => typeof u === 'string' && /^https:\/\/(www\.)?epicgames\.com\//i.test(u);
 
 function resumen(d) {
   const s = d && d.stats && d.stats.all && d.stats.all.overall;
@@ -100,20 +102,44 @@ export async function rutasEpic(req, env, url, p, m, { json, cacheado, usuario }
     const code = url.searchParams.get('code');
     if (!code) return volver(env, 'linkerr=epic_sin_codigo');
     const redirect = callbackUrl(env, url);
+    const scope = epicScope(env);
+    const tokenParams = new URLSearchParams({
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: redirect,
+      scope,
+    });
+    if (env.EPIC_DEPLOYMENT_ID) tokenParams.set('deployment_id', env.EPIC_DEPLOYMENT_ID);
     const r = await fetch(TOKEN, {
       method: 'POST',
       headers: { Authorization: 'Basic ' + btoa(env.EPIC_CLIENT_ID + ':' + env.EPIC_CLIENT_SECRET), 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirect }),
+      body: tokenParams,
     });
     const t = await r.json().catch(() => ({}));
     if (!r.ok || !t.account_id) {
+      // Si Epic requiere una acción correctiva (p. ej. aceptar políticas o permisos)
+      // y devuelve continuationUrl oficial de epicgames.com, redirigimos directo ahí.
+      if (esContinuationEpic(t.continuationUrl)) {
+        console.warn(JSON.stringify({ tipo: 'epic_continuation', accion: t.correctiveAction || null, redirect }));
+        return Response.redirect(t.continuationUrl, 302);
+      }
       // El motivo real del fallo viaja en el código: intercambio_epic_<status>_<errorCode>
       // Epic usa códigos con puntos (errors.com.epicgames.oauth.xxx): nos quedamos con el último tramo.
       // corrective_action_required trae además correctiveAction (p. ej. PRIVACY_POLICY_ACCEPTANCE).
       const codigo = String(t.errorCode || t.error || 'desconocido').split('.').pop();
       const accion = t.correctiveAction ? '_' + String(t.correctiveAction) : '';
       const motivo = (codigo + accion).replace(/[^a-zA-Z0-9_]/g, '').slice(0, 60);
-      console.error(JSON.stringify({ tipo: 'epic_token', status: r.status, error: t.errorCode || t.error, accion: t.correctiveAction || null, continuacion: !!t.continuation, desc: t.errorDescription || t.errorMessage || null, redirect }));
+      console.error(JSON.stringify({
+        tipo: 'epic_token',
+        status: r.status,
+        error: t.errorCode || t.error,
+        accion: t.correctiveAction || null,
+        continuacion: !!t.continuation,
+        hasContinuationUrl: !!t.continuationUrl,
+        desc: t.errorDescription || t.errorMessage || null,
+        scope,
+        redirect,
+      }));
       return volver(env, 'linkerr=intercambio_epic_' + r.status + '_' + motivo);
     }
     let nombre = null;
@@ -145,7 +171,7 @@ export async function rutasEpic(req, env, url, p, m, { json, cacheado, usuario }
 
   if (p === '/epic/inicio' && m === 'POST') {
     if (!env.EPIC_CLIENT_ID || !env.EPIC_CLIENT_SECRET) return json({ ok: false, error: 'epic_sin_configurar' }, 503);
-    const q = new URLSearchParams({ client_id: env.EPIC_CLIENT_ID, redirect_uri: callbackUrl(env, url), response_type: 'code', scope: 'basic_profile', state: await crearState(env, sub) });
+    const q = new URLSearchParams({ client_id: env.EPIC_CLIENT_ID, redirect_uri: callbackUrl(env, url), response_type: 'code', scope: epicScope(env), state: await crearState(env, sub) });
     return json({ ok: true, url: AUTORIZAR + '?' + q });
   }
   if (p === '/epic/yo' && m === 'GET') return json({ ok: true, ...(await cuenta(env, sub, cacheado)) });
