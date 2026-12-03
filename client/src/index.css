@@ -696,3 +696,8 @@ body { background: radial-gradient(1200px 600px at 85% -10%, rgba(255,31,61,0.07
 
 /* Con la portada estática del HTML ya pintada, la de React no repite animaciones de entrada. */
 .con-shell .a4-hero .palabra, .con-shell .a4-hero .reveal { animation: none; }
+
+/* ---------- Vista Estadísticas ----------
+   Al saltar de la parrilla de juegos a la sección de un juego, deja aire
+   bajo el hdr fijo para que el título de la sección no quede tapado. */
+section[id] { scroll-margin-top: 84px; }
