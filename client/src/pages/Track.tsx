@@ -8,7 +8,7 @@ import { rangoDeXp } from "@/lib/rangos";
 /**
  * VANTS TRACK (/track y /track/:juego), con el diseño del Figma «Game Tracker»
  * (TrackX, de Ayush Bhattarai) adaptado a la marca VANTS:
- *  - /track        → portada: barra de juegos, titular, cifras, descarga y «Todos los juegos».
+ *  - /track        → portada: titular, cifras, descarga y «Todos los juegos».
  *  - /track/:juego → tracker del juego: subnav, portada con buscador y podio,
  *                    tabla de clasificación + clips, «Lo último», funciones con
  *                    vista de perfil y llamada a descargar.
@@ -59,24 +59,6 @@ function BotonDescargar({ grande }: { grande?: boolean }) {
   );
 }
 
-/** Barra superior con los juegos del tracker (pestañas del diseño). */
-function BarraJuegos({ activo }: { activo?: string }) {
-  return (
-    <nav className="tk-juegos" aria-label="Juegos de VANTS Track" data-testid="track-barra">
-      <div className="wrap tk-juegos-in">
-        <Link href="/track" className={"tk-marca" + (!activo ? " on" : "")}>
-          <span aria-hidden>⚡</span> VANTS TRACK
-        </Link>
-        {JUEGOS_TRACK.map((j) => (
-          <Link key={j.slug} href={`/track/${j.slug}`} className={"tk-juego" + (activo === j.slug ? " on" : "")} aria-current={activo === j.slug ? "page" : undefined}>
-            {j.nombre}
-          </Link>
-        ))}
-      </div>
-    </nav>
-  );
-}
-
 function Buscador({ j }: { j?: DefJuego }) {
   const [, navegar] = useLocation();
   const [q, setQ] = useState("");
@@ -103,7 +85,6 @@ function Portada() {
 
   return (
     <>
-      <BarraJuegos />
       <section className="tk-portada" data-testid="track-hero">
         <div className="wrap grid gap-8 py-14 md:py-20">
           <div className="tk-cab">
@@ -169,7 +150,6 @@ function TrackerJuego({ j }: { j: DefJuego }) {
 
   return (
     <>
-      <BarraJuegos activo={j.slug} />
       <nav className="jp-subnav tk-subnav" aria-label={`Secciones de ${j.nombre}`}>
         <div className="wrap jp-subnav-in">
           {[["Inicio", "#inicio"], ["Estadísticas", "#estadisticas"], ["Clasificación", "#clasificacion"], ["Clips", "#clips"], ["Lo último", "#ultimo"], ["Tu perfil", "#perfil"]].map(([t, h], i) => (
