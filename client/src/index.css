@@ -925,3 +925,57 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
   .mv-aparece { opacity: 1; transform: none; transition: none; }
   .a5-mascota-caja, .a5-mascota-caja::before, .gate-mascota img { animation: none; }
 }
+/* ---------- Página de cada juego (/juegos/:slug), traída de nueva.vants.cc ---------- */
+.jp-subnav { position: sticky; top: 64px; z-index: 40; border-bottom: 1px solid var(--linea-suave); background: rgba(6,6,8,.85); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.jp-subnav-in { display: flex; gap: 4px; height: 44px; align-items: center; overflow-x: auto; scrollbar-width: none; }
+.jp-subnav a { flex-shrink: 0; padding: 10px 12px; font-size: .82rem; font-weight: 600; color: var(--gris-2); }
+.jp-subnav a:hover { color: #fff; }
+.jp-hero { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--linea-suave); scroll-margin-top: 110px; }
+.jp-hero-fondo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; opacity: .3; filter: blur(2px); }
+.jp-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #05050a 25%, rgba(5,5,10,.55)), linear-gradient(180deg, transparent 60%, #05050a); }
+.jp-hero-in { display: grid; gap: 3rem; padding-block: 4rem; align-items: center; }
+@media (min-width: 1024px) { .jp-hero-in { grid-template-columns: 1fr 1.05fr; } }
+.jp-titulo { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; line-height: .9; font-size: clamp(3rem, 7vw, 5.75rem); color: #fff; }
+.jp-buscar { position: relative; max-width: 32rem; }
+.jp-buscar svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--gris-3); }
+.jp-buscar input { width: 100%; height: 52px; padding: 0 16px 0 46px; border-radius: 12px; border: 1px solid transparent; background: #fff; color: #0a0a0b; font-size: .95rem; }
+.jp-buscar input:focus { outline: none; border-color: var(--rojo); }
+.jp-cifras { display: flex; flex-wrap: wrap; gap: .75rem 2rem; color: var(--gris-2); font-size: .9rem; }
+.jp-cifras b { font-family: var(--f-display); font-size: 1.4rem; color: #fff; margin-right: 6px; }
+.jp-podio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: start; }
+.jp-podio-c { display: flex; flex-direction: column; align-items: center; text-align: center; overflow: hidden; border-radius: var(--r-lg); border: 1px solid var(--linea-suave); background: rgba(16,16,20,.85); padding-top: 16px; }
+.jp-podio-c.oro { border-color: rgba(245,192,68,.5); }
+.jp-podio-c.p2 { margin-top: 24px; } .jp-podio-c.p3 { margin-top: 48px; }
+.jp-podio-pos { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--grafito-2); font-family: var(--f-display); font-weight: 800; color: #fff; }
+.jp-podio-c.oro .jp-podio-pos { background: rgba(245,192,68,.15); color: #f5c044; }
+.jp-podio-av { margin-top: 12px; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--grafito-2); font-family: var(--f-display); font-weight: 800; font-size: 1.2rem; color: #fff; box-shadow: 0 0 0 2px rgba(255,31,61,.6); }
+.jp-podio-av.vacio { background: none; border: 1px dashed var(--linea); box-shadow: none; color: var(--gris-3); }
+.jp-podio-rango { margin-top: 10px; font-size: .7rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--gris-3); }
+.jp-podio-nick { margin-top: 6px; max-width: 100%; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: #fff; }
+.jp-podio-xp { font-family: var(--f-mono); font-size: .75rem; color: #f5c044; }
+.jp-podio-pie { display: block; width: 100%; margin-top: 16px; padding: 10px 0; border-top: 1px solid var(--linea-suave); background: rgba(255,255,255,.03); font-size: .75rem; font-weight: 600; color: var(--gris-2); transition: background var(--t-fast), color var(--t-fast); }
+.jp-podio-pie:hover { background: var(--rojo); color: #fff; }
+.jp-dos { display: grid; gap: 20px; padding-block: 5rem; }
+@media (min-width: 1024px) { .jp-dos { grid-template-columns: 1fr 1fr; } }
+.jp-panel { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-lg); border: 1px solid var(--linea-suave); background: var(--grafito-1); scroll-margin-top: 120px; }
+.jp-panel-cab { padding: 24px 24px 16px; display: grid; gap: 4px; }
+.jp-tabla { width: 100%; font-size: .82rem; text-align: left; border-collapse: collapse; }
+.jp-tabla th { padding: 10px 24px; background: rgba(255,255,255,.03); font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gris-3); font-weight: 600; }
+.jp-tabla td { padding: 12px 24px; border-top: 1px solid var(--linea-suave); color: var(--gris-2); }
+.jp-tabla td a { font-weight: 600; color: #fff; } .jp-tabla td a:hover { color: var(--rojo); }
+.jp-vivo { margin-left: 8px; font-size: .7rem; color: var(--rojo); }
+.jp-vacio { flex: 1; padding: 40px 24px; text-align: center; color: var(--gris-2); }
+.jp-panel-pie { margin-top: auto; display: block; padding: 12px; border-top: 1px solid var(--linea-suave); background: rgba(255,255,255,.03); text-align: center; font-size: .82rem; font-weight: 600; color: var(--gris-2); transition: background var(--t-fast), color var(--t-fast); }
+.jp-panel-pie:hover { background: var(--rojo); color: #fff; }
+.jp-clips { display: grid; list-style: none; margin: 0; padding: 0; }
+.jp-clips li { display: flex; align-items: center; gap: 16px; padding: 12px 24px; border-top: 1px solid var(--linea-suave); }
+.jp-mini { position: relative; flex-shrink: 0; width: 112px; aspect-ratio: 16/9; overflow: hidden; border-radius: 8px; background: var(--grafito-2); }
+.jp-mini img { width: 100%; height: 100%; object-fit: cover; } .jp-mini i { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-style: normal; }
+.jp-clip-t { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: #fff; font-size: .9rem; }
+.jp-ultimo { margin-top: 2rem; display: grid; gap: 20px; }
+@media (min-width: 768px) { .jp-ultimo { grid-template-columns: repeat(3, 1fr); } }
+.jp-ultimo-c { position: relative; display: block; aspect-ratio: 4/5; overflow: hidden; border-radius: var(--r-lg); border: 1px solid var(--linea-suave); }
+.jp-ultimo-c img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .7; transition: transform .5s var(--ease); }
+.jp-ultimo-c:hover img { transform: scale(1.05); }
+.jp-ultimo-c::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, #05050a, transparent 60%); }
+.jp-ultimo-c span { position: absolute; z-index: 1; left: 20px; right: 20px; bottom: 20px; font-family: var(--f-display); font-weight: 800; font-size: 1.6rem; text-transform: uppercase; color: #fff; }

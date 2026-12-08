@@ -51,6 +51,7 @@ const EventosComunidad = lazy(() => import("./pages/EventosComunidad"));
 const NubeFirebase = lazy(() => import("./pages/NubeFirebase"));
 const Control = lazy(() => import("./pages/Control"));
 const Apps = lazy(() => import("./pages/Apps"));
+const JuegoPagina = lazy(() => import("./pages/JuegoPagina"));
 const Clipper = lazy(() => import("./pages/Clipper"));
 const Track = lazy(() => import("./pages/Track"));
 const Rankeds = lazy(() => import("./pages/Rankeds"));
@@ -98,6 +99,9 @@ function Rutas() {
           <Route path="/workspace">{() => <Redirect to="/perfil" replace />}</Route>
           <Route path="/nube" component={NubeFirebase} />
           <Route path="/apps" component={Apps} />
+          <Route path="/app">{() => <Redirect to="/apps" replace />}</Route>
+          <Route path="/juegos/:slug" component={JuegoPagina} />
+          <Route path="/juegos">{() => <Redirect to="/#juegos" replace />}</Route>
           <Route path="/clipper" component={Clipper} />
           <Route path="/track" component={Track} />
           <Route path="/rankeds" component={Rankeds} />
