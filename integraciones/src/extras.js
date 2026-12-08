@@ -14,8 +14,8 @@ import { identidadDe, invalidarIdentidades, perfilPublico, jugadoresPublicos, ro
 import { rutasInsignias, invalidarInsignias } from './insignias.js';
 import { avisarClipDiscord } from './avisosDiscord.js';
 
-// Dominio oficial de este Worker (ruta int.vants.cc/*). Se guarda en las URLs de los clips.
-const INT_URL = 'https://int.vants.cc';
+// URL pública de este Worker en el dominio oficial (vants.cc/int/*). Se guarda en las URLs de los clips.
+const INT_URL = 'https://vants.cc/int';
 
 // Anuncia en el canal de clips de Discord un clip público recién publicado (best-effort).
 async function anunciarClip(env, sub, id) {
