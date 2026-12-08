@@ -4,7 +4,8 @@ import { useRol } from "@/lib/rol";
 import { Link, useLocation } from "wouter";
 import { NAV } from "@/lib/nav";
 import { useAuth } from "@/lib/auth";
-import { Wordmark } from "./ui-vants";
+import { compacto } from "@/lib/portada";
+import { Wordmark, AvatarImg } from "./ui-vants";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
 import { api } from "@/lib/api";
@@ -63,6 +64,26 @@ function Campana() {
   );
 }
 
+/** Icono de cada grupo de la navegación (v5, estilo circuito). */
+const ICONOS_NAV: Record<string, string> = {
+  Explorar: "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z",
+  Jugar: "M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z",
+  Social: "M21 12a8 8 0 01-11.6 7.1L4 21l1.9-5.4A8 8 0 1121 12z",
+  Ranking: "M3 17l6-6 4 4 8-8M14 7h7v7",
+  Miembros: "M16 11a4 4 0 10-8 0M4 21a8 8 0 0116 0M12 3v4",
+  Patrocinantes: "M8 21h8M12 15v6M4 3h16v5a8 8 0 01-16 0z",
+};
+
+function IconoNav({ label }: { label: string }) {
+  const d = ICONOS_NAV[label];
+  if (!d) return null;
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
 function Dropdown({ label, base, links, path }: { label: string; base: string; links: { label: string; to: string; hint?: string; privado?: boolean }[]; path: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -86,8 +107,9 @@ function Dropdown({ label, base, links, path }: { label: string; base: string; l
         aria-haspopup="true"
         onClick={() => setOpen((o) => !o)}
         onMouseEnter={() => setOpen(true)}
-        data-testid={"nav-" + base.slice(1)}
+        data-testid={base === "/" ? "nav-inicio" : "nav-" + base.slice(1)}
       >
+        <IconoNav label={label} />
         {label}
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" stroke="currentColor" strokeWidth="1.5" fill="none" /></svg>
       </button>
@@ -111,28 +133,40 @@ function EnlacePublicar() {
   return <Link href="/publicar" className="btn btn-sm btn-rojo hidden sm:inline-flex" data-testid="link-publicar">Publicar</Link>;
 }
 
+/** Saldo de créditos junto a la campana (solo con sesión). */
+function SaldoChip() {
+  const q = useApi<{ saldo: number; ilimitado?: boolean }>("/int/creditos", { auth: true });
+  const saldo = q.data?.saldo;
+  if (saldo == null) return null;
+  return (
+    <Link href="/perfil/creditos" className="btn btn-sm btn-ghost" title="Créditos VANTS · ver saldo y bono diario" data-testid="chip-saldo">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 8v8M9.5 10.5h5M9.5 13.5h5" /></svg>
+      <span className="num">{compacto(saldo)}</span>
+    </Link>
+  );
+}
+
 function AccountButton() {
-  const { status, user, login, logout, signingIn } = useAuth();
+  const { status, user, logout } = useAuth();
   if (status === "autenticado") {
     return (
       <div className="flex items-center gap-2">
+        <SaldoChip />
         <Campana />
         <EnlacePublicar />
-        <Link href="/perfil" className="btn btn-sm btn-rojo" data-testid="link-perfil">Mi perfil</Link>
+        <Link href="/perfil" className="flex items-center gap-2 btn btn-sm" data-testid="link-perfil" title="Mi perfil">
+          <AvatarImg src={user?.picture} name={user?.nickname || "V"} size={24} shape="round" />
+          <span className="hidden xl:inline">Mi perfil</span>
+        </Link>
         <button className="btn btn-sm btn-ghost" onClick={() => logout()} data-testid="button-logout" aria-label={"Cerrar sesión" + (user?.nickname ? " de " + user.nickname : "")}>Salir</button>
       </div>
     );
   }
   return (
-    <button
-      type="button"
-      className="btn btn-sm btn-rojo"
-      onClick={() => login()}
-      disabled={status === "cargando" || signingIn}
-      data-testid="button-login"
-    >
-      {signingIn ? "Conectando…" : "Iniciar sesión"}
-    </button>
+    <div className="flex items-center gap-2">
+      <Link href="/entrar" className="btn btn-sm btn-ghost" data-testid="button-login">Entrar</Link>
+      <Link href="/registro" className="btn btn-sm btn-rojo btn-cuenta" data-testid="button-registro">Crear cuenta</Link>
+    </div>
   );
 }
 
@@ -166,10 +200,15 @@ export function Header() {
         <Wordmark />
         <nav className="hidden lg:flex mx-auto" aria-label="Principal">
           <div className="nav-pills">
-            <Link href="/" className={"nav-pill" + (path === "/" ? " activo" : "")} data-testid="nav-inicio">Inicio</Link>
             {NAV.map((g) => (
               g.links.length === 0 ? (
-                <Link key={g.base} href={g.base} className={"nav-pill" + (esActivo(path, g.base) ? " activo" : "")} data-testid={"nav-" + g.base.slice(1)}>
+                <Link
+                  key={g.base}
+                  href={g.base}
+                  className={"nav-pill" + (esActivo(path, g.base) ? " activo" : "") + (g.base === "/patrocinadores" ? " nav-pill-ancho" : "")}
+                  data-testid={g.base === "/" ? "nav-inicio" : "nav-" + g.base.slice(1)}
+                >
+                  <IconoNav label={g.label} />
                   {g.label}
                   {g.base === "/comunidad" ? liveBadge : null}
                 </Link>
@@ -248,6 +287,7 @@ export function Footer() {
           <ul className="grid gap-1.5 small">
             {NAV.map((g) => <li key={g.base}><Link href={g.base} className="muted hover:text-white">{g.label}</Link></li>)}
             <li><Link href="/rankeds" className="muted hover:text-white">Rangos VANTS</Link></li>
+            <li><Link href="/track" className="muted hover:text-white">VANTS Track</Link></li>
             <li><Link href="/guia" className="muted hover:text-white">Guía del jugador</Link></li>
             <li><Link href="/patrocinadores" className="muted hover:text-white">Patrocinadores</Link></li>
             <li><Link href="/servicios" className="muted hover:text-white">Servicios</Link></li>
@@ -257,6 +297,7 @@ export function Footer() {
           <div className="eyebrow mb-3">Apps</div>
           <ul className="grid gap-1.5 small">
             <li><Link href="/apps" className="muted hover:text-white">VANTS PC + Clipper (Windows)</Link></li>
+            <li><Link href="/clipper" className="muted hover:text-white">VANTS Clipper</Link></li>
             <li><Link href="/apps#android" className="muted hover:text-white">VANTS Android</Link></li>
           </ul>
         </div>

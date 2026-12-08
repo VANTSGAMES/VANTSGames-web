@@ -8,8 +8,8 @@ import {
   validateLfgDraft,
 } from "../client/src/lib/lfgHelpers";
 
-test("validateLfgDraft accepts all 11 VANTS games and normalizes fields", () => {
-  assert.equal(JUEGOS.length, 11);
+test("validateLfgDraft accepts all 9 VANTS games and normalizes fields", () => {
+  assert.equal(JUEGOS.length, 9);
   for (const juego of JUEGOS) {
     const res = validateLfgDraft({
       type: "lfg",

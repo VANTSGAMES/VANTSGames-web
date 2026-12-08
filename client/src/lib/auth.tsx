@@ -123,7 +123,7 @@ interface AuthCtx {
   joinedAt: string | null;
   signingIn: boolean;
   authError: string | null;
-  login: (opts?: { signup?: boolean; returnTo?: string }) => Promise<void>;
+  login: (opts?: { signup?: boolean; returnTo?: string; correo?: boolean }) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -373,6 +373,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signingIn: effectiveSigningIn,
       authError: effectiveAuthError,
       login: async (opts) => {
+        // Acceso explícito con correo: Auth0 Universal Login (si está activo).
+        if (opts?.correo && auth0Client) {
+          await auth0Client.loginWithRedirect({
+            authorizationParams: {
+              connection: "Username-Password-Authentication",
+              ...(opts.signup ? { screen_hint: "signup" } : {}),
+            },
+            appState: { returnTo: opts.returnTo || currentAppPath() },
+          });
+          return;
+        }
         if (USE_VANTS_IDENTITY) {
           setVantsError(null);
           setVantsSigningIn(true);
@@ -439,3 +450,5 @@ export const useAuth = () => useContext(Ctx);
 export const AUTH_ENABLED = true;
 export const AUTH0_DOMAIN = DOMAIN;
 export const AUTH0_CLIENT_ID = CLIENT_ID;
+/** Auth0 Universal Login activo: habilita el acceso con correo y contraseña. */
+export const AUTH_CORREO_DISPONIBLE = AUTH0_ACTIVE;
