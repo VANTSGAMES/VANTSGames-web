@@ -40,7 +40,7 @@ async function leerState(env, st) {
 // Redirect URI fijo (debe coincidir EXACTAMENTE con el registrado en el Epic
 // Developer Portal). Se puede sobreescribir con la variable EPIC_REDIRECT_URI.
 const callbackUrl = (env, url) => env.EPIC_REDIRECT_URI || (url.origin + '/epic/callback');
-const epicScope = (env) => (env.EPIC_SCOPE || 'basic_profile').trim();
+const epicScope = (env) => (env.EPIC_SCOPE || 'basic_profile country').trim();
 const volver = (env, q) => Response.redirect((env.SITE_URL || 'https://vants.cc') + '/perfil/cuentas?' + q, 302);
 const esContinuationEpic = (u) => typeof u === 'string' && /^https:\/\/(www\.)?epicgames\.com\//i.test(u);
 const escHtml = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
