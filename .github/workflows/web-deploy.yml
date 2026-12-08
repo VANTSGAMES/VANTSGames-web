@@ -88,9 +88,9 @@ jobs:
             if(!n) { console.error("worker.js no encontrado"); process.exit(1); }'
           node --input-type=module --check < src/worker.js
           grep -q "export" src/worker.js
-          CRONS=$(cat crons.json) WRANGLER_EXTRA='{"workers_dev":false,"services":[{"binding":"VANTS_INT","service":"vants-integraciones"},{"binding":"TORNEOS_REALTIME","service":"vants-recursos"},{"binding":"VANTS_BUS","service":"vants-bus"},{"binding":"VANTS_BOT","service":"vantsbot"},{"binding":"VANTS_FN","service":"vants-functions"},{"binding":"VANTS_CLIPS","service":"vants-clipper-cloud"}],"vars":{"VANTS_BUS_URL":"https://bus.vants.cc","VANTS_BOT_URL":"https://bot.vants.cc"}}' node ../script/ci/vants-config.mjs settings.json version.json ../dist-web > wrangler.json
+          CRONS=$(cat crons.json) WRANGLER_EXTRA='{"workers_dev":false,"services":[{"binding":"VANTS_INT","service":"vants-integraciones"},{"binding":"TORNEOS_REALTIME","service":"vants-recursos"},{"binding":"VANTS_BUS","service":"vants-bus"},{"binding":"VANTS_BOT","service":"vantsbot"},{"binding":"VANTS_FN","service":"vants-functions"},{"binding":"VANTS_CLIPS","service":"vants-clipper-cloud"},{"binding":"VANTS_AI","service":"vants-ai"}],"vars":{"VANTS_BUS_URL":"https://bus.vants.cc","VANTS_BOT_URL":"https://bot.vants.cc"}}' node ../script/ci/vants-config.mjs settings.json version.json ../dist-web > wrangler.json
           jq '{name, compatibility_date, vars: (.vars|keys), d1_databases, services, assets: (.assets|del(.directory)), triggers}' wrangler.json
-          jq -r '[.result.bindings[].name, "VANTS_INT", "TORNEOS_REALTIME", "VANTS_BUS", "VANTS_BOT", "VANTS_FN", "VANTS_CLIPS", "VANTS_INTERNAL_SECRET"] | unique | sort | join(",")' settings.json > bindings-antes.txt
+          jq -r '[.result.bindings[].name, "VANTS_INT", "TORNEOS_REALTIME", "VANTS_BUS", "VANTS_BOT", "VANTS_FN", "VANTS_CLIPS", "VANTS_AI", "VANTS_INTERNAL_SECRET"] | unique | sort | join(",")' settings.json > bindings-antes.txt
           echo "bindings esperados: $(cat bindings-antes.txt)"; echo "version anterior: $V"
 
       - name: Parche CSP + VANTS Identity dual + cumplimiento Riot Games
@@ -221,6 +221,8 @@ jobs:
           c=$(curl -s -A ci -o /dev/null -w '%{http_code}' $U/int/salud); [ "$c" = 200 ] || { echo "/int/salud -> $c"; ok=0; }
           c=$(curl -s -A ci -o fnl.json -w '%{http_code}' $U/fn/linker/); [ "$c" = 200 ] && jq -e '.plataformas' fnl.json >/dev/null || { echo "/fn/linker/ -> $c"; ok=0; }
           c=$(curl -s -A ci -o /dev/null -w '%{http_code}' $U/clipper/salud); [ "$c" = 200 ] || { echo "/clipper/salud -> $c"; ok=0; }
+          c=$(curl -s -A ci -o bot.json -w '%{http_code}' $U/bot/salud); [ "$c" = 200 ] || { echo "/bot/salud -> $c"; ok=0; }
+          c=$(curl -s -A ci -o /dev/null -w '%{http_code} %{redirect_url}' $U/ai); [ "$c" = "301 https://vants.cc/ai/" ] || { echo "/ai -> $c"; ok=0; }
           if [ $ok = 1 ]; then
             for W in vants-riot-verify vants-google-verify vants-sitemap vants-kick; do
               echo "Eliminando Worker obsoleto $W"

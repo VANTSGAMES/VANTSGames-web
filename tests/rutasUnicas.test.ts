@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parchear, MARCA, ANCLA } from "../script/ci/parchear-rutas-unicas.mjs";
+import { parchear, MARCA, MARCA_V2, ANCLA, bloque } from "../script/ci/parchear-rutas-unicas.mjs";
 
 // Fragmento real del Worker `vants` en producción (08/12/2026), alrededor del ancla.
 const REAL = `async function fetchWorker(request, env, ctx) {
@@ -25,10 +25,11 @@ function servicio(nombre: string, vistos: Request[]) {
   return { fetch: async (r: Request) => { vistos.push(r); return new Response(nombre, { status: 302, headers: { location: "https://x" } }); } };
 }
 
-test("añade /int, /fn y /clipper una sola vez", () => {
+test("añade /int, /fn, /clipper, /bot y /ai una sola vez", () => {
   const { codigo, cambios } = parchear(REAL);
-  assert.equal(cambios, 3);
+  assert.equal(cambios, 5);
   assert.ok(codigo.includes(MARCA));
+  assert.ok(codigo.includes(MARCA_V2));
   assert.equal(parchear(codigo).cambios, 0, "segunda pasada no cambia nada");
 });
 
@@ -68,4 +69,36 @@ test("sin el binding, sigue como antes", async () => {
 
 test("si el código base cambia, falla en vez de desplegar a medias", () => {
   assert.throws(() => parchear("const x = 1;"), /Código base inesperado/);
+});
+
+test("sobre el Worker vivo (que ya trae V1) añade solo V2: /bot y /ai", async () => {
+  const vivo = REAL.replace(ANCLA, bloque() + ANCLA);
+  const { codigo, cambios } = parchear(vivo);
+  assert.equal(cambios, 2);
+  assert.equal(codigo.split(MARCA).length - 1, 1, "V1 no se repite");
+  assert.equal(parchear(codigo).cambios, 0);
+
+  const fetchWorker = cargar(codigo);
+  const vistos: Request[] = [];
+  const env = { VANTS_INT: servicio("int", vistos), VANTS_BOT: servicio("bot", vistos), VANTS_AI: servicio("ai", vistos) };
+
+  await fetchWorker("https://vants.cc/bot/", env, { method: "POST", body: "{\"type\":1}", headers: { "x-signature-ed25519": "f" } });
+  assert.equal(vistos.at(-1)!.url, "https://bot.vants.cc/");
+  assert.equal(vistos.at(-1)!.headers.get("x-signature-ed25519"), "f");
+  assert.equal(await vistos.at(-1)!.text(), "{\"type\":1}");
+
+  await fetchWorker("https://vants.cc/bot/kick", env, { method: "POST", body: "x" });
+  assert.equal(vistos.at(-1)!.url, "https://bot.vants.cc/kick");
+
+  await fetchWorker("https://vants.cc/ai/assets/app.js", env);
+  assert.equal(vistos.at(-1)!.url, "https://ai.vants.cc/ai/assets/app.js");
+
+  const r = await fetchWorker("https://vants.cc/ai?x=1", env);
+  assert.equal(r.status, 301);
+  assert.equal(r.headers.get("location"), "https://vants.cc/ai/?x=1");
+
+  await fetchWorker("https://vants.cc/int/salud", env);
+  assert.equal(vistos.at(-1)!.url, "https://int.vants.cc/salud");
+
+  for (const p of ["/aimbot", "/bots", "/apps"]) assert.equal(await (await fetchWorker("https://vants.cc" + p, env)).text(), "web", p);
 });
