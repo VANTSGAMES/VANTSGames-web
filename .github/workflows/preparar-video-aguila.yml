@@ -1,0 +1,31 @@
+name: Preparar vídeo del águila (temporal)
+on:
+  push:
+    branches: [claude/login-video-aguila]
+    paths: [".github/workflows/preparar-video-aguila.yml"]
+permissions:
+  contents: write
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bajar y codificar
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          curl -fsSL -o /tmp/aguila.mp4 "https://videogen.vidiq.com/ec5329c9-8ae1-4744-a394-6d6131025328/a3772433-c1db-48f4-a284-ac4b55f637b9_minimax-471683811836013_d724f5f1-d748-419b-bd96-a92d1a622d0a.mp4"
+          ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate:format=duration -of compact /tmp/aguila.mp4
+          mkdir -p client/public/video
+          # Bucle ida y vuelta: empieza y termina en el mismo fotograma (sin salto), sin sonido.
+          ffmpeg -v error -y -i /tmp/aguila.mp4 -filter_complex "[0:v]fps=30,scale=720:-2:flags=lanczos,format=yuv420p,split[a][b];[b]reverse,trim=start_frame=1,setpts=PTS-STARTPTS[r];[a][r]concat=n=2:v=1:a=0[v]" -map "[v]" -an -c:v libx264 -preset slow -crf 27 -profile:v high -movflags +faststart client/public/video/aguila-login.mp4
+          ffmpeg -v error -y -i /tmp/aguila.mp4 -frames:v 1 -vf "scale=720:-2:flags=lanczos" -c:v libwebp -quality 82 client/public/video/aguila-login.webp
+          ls -la client/public/video
+          ffprobe -v error -show_entries stream=width,height:format=duration,size -of compact client/public/video/aguila-login.mp4
+      - name: Guardar en la rama
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add client/public/video
+          git commit -m "Vídeo del águila para el login (bucle, sin sonido)"
+          git push origin HEAD:claude/login-video-aguila
