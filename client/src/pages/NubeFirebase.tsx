@@ -363,7 +363,7 @@ export default function NubeFirebase() {
               <div className="panel p-4 grid gap-1">
                 <span className="eyebrow">01 · Preferencias</span>
                 <p className="small muted">
-                  Define tu GamerTag, juego principal entre los 7 títulos de VANTS y región.
+                  Define tu GamerTag, juego principal entre los 9 títulos de VANTS y región.
                 </p>
               </div>
               <div className="panel p-4 grid gap-1">

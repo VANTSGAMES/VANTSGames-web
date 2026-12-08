@@ -844,7 +844,7 @@ export default function ForoComunidad() {
             }
             text={
               allPosts.length === 0
-                ? "Publica una discusión, guía o lineup, highlight, debate o análisis de torneo en cualquiera de los 11 juegos de VANTS."
+                ? "Publica una discusión, guía o lineup, highlight, debate o análisis de torneo en cualquiera de los 9 juegos de VANTS."
                 : "Prueba cambiando la etiqueta o el videojuego seleccionado, o inicia un nuevo hilo ahora mismo."
             }
             action={

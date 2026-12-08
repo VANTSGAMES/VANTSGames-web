@@ -968,7 +968,7 @@ export default function BuscadorEquipo() {
             }
             text={
               allListings.length === 0
-                ? "Sé el primero en publicar tu perfil LFT, abrir cupos para tu equipo o pactar un scrim en cualquiera de los 11 juegos de VANTS."
+                ? "Sé el primero en publicar tu perfil LFT, abrir cupos para tu equipo o pactar un scrim en cualquiera de los 9 juegos de VANTS."
                 : "Prueba quitando un filtro de juego, región o tipo, o publica un nuevo anuncio ahora mismo."
             }
             action={

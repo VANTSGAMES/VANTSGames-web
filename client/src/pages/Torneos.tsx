@@ -160,7 +160,7 @@ export function TorneosLista({ competir = false, embedded = false }: { competir?
         <PageHead
           eyebrow={competir ? "Competir" : "Torneos"}
           title={competir ? <>Inscribe a tu <span style={{ color: "var(--rojo)" }}>equipo</span></> : "Descubrir torneos"}
-          lead={competir ? "Torneos con inscripción próxima. Filtra por videojuego para ver exclusivamente sus competencias disponibles." : "Torneos de los once juegos del circuito publicados por la organización de VANTS y por la comunidad con plan."}
+          lead={competir ? "Torneos con inscripción próxima. Filtra por videojuego para ver exclusivamente sus competencias disponibles." : "Torneos de los 9 juegos del circuito publicados por la organización de VANTS y por la comunidad con plan."}
           actions={<Link href={juego ? "/torneos/crear?juego=" + encodeURIComponent(juego) : "/torneos/crear"} className="btn" data-testid="cta-crear-torneo">Crear mi torneo</Link>}
         />
       ) : (
