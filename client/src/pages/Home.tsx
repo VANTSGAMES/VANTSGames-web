@@ -361,7 +361,7 @@ function Dashboard() {
   const saldo = creditos.data?.saldo;
 
   const banners = [
-    { titulo: <>Sube de <span className="roja">rango</span></>, texto: "Juega, suma XP y escala de Recluta a Leyenda VANTS en la escalera.", href: "/rankeds", img: "img/setup.webp", cta: "Rankeds" },
+    { titulo: <>Sube de <span className="roja">rango</span></>, texto: "Juega, suma XP y escala de Recluta a Leyenda VANTS en la escalera.", href: "/rankeds", img: "img/mascota.webp", cta: "Rankeds" },
     { titulo: <>Crea tu <span className="roja">torneo</span> y transmítelo</>, texto: "Brackets automáticos, resultados en vivo y calendario de tu equipo.", href: "/torneos/crear", img: "img/setup.webp", cta: "Organiza" },
     { titulo: <>VANTS PC + <span className="roja">Clipper</span></>, texto: "Instant Replay en GPU y subida directa a YouTube.", href: "/apps", img: "img/juegos/fortnite.webp", cta: "Descarga" },
   ];

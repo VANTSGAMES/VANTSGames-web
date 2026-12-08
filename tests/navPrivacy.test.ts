@@ -212,3 +212,19 @@ test("Fotos de jugadores registrados se sincronizan y muestran con referrerPolic
 
 
 
+
+test("NAV_INVITADO: barra simple sin sesión con Torneos, Rankeds, Tienda y Patrocinantes", async () => {
+  const { NAV_INVITADO } = await import("../client/src/lib/nav");
+  assert.deepEqual(
+    NAV_INVITADO.map((l) => ({ label: l.label, to: l.to })),
+    [
+      { label: "Torneos", to: "/torneos" },
+      { label: "Rankeds", to: "/rankeds" },
+      { label: "Tienda", to: "/tienda" },
+      { label: "Patrocinantes", to: "/patrocinadores" },
+    ],
+  );
+  const layout = fs.readFileSync(path.resolve("client/src/components/Layout.tsx"), "utf8");
+  assert.ok(layout.includes("NAV_INVITADO.map"), "El Header debe pintar NAV_INVITADO sin sesión");
+  assert.ok(/autenticado \?[\s\S]*nav-hud/.test(layout), "La barra completa (nav-hud) solo se pinta con sesión");
+});

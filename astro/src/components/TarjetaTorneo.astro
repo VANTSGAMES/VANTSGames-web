@@ -6,7 +6,7 @@ const estado = { ongoing: "En curso", upcoming: "Inscripción abierta", archive:
 ---
 <a href={`https://vants.cc/torneos/${t.slug}`} class="group tarjeta relative block overflow-hidden no-underline transition hover:border-rojo/60" data-aparece data-inclina style={`--retraso:${retraso}ms`}>
   <div class="relative aspect-[16/8] overflow-hidden">
-    <img src={t.logo_url || `/img/juegos/${t.game.slug}.webp`} alt="" loading="lazy" class="size-full object-cover opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-100" onerror="this.src='/img/setup.webp'" />
+    <img src={t.logo_url || `/img/juegos/${t.game.slug}.webp`} alt="" loading="lazy" class="size-full object-cover opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-100" />
     <span class="absolute inset-0 bg-gradient-to-t from-panel via-panel/20 to-transparent"></span>
     <span class:list={["chip absolute top-3 left-3 border-black/30 bg-black/60 text-white", t.estado === "ongoing" && "border-rojo/60 text-rojo"]}>
       {t.estado === "ongoing" && <span class="size-2 animate-pulso rounded-full bg-rojo"></span>}{estado}
