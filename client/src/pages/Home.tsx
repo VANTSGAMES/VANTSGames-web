@@ -314,7 +314,8 @@ function HeroInvitado({ equipos, jugadores, torneos, cargando, directos }: { equ
   ];
   return (
     <section className="a5-hero" data-testid="home-hero">
-      <div className="wrap grid justify-items-center text-center gap-6 py-16 md:py-24">
+      <div className="wrap a5-hero-grid py-16 md:py-24">
+        <div className="a5-hero-texto">
         <div className="a5-hero-envio reveal anim-1">
           <span className="a5-rotulo">Esports · Venezuela</span>
           {directos > 0 && <span className="chip-vivo"><span className="dot-live" aria-hidden /> {directos} en directo</span>}
@@ -331,13 +332,20 @@ function HeroInvitado({ equipos, jugadores, torneos, cargando, directos }: { equ
           <Link href="/torneos" className="btn" data-testid="hero-torneos">Ver torneos</Link>
         </div>
         <p className="a5-entrar reveal anim-5">¿Ya tienes cuenta? <Link href="/entrar">Entrar</Link></p>
-        <div className="a5-stats mt-6 reveal anim-6" data-testid="home-cifras">
+        <div className="a5-stats mt-2 reveal anim-6" data-testid="home-cifras">
           {cifras.map(([n, l, c]) => (
             <div key={l} className="a5-stat">
               <span className="a5-stat-n">{c ? <span className="sk" style={{ width: 70, height: 26, display: "inline-block" }} /> : <Cifra n={n} />}</span>
               <span className="a5-stat-l">{l}</span>
             </div>
           ))}
+        </div>
+        </div>
+        <div className="a5-mascota-caja reveal anim-3" data-testid="home-mascota">
+          <span className="a5-mascota">
+            <img src={pub("img/mascota.webp")} alt="Mascota de VANTS: un águila con la camiseta del equipo" width={832} height={1248} fetchPriority="high" />
+          </span>
+          <span className="a5-mascota-chip" aria-hidden>Únete al circuito</span>
         </div>
       </div>
     </section>
