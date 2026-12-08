@@ -16,11 +16,11 @@ for (const [modo, opts] of MODOS) {
   await ctx.addInitScript(() => { try { sessionStorage.setItem("vants_login_prompt_dismissed", "1"); } catch {} });
   for (const ruta of RUTAS) {
     const page = await ctx.newPage();
-    const errores = [], fallos = [];
+    const errores = [], fallos = [], analitica = [];
     page.on("console", (m) => { if (m.type() === "error") errores.push(m.text().slice(0, 240)); });
     page.on("pageerror", (e) => errores.push("pageerror: " + String(e.message).slice(0, 240)));
     page.on("requestfailed", (r) => { const u = r.url(); if (!/analytics|cloudflareinsights|ahrefs/.test(u)) fallos.push("FALLO " + u.slice(0, 160) + " " + (r.failure()?.errorText || "")); });
-    page.on("response", (r) => { if (r.status() >= 400) fallos.push(r.status() + " " + r.request().method() + " " + r.url().slice(0, 160)); });
+    page.on("response", (r) => { if (/googletagmanager|google-analytics|\/lxic|\/g\/collect/.test(r.url())) analitica.push(r.status() + " " + r.request().method() + " " + r.url().slice(0, 140)); if (r.status() >= 400) fallos.push(r.status() + " " + r.request().method() + " " + r.url().slice(0, 160)); });
     const t0 = Date.now(); let status = 0;
     try {
       const resp = await page.goto(BASE + ruta, { waitUntil: "load", timeout: 30000 });
@@ -46,7 +46,7 @@ for (const [modo, opts] of MODOS) {
     const nav = await page.evaluate(() => { const n = performance.getEntriesByType("navigation")[0]; return n ? { ttfb: Math.round(n.responseStart), dcl: Math.round(n.domContentLoadedEventEnd), carga: Math.round(n.loadEventEnd) } : null; }).catch(() => null);
     fs.mkdirSync("capturas/" + modo, { recursive: true });
     await page.screenshot({ path: `capturas/${modo}/${(ruta.replace(/[^a-z0-9]+/gi, "_") || "_")}.png`, fullPage: false }).catch(() => {});
-    informe.paginas.push({ modo, ruta, status, ms, nav, ...datos, errores: [...new Set(errores)].slice(0, 12), fallos: [...new Set(fallos)].slice(0, 15) });
+    informe.paginas.push({ modo, ruta, status, ms, nav, ...datos, analitica: [...new Set(analitica)].slice(0, 12), errores: [...new Set(errores)].slice(0, 12), fallos: [...new Set(fallos)].slice(0, 15) });
     await page.close();
   }
   await ctx.close();
