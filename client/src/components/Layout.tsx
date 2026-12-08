@@ -2,7 +2,7 @@ import { GuiaAviso } from "./GuiaAviso";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRol } from "@/lib/rol";
 import { Link, useLocation } from "wouter";
-import { NAV } from "@/lib/nav";
+import { NAV, NAV_INVITADO } from "@/lib/nav";
 import { useAuth } from "@/lib/auth";
 import { compacto } from "@/lib/portada";
 import { Wordmark, AvatarImg } from "./ui-vants";
@@ -65,26 +65,7 @@ function Campana() {
 }
 
 /** Icono de cada grupo de la navegación (v5, estilo circuito). */
-const ICONOS_NAV: Record<string, string> = {
-  Explorar: "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z",
-  Jugar: "M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z",
-  Social: "M21 12a8 8 0 01-11.6 7.1L4 21l1.9-5.4A8 8 0 1121 12z",
-  Ranking: "M3 17l6-6 4 4 8-8M14 7h7v7",
-  Miembros: "M16 11a4 4 0 10-8 0M4 21a8 8 0 0116 0M12 3v4",
-  Patrocinantes: "M8 21h8M12 15v6M4 3h16v5a8 8 0 01-16 0z",
-};
-
-function IconoNav({ label }: { label: string }) {
-  const d = ICONOS_NAV[label];
-  if (!d) return null;
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  );
-}
-
-function Dropdown({ label, base, links, path }: { label: string; base: string; links: { label: string; to: string; hint?: string; privado?: boolean }[]; path: string }) {
+function Dropdown({ label, base, links, path, num }: { label: string; base: string; links: { label: string; to: string; hint?: string; privado?: boolean }[]; path: string; num: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const { status } = useAuth();
@@ -102,14 +83,14 @@ function Dropdown({ label, base, links, path }: { label: string; base: string; l
   return (
     <div className="nav-item" ref={ref} onMouseLeave={() => setOpen(false)}>
       <button
-        className={"nav-btn" + (activo ? " activo" : "")}
+        className={"nav-hud-item" + (activo ? " activo" : "")}
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen((o) => !o)}
         onMouseEnter={() => setOpen(true)}
         data-testid={base === "/" ? "nav-inicio" : "nav-" + base.slice(1)}
       >
-        <IconoNav label={label} />
+        <span className="nav-hud-num" aria-hidden="true">{num}</span>
         {label}
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" stroke="currentColor" strokeWidth="1.5" fill="none" /></svg>
       </button>
@@ -185,6 +166,7 @@ const esActivo = (path: string, base: string) => (base === "/" ? path === "/" : 
 
 export function Header() {
   const [path] = useLocation();
+  const autenticado = useAuth().status === "autenticado";
   const { liveCount } = useDirectosLive();
   const liveBadge =
     liveCount > 0 ? (
@@ -198,29 +180,45 @@ export function Header() {
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 btn btn-sm">Saltar al contenido</a>
       <div className="wrap hdr-in">
         <Wordmark />
-        <nav className="hidden lg:flex mx-auto" aria-label="Principal">
-          <div className="nav-pills">
-            {NAV.map((g) => (
-              g.links.length === 0 ? (
-                <Link
-                  key={g.base}
-                  href={g.base}
-                  className={"nav-pill" + (esActivo(path, g.base) ? " activo" : "") + (g.base === "/patrocinadores" ? " nav-pill-ancho" : "")}
-                  data-testid={g.base === "/" ? "nav-inicio" : "nav-" + g.base.slice(1)}
-                >
-                  <IconoNav label={g.label} />
-                  {g.label}
-                  {g.base === "/comunidad" ? liveBadge : null}
-                </Link>
-              ) : (
-                <Dropdown key={g.base} {...g} path={path} />
-              )
+        {autenticado ? (
+          <nav className="hidden lg:flex mx-auto" aria-label="Principal">
+            <div className="nav-hud">
+              {NAV.map((g, i) => {
+                const num = String(i + 1).padStart(2, "0");
+                return g.links.length === 0 ? (
+                  <Link
+                    key={g.base}
+                    href={g.base}
+                    className={"nav-hud-item" + (esActivo(path, g.base) ? " activo" : "")}
+                    data-testid={g.base === "/" ? "nav-inicio" : "nav-" + g.base.slice(1)}
+                  >
+                    <span className="nav-hud-num" aria-hidden="true">{num}</span>
+                    {g.label}
+                    {g.base === "/comunidad" ? liveBadge : null}
+                  </Link>
+                ) : (
+                  <Dropdown key={g.base} {...g} path={path} num={num} />
+                );
+              })}
+            </div>
+          </nav>
+        ) : (
+          <nav className="hidden lg:flex mx-auto nav-simple" aria-label="Principal">
+            {NAV_INVITADO.map((l) => (
+              <Link
+                key={l.to}
+                href={l.to}
+                className={esActivo(path, l.to) ? "activo" : undefined}
+                data-testid={"nav-invitado-" + l.to.slice(1)}
+              >
+                {l.label}
+              </Link>
             ))}
-          </div>
-        </nav>
+          </nav>
+        )}
         <div className="ml-auto lg:ml-0 flex items-center gap-2">
           <EnlaceControl />
-          <PWAInstallButton />
+          {autenticado ? <PWAInstallButton /> : null}
           <AccountButton />
         </div>
       </div>

@@ -308,7 +308,7 @@ button { font: inherit; color: inherit; }
   :root { --gutter: clamp(2rem, 5vw, 4.5rem); --max: 1480px; }
   body { font-size: 16.5px; }
   .hdr-in { height: 72px; }
-  .nav-btn { font-size: 1.1rem; }
+  .nav-btn, .nav-hud-item, .nav-simple a { font-size: 1.1rem; }
   .d-hero { font-size: clamp(4rem, 8vw, 9rem); }
 }
 @media (min-width: 2200px) {
@@ -323,7 +323,7 @@ button { font: inherit; color: inherit; }
   :focus-visible { outline-width: 3px; outline-offset: 3px; }
   .btn:focus-visible { box-shadow: 0 0 0 3px var(--rojo-tenue); }
   /* Sin hover fiable en consola: los menús del nav quedan marcados al abrirlos */
-  .nav-btn[aria-expanded="true"] { background: var(--grafito-2); }
+  .nav-btn[aria-expanded="true"], .nav-hud-item[aria-expanded="true"] { background: var(--grafito-2); }
 }
 /* Táctil (móvil y tablet): objetivos de toque mínimos de 44px donde aplica */
 @media (hover: none) and (pointer: coarse) {
@@ -449,10 +449,29 @@ body { background: radial-gradient(1200px 600px at 85% -10%, rgba(255,31,61,0.07
 
 /* Cabecera flotante */
 .hdr { background: rgba(6,6,8,0.72); -webkit-backdrop-filter: saturate(160%) blur(14px); backdrop-filter: saturate(160%) blur(14px); border-bottom-color: rgba(255,255,255,0.06); }
-.nav-pills { display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.06); }
-.nav-pill { display: inline-flex; align-items: center; gap: 0.35rem; height: 34px; padding: 0 0.95rem; border-radius: 999px; font-family: var(--f-display); font-weight: 700; font-size: 0.98rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gris-1); transition: background var(--t-fast), color var(--t-fast); }
-.nav-pill:hover { color: var(--blanco); background: rgba(255,255,255,0.05); }
-.nav-pill.activo { color: #fff; background: var(--grafito-3); box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset, 0 0 0 1px rgba(255,31,61,0.35); }
+/* Nav sin sesión: enlaces de texto simples */
+.nav-simple { align-items: center; gap: 1.9rem; }
+.nav-simple a { position: relative; display: inline-flex; align-items: center; height: 64px; font-family: var(--f-display); font-weight: 700; font-size: 1rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gris-1); transition: color var(--t-fast); }
+.nav-simple a:hover, .nav-simple a.activo { color: var(--blanco); }
+.nav-simple a.activo::after { content: ""; position: absolute; left: 0; right: 0; bottom: 14px; height: 2px; background: var(--rojo); }
+
+/* Nav con sesión: barra HUD propia de VANTS (esquinas biseladas, índice numerado, marcador rojo inclinado) */
+.nav-hud { position: relative; isolation: isolate; display: flex; align-items: stretch; height: 40px; padding: 0 10px; }
+.nav-hud::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015)); clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+.nav-hud::after { content: ""; position: absolute; left: 10px; right: 0; top: 0; height: 1px; pointer-events: none; background: linear-gradient(90deg, var(--rojo), rgba(255,31,61,0.1) 60%, transparent); }
+.nav-hud .nav-item { display: flex; }
+.nav-hud-item { position: relative; display: inline-flex; align-items: center; gap: 0.4rem; height: 40px; padding: 0 0.75rem; background: none; border: 0; cursor: pointer; font-family: var(--f-display); font-weight: 700; font-size: 0.94rem; letter-spacing: 0.06em; white-space: nowrap; text-transform: uppercase; color: var(--gris-1); transition: color var(--t-fast); }
+.nav-hud-item + .nav-hud-item, .nav-hud .nav-item + .nav-hud-item, .nav-hud-item + .nav-item .nav-hud-item { box-shadow: -1px 0 0 rgba(255,255,255,0.06); }
+.nav-hud-num { font-family: var(--f-mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.04em; color: var(--gris-3); transition: color var(--t-fast); }
+.nav-hud-item::after { content: ""; position: absolute; left: 0.7rem; right: 0.7rem; bottom: 0; height: 3px; background: var(--rojo); transform: skewX(-24deg) scaleX(0); transform-origin: left; transition: transform var(--t-fast); }
+.nav-hud-item:hover, .nav-hud-item[aria-expanded="true"] { color: var(--blanco); }
+.nav-hud-item:hover::after { transform: skewX(-24deg) scaleX(0.35); }
+.nav-hud-item.activo { color: #fff; background: linear-gradient(180deg, rgba(255,31,61,0) 40%, rgba(255,31,61,0.14)); }
+.nav-hud-item.activo::after { transform: skewX(-24deg) scaleX(1); }
+.nav-hud-item.activo .nav-hud-num, .nav-hud-item:hover .nav-hud-num { color: var(--rojo); }
+.nav-hud .nav-menu { top: 100%; margin-top: 12px; }
+@media (max-width: 1439.98px) { .nav-hud-num { display: none; } .nav-hud-item { padding: 0 0.65rem; } }
+.nav-hud .nav-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; height: 12px; }
 
 /* Barra de pestañas inferior (móvil) */
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(10,10,13,0.9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid rgba(255,255,255,0.07); }
@@ -780,7 +799,6 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 .a5-banner-in > .a5-rotulo { justify-self: start; }
 
 /* PATROCINANTES solo en pantallas muy anchas (la nav ya es larga). */
-@media (max-width: 1535.98px) { .nav-pill-ancho { display: none; } }
 /* «Crear cuenta» de la cabecera solo cabe junto a «Entrar» desde 640px (el hero ya ofrece crear cuenta). */
 .btn-cuenta { display: none; }
 @media (min-width: 640px) { .btn-cuenta { display: inline-flex; } }
