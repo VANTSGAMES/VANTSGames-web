@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { descargasOficiales, elegirRelease, compararVersion } from "../integraciones/src/descargas.js";
+import { descargasOficiales, elegirRelease, compararVersion, descargarBinarioPc, rutasDescargas } from "../integraciones/src/descargas.js";
 
 // Copia real de la API de GitHub de feispla/Vants-Releases (01/12/2026) y una de App-Android.
 const fx = (n: string) => fs.readFileSync(path.resolve(import.meta.dirname, "fixtures", n), "utf8");
@@ -45,5 +45,34 @@ describe("Descargas oficiales", () => {
     const d = await descargasOficiales({}, (async () => new Response("x", { status: 503 })) as any);
     assert.deepEqual([d.pc, d.clipper, d.android], [null, null, null]);
     assert.match(d.suite_ps1, /install\.ps1$/);
+  });
+
+  it("descargarBinarioPc sirve el instalador con HTTP 200 directo sin redirecciones (GET y HEAD)", async () => {
+    const calls: Array<{ url: string; method: string; redirect?: string }> = [];
+    const fake = (async (u: string, init?: RequestInit) => {
+      calls.push({ url: u, method: init?.method || "GET", redirect: init?.redirect });
+      return new Response(init?.method === "HEAD" ? null : new Uint8Array([77, 90, 144, 0]), {
+        status: 200,
+        headers: { "content-length": "4", etag: '"abc"' },
+      });
+    }) as any;
+
+    const rHead = await descargarBinarioPc(new Request("https://vants.cc/int/descargas/vants-pc/1.4.0/VANTS-Setup-1.4.0.exe", { method: "HEAD" }), "1.4.0", "VANTS-Setup-1.4.0.exe", fake);
+    assert.equal(rHead.status, 200);
+    assert.equal(rHead.headers.get("content-type"), "application/octet-stream");
+    assert.equal(rHead.headers.get("content-length"), "4");
+    assert.equal(rHead.headers.get("location"), null);
+    assert.equal(calls[0].redirect, "follow");
+    assert.match(calls[0].url, /feispla\/Vants-Releases\/releases\/download\/v1\.4\.0\/VANTS-Setup-1\.4\.0\.exe$/);
+
+    const rGet = await descargarBinarioPc(new Request("https://vants.cc/int/descargas/vants-pc/1.4.0/VANTS-Setup-1.4.0.exe"), "1.4.0", "VANTS-Setup-1.4.0.exe", fake);
+    assert.equal(rGet.status, 200);
+    const bytes = new Uint8Array(await rGet.arrayBuffer());
+    assert.deepEqual([...bytes], [77, 90, 144, 0]);
+  });
+
+  it("rutasDescargas rechaza rutas arbitrarias fuera de VANTS-Setup/Install", async () => {
+    const res = await rutasDescargas(new Request("https://vants.cc/descargas/vants-pc/1.4.0/otro.exe"), {}, new URL("https://vants.cc/descargas/vants-pc/1.4.0/otro.exe"), "/descargas/vants-pc/1.4.0/otro.exe", "GET", { json: () => new Response(), cacheado: async (_k: string, _t: number, fn: () => unknown) => fn() });
+    assert.equal(res, null);
   });
 });

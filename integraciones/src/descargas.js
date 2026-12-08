@@ -77,8 +77,56 @@ export async function descargasOficiales(env, fetchImpl = fetch) {
   };
 }
 
+const RE_BINARIO_PC = /^\/descargas\/vants-pc\/(\d+\.\d+\.\d+(?:-[a-z0-9.]+)?)\/(VANTS-(?:Setup|Install)-[\d.]+\.exe)$/i;
+
+/**
+ * Proxy sin redirecciones (HTTP 200 directo, soporta HEAD y Range) para
+ * Microsoft Partner Center / Store Win32, que rechaza URLs con 301/302.
+ */
+export async function descargarBinarioPc(req, version, archivo, fetchImpl = fetch) {
+  const upstreamUrl = `https://github.com/feispla/Vants-Releases/releases/download/v${version}/${archivo}`;
+  const reqHeaders = new Headers({ 'user-agent': 'vants-descargas' });
+  const range = req.headers?.get?.('range');
+  if (range) reqHeaders.set('range', range);
+
+  const method = req.method === 'HEAD' ? 'HEAD' : 'GET';
+  const upstream = await fetchImpl(upstreamUrl, {
+    method,
+    headers: reqHeaders,
+    redirect: 'follow',
+  });
+  if (!upstream.ok && upstream.status !== 206) {
+    return new Response(JSON.stringify({ ok: false, error: 'archivo_no_encontrado', status: upstream.status }), {
+      status: upstream.status === 404 ? 404 : 502,
+      headers: { 'content-type': 'application/json; charset=utf-8' },
+    });
+  }
+
+  const outHeaders = new Headers();
+  outHeaders.set('content-type', 'application/octet-stream');
+  outHeaders.set('content-disposition', `attachment; filename="${archivo}"`);
+  outHeaders.set('accept-ranges', 'bytes');
+  outHeaders.set('cache-control', 'public, max-age=3600');
+  for (const h of ['content-length', 'content-range', 'etag', 'last-modified']) {
+    const val = upstream.headers.get(h);
+    if (val) outHeaders.set(h, val);
+  }
+  return new Response(method === 'HEAD' ? null : upstream.body, {
+    status: upstream.status,
+    headers: outHeaders,
+  });
+}
+
 export async function rutasDescargas(req, env, url, p, m, H) {
-  if (p !== '/descargas' || m !== 'GET') return null;
-  const d = await H.cacheado('descargas', 600_000, () => descargasOficiales(env));
-  return H.json({ ok: true, ...d }, 200, { 'Cache-Control': 'public, max-age=300' });
+  if (p === '/descargas' && m === 'GET') {
+    const d = await H.cacheado('descargas', 600_000, () => descargasOficiales(env));
+    return H.json({ ok: true, ...d }, 200, { 'Cache-Control': 'public, max-age=300' });
+  }
+  if (m === 'GET' || m === 'HEAD') {
+    const match = RE_BINARIO_PC.exec(p);
+    if (match) {
+      return descargarBinarioPc(req, match[1], match[2]);
+    }
+  }
+  return null;
 }
