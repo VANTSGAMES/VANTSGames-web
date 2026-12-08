@@ -1,217 +1,374 @@
-import { Link } from "wouter";
+import { useMemo, useState, type FormEvent } from "react";
+import { Link, useLocation, useParams } from "wouter";
 import { useApi } from "@/lib/useApi";
+import { pub } from "@/lib/api";
+import { JUEGOS, type DefJuego } from "@/lib/juegos";
+import { rangoDeXp } from "@/lib/rangos";
 
 /**
- * VANTS TRACK · página oficial del tracker (/track).
- * Presenta el tracker de 5 juegos (VALORANT, LoL, CS2, TFT y Apex) con una
- * vista demo etiquetada, y lleva al jugador a sus estadísticas reales dentro de vants.cc
- * y al launcher (VANTS PC, misma release oficial de /int/descargas).
- * (/perfil/estadisticas, sin salir a otras webs); aquí no se inventan
- * estadísticas de nadie: la tabla es demo y dice "Vista demo".
+ * VANTS TRACK (/track y /track/:juego), con el diseño del Figma «Game Tracker»
+ * (TrackX, de Ayush Bhattarai) adaptado a la marca VANTS:
+ *  - /track        → portada: barra de juegos, titular, cifras, descarga y «Todos los juegos».
+ *  - /track/:juego → tracker del juego: subnav, portada con buscador y podio,
+ *                    tabla de clasificación + clips, «Lo último», funciones con
+ *                    vista de perfil y llamada a descargar.
+ * Todo vive en vants.cc. Los números salen de la API (ranking de ValoTracker para
+ * VALORANT, XP de VANTS para el resto); el panel de perfil de ejemplo dice «Vista demo».
  */
 
-/** Las estadísticas reales del jugador viven dentro de vants.cc. */
-const TRACK_URL = "/perfil/estadisticas";
 const RELEASES = "https://github.com/feispla/Vants-Releases/releases";
 /** Respaldo si la API no responde: alias estable del último instalador de VANTS PC. */
 const PC_RESPALDO = RELEASES + "/latest/download/VANTS-Install.exe";
 
 type Descargas = { pc: { version: string; url: string } | null };
+type FilaXp = { pos: number; nick: string; xp: number; pid?: string | null };
+type FilaValo = { pid: string; nick: string; avatar: string | null; tier: string | null; icono: string | null; region: string | null; tier_id: number };
+type ClipCom = { id: string; titulo: string | null; juego: string | null; autor: string | null; miniatura: string | null };
 
-function Ico({ d }: { d: string }) {
+/** Juegos con estadísticas conectadas en VANTS (el resto muestra el ranking de XP). */
+const CON_STATS: Record<string, string> = {
+  valorant: "Rango de ValoTracker",
+  cs2: "ELO y partidas de FACEIT",
+  fortnite: "Estadísticas de Epic",
+};
+/** Orden de la barra: primero los que tienen estadísticas, como en el diseño. */
+const ORDEN: Record<string, number> = { valorant: 0, cs2: 1, lol: 2, fortnite: 3 };
+const JUEGOS_TRACK = [...JUEGOS].sort((a, b) => (ORDEN[a.slug] ?? 9) - (ORDEN[b.slug] ?? 9));
+
+function useDescarga() {
+  const q = useApi<Descargas>("/int/descargas");
+  const pc = q.data?.pc || null;
+  return { url: pc?.url || PC_RESPALDO, version: pc ? ` v${pc.version}` : "" };
+}
+
+function IcoWin() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={d} />
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <rect x="1" y="1" width="6.5" height="6.5" /><rect x="8.5" y="1" width="6.5" height="6.5" />
+      <rect x="1" y="8.5" width="6.5" height="6.5" /><rect x="8.5" y="8.5" width="6.5" height="6.5" />
     </svg>
   );
 }
 
-/** Los 5 juegos que VANTS TRACK sigue. */
-const JUEGOS_TRACK: { n: string; s: string; d: string }[] = [
-  { n: "VALORANT", s: "Rango, ACS, K/D y precisión de tiro", d: "M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" },
-  { n: "League of Legends", s: "Rango, KDA y progreso de temporada", d: "M5 3l7 9-7 9h3l5-7 5 7h3l-7-9 7-9h-3l-5 7-5-7z" },
-  { n: "Counter-Strike 2", s: "Partidas, victorias y ELO verificado", d: "M3 17l6-6 4 4 8-8M14 7h7v7" },
-  { n: "Teamfight Tactics", s: "Rango y posiciones finales por partida", d: "M4 20h16M6 20v-6h4v6M12 20V9h5v11M15 3l1.8 3h-3.6z" },
-  { n: "Apex Legends", s: "Rango, kills y partidas registradas", d: "M12 2a7 7 0 017 7c0 5-7 13-7 13S5 14 5 9a7 7 0 017-7zM12 11a2 2 0 100-4 2 2 0 000 4z" },
-];
+function BotonDescargar({ grande }: { grande?: boolean }) {
+  const d = useDescarga();
+  return (
+    <a href={d.url} className={"tk-descargar" + (grande ? " grande" : "")} data-testid="track-descargar">
+      <IcoWin /> Descargar VANTS PC{d.version}
+    </a>
+  );
+}
 
-/** KPIs de la vista demo (datos de demostración, etiquetados como tal). */
-const DEMO_KPIS: [string, string][] = [
-  ["Winrate", "58%"],
-  ["K/D", "1.24"],
-  ["Precisión cabeza", "27%"],
-  ["ACS medio", "248"],
-  ["Partidas", "132"],
-  ["Victorias", "77"],
-];
+/** Barra superior con los juegos del tracker (pestañas del diseño). */
+function BarraJuegos({ activo }: { activo?: string }) {
+  return (
+    <nav className="tk-juegos" aria-label="Juegos de VANTS Track" data-testid="track-barra">
+      <div className="wrap tk-juegos-in">
+        <Link href="/track" className={"tk-marca" + (!activo ? " on" : "")}>
+          <span aria-hidden>⚡</span> VANTS TRACK
+        </Link>
+        {JUEGOS_TRACK.map((j) => (
+          <Link key={j.slug} href={`/track/${j.slug}`} className={"tk-juego" + (activo === j.slug ? " on" : "")} aria-current={activo === j.slug ? "page" : undefined}>
+            {j.nombre}
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+}
 
-const INTEGRACIONES: [string, string][] = [
-  ["Discord", "Verificación de identidad del jugador"],
-  ["Riot Games", "VALORANT, League of Legends y TFT"],
-  ["Steam", "Counter-Strike 2"],
-  ["Epic Games", "Fortnite"],
-  ["EA", "EA SPORTS FC"],
-  ["FACEIT", "ELO y partidas de CS2"],
-];
+function Buscador({ j }: { j?: DefJuego }) {
+  const [, navegar] = useLocation();
+  const [q, setQ] = useState("");
+  const buscar = (e: FormEvent) => {
+    e.preventDefault();
+    navegar("/ranked" + (q.trim() ? "?q=" + encodeURIComponent(q.trim()) : ""));
+  };
+  return (
+    <form className="jp-buscar tk-buscar" role="search" onSubmit={buscar}>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={j ? `Buscar en ${j.label}` : "Buscar jugador de VANTS"} aria-label={j ? `Buscar jugador de ${j.nombre}` : "Buscar jugador"} />
+    </form>
+  );
+}
 
-export default function Track() {
-  const q = useApi<Descargas>("/int/descargas");
-  const pc = q.data?.pc || null;
-  const version = pc ? ` v${pc.version}` : "";
+/* ====================================================================== */
+/* /track · portada                                                        */
+/* ====================================================================== */
+function Portada() {
+  const ranking = useApi<{ xp: FilaXp[] }>("/int/ranking");
+  const valo = useApi<{ jugadores: FilaValo[] }>("/int/valorant/ranking");
+  const jugadores = (ranking.data?.xp || []).length;
+  const conRango = (valo.data?.jugadores || []).length;
 
   return (
     <>
-      {/* Hero */}
-      <section className="a5-hero" data-testid="track-hero">
-        <div className="wrap grid justify-items-center text-center gap-6 py-16 md:py-24">
-          <span className="a5-ceja reveal anim-1">VANTS Track</span>
-          <h1 className="a5-titular reveal anim-2">
-            Un perfil,
-            <span className="roja">5 juegos</span>
-          </h1>
-          <p className="lead reveal anim-3" style={{ maxWidth: "60ch" }}>
-            VANTS TRACK sigue tus partidas reales de VALORANT, League of Legends, Counter-Strike 2, TFT y Apex Legends en un solo panel competitivo, verificado con tu Discord.
-          </p>
-          <div className="a5-ctas reveal anim-4">
-            <Link href={TRACK_URL} className="btn btn-rojo" data-testid="track-abrir">Ver mis estadísticas</Link>
-            <a href="#launcher" className="btn">Ver el launcher</a>
-          </div>
-          <p className="a5-entrar reveal anim-5">
-            <Link href="/perfil/cuentas">Vincula tus cuentas desde tu perfil de VANTS</Link>
-          </p>
-        </div>
-      </section>
-
-      {/* Juegos seguidos */}
-      <section className="wrap py-14 md:py-20" data-testid="track-juegos">
-        <div className="grid justify-items-center gap-3 mb-8">
-          <span className="a5-ceja">Lo que sigue</span>
-          <h2 className="a5-titulo-seccion">5 juegos, <span className="roja">un solo historial</span></h2>
-        </div>
-        <div className="a5-dash-cards">
-          {JUEGOS_TRACK.map((j) => (
-            <div key={j.n} className="a5-card" style={{ minHeight: 140 }}>
-              <span className="a5-card-ico"><Ico d={j.d} /></span>
-              <span className="a5-card-t">{j.n}</span>
-              <span className="a5-card-s">{j.s}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Dashboard demo */}
-      <section className="wrap py-10 md:py-14" data-testid="track-demo">
-        <div className="panel panel-pad">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="eyebrow">Split stats · dashboard</div>
-            <span className="tag tag-aviso" data-testid="track-demo-tag">Vista demo · datos de demostración</span>
-          </div>
-          <div className="grid gap-6 mt-5 md:grid-cols-[280px_1fr] items-start">
-            {/* Tarjeta de perfil demo */}
-            <div className="panel panel-pad grid gap-3 justify-items-center text-center">
-              <span className="inline-grid place-items-center shrink-0 chamfer" style={{ width: 64, height: 64, background: "var(--grafito-3)", fontFamily: "var(--f-display)", fontWeight: 800, fontSize: 26, color: "var(--gris-1)" }} aria-hidden="true">DT</span>
-              <div className="d-3">Jugador DEMO</div>
-              <div className="flex flex-wrap justify-center gap-1.5">
-                <span className="tag tag-rojo">Temporada 4 · Split actual</span>
-                <span className="tag">LATAM</span>
+      <BarraJuegos />
+      <section className="tk-portada" data-testid="track-hero">
+        <div className="wrap grid gap-8 py-14 md:py-20">
+          <div className="tk-cab">
+            <div className="grid gap-5">
+              <span className="a5-ceja" style={{ justifyContent: "flex-start" }}>VANTS Track</span>
+              <h1 className="tk-titular">Estadísticas y análisis personalizados de <span className="roja">tus partidas reales</span></h1>
+              <div className="tk-cifras">
+                <div><b className="num">{jugadores || "—"}</b><span>Jugadores en el ranking</span></div>
+                <div><b className="num">{conRango || "—"}</b><span>Rangos de VALORANT verificados</span></div>
+                <div><b className="num">{JUEGOS.length}</b><span>Juegos del circuito</span></div>
+                <div><b>✓</b><span>Verificado con Discord</span></div>
               </div>
-              <div className="small muted">Horas seguidas: <span className="num">86</span> · Torneos activos: <span className="num">1</span></div>
-              <div className="small" style={{ color: "var(--ok)" }}>Juego limpio · VANTS Shield</div>
             </div>
-            {/* KPIs */}
-            <div className="grid gap-3 sm:grid-cols-3">
-              {DEMO_KPIS.map(([l, v]) => (
-                <div key={l} className="kpi">
-                  <div className="num">{v}</div>
-                  <div className="small muted">{l}</div>
-                </div>
+            <div className="grid gap-3 justify-items-start md:justify-items-end">
+              <BotonDescargar />
+              <Link href="/perfil/estadisticas" className="tk-enlace" data-testid="track-abrir">Ver mis estadísticas →</Link>
+            </div>
+          </div>
+
+          <div className="grid gap-4" data-testid="track-juegos">
+            <div className="flex flex-wrap items-baseline gap-3">
+              <h2 className="tk-h2">Todos los juegos</h2>
+              <span className="small muted">Elige un juego para ver su tracker</span>
+            </div>
+            <div className="tk-parrilla">
+              {JUEGOS_TRACK.map((j) => (
+                <Link key={j.slug} href={`/track/${j.slug}`} className="tk-tarjeta" data-inclina>
+                  <span className="tk-portadilla">
+                    <img src={pub(j.img || "")} alt="" loading="lazy" />
+                    {CON_STATS[j.slug] ? <span className="tk-chip">Stats</span> : null}
+                  </span>
+                  <span className="tk-tarjeta-t">{j.nombre}</span>
+                  <span className="tk-tarjeta-s">{CON_STATS[j.slug] || "Ranking de XP de VANTS"}</span>
+                </Link>
               ))}
-              <p className="small muted sm:col-span-3">Así se ve tu panel cuando conectas tus cuentas: cada partida registrada actualiza winrate, K/D, precisión y ranking en un solo lugar.</p>
             </div>
           </div>
         </div>
       </section>
-
-      {/* Integraciones */}
-      <section className="wrap py-10 md:py-14" data-testid="track-integraciones">
-        <div className="grid justify-items-center gap-3 mb-8">
-          <span className="a5-ceja">Integraciones</span>
-          <h2 className="a5-titulo-seccion">Conecta <span className="roja">tus cuentas</span></h2>
-        </div>
-        <div className="a5-respaldan" style={{ alignItems: "stretch" }}>
-          {INTEGRACIONES.map(([n, s]) => (
-            <div key={n} className="a5-marca-slot" style={{ display: "grid", gap: 4, justifyItems: "center", textAlign: "center", textTransform: "none", letterSpacing: 0 }}>
-              <span style={{ fontFamily: "var(--f-display)", fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", fontSize: "0.95rem", color: "#fff" }}>{n}</span>
-              <span className="small muted">{s}</span>
-            </div>
-          ))}
-        </div>
-        <div className="flex justify-center mt-6">
-          <Link href="/perfil/cuentas" className="btn">Vincular mis cuentas</Link>
-        </div>
-      </section>
-
-      {/* Launcher */}
-      <section id="launcher" className="wrap py-10 md:py-14 scroll-mt-24" data-testid="track-launcher">
-        <div className="suite">
-          <div className="relative grid gap-6 md:grid-cols-[1.4fr_1fr] items-center">
-            <div>
-              <div className="eyebrow">Un solo launcher</div>
-              <h2 className="d-2 mt-3">El tracker vive en <span style={{ color: "var(--rojo)" }}>VANTS PC</span></h2>
-              <p className="muted mt-3" style={{ maxWidth: "58ch" }}>
-                El launcher de VANTS TRACK registra tus partidas en segundo plano mientras juegas, con Instant Replay incluido, soporte para Riot, Epic, EA y Steam, y verificación anti-cheat VANTS Shield pre-torneo.
-              </p>
-            </div>
-            <div className="grid gap-3">
-              <a href={pc?.url || PC_RESPALDO} className="btn btn-rojo w-full justify-center" data-testid="track-descargar">Descargar VANTS PC{version}</a>
-              <Link href="/apps" className="btn w-full justify-center">Versión, SHA-256 y notas en /apps</Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Comunidad */}
-      <section className="wrap py-10 md:py-14" data-testid="track-comunidad">
-        <div className="grid justify-items-center gap-3 mb-8">
-          <span className="a5-ceja">Comunidad</span>
-          <h2 className="a5-titulo-seccion">Más allá del <span className="roja">tracker</span></h2>
-        </div>
-        <div className="a5-dash-cards">
-          <a href="https://www.youtube.com/@feispla" target="_blank" rel="noopener noreferrer" className="a5-card" style={{ minHeight: 120 }}>
-            <span className="a5-card-ico"><Ico d="M10 9l5 3-5 3zM3 8a3 3 0 013-3h12a3 3 0 013 3v8a3 3 0 01-3 3H6a3 3 0 01-3-3z" /></span>
-            <span className="a5-card-t">YouTube · VANTS HQ</span>
-            <span className="a5-card-s">Directos, torneos y clips del circuito</span>
-          </a>
-          <Link href="/torneos" className="a5-card" style={{ minHeight: 120 }}>
-            <span className="a5-card-ico"><Ico d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z" /></span>
-            <span className="a5-card-t">Torneos LATAM</span>
-            <span className="a5-card-s">Bracket en vivo y resultados</span>
-          </Link>
-          <Link href="/clipper" className="a5-card" style={{ minHeight: 120 }}>
-            <span className="a5-card-ico"><Ico d="M4 4h16v12H4zM8 20h8M12 16v4M9 9l2 2 4-4" /></span>
-            <span className="a5-card-t">VANTS Clipper</span>
-            <span className="a5-card-s">Instant Replay y subida a YouTube/TikTok</span>
-          </Link>
-          <Link href="/perfil/cuentas" className="a5-card" style={{ minHeight: 120 }}>
-            <span className="a5-card-ico"><Ico d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4" /></span>
-            <span className="a5-card-t">Verificación de perfil</span>
-            <span className="a5-card-s">Vincula tus cuentas y verifica tu perfil en VANTS</span>
-          </Link>
-        </div>
-      </section>
-
-      {/* CTA final */}
-      <section className="wrap py-14 md:py-20" data-testid="track-final">
-        <div className="grid justify-items-center gap-5 text-center">
-          <span className="a5-ceja">Únete al circuito</span>
-          <h2 className="a5-titulo-seccion">Juega. Registra. <span className="roja">Sube.</span></h2>
-          <p className="muted" style={{ maxWidth: "62ch" }}>Crea tu cuenta gratis en VANTS, vincula tus cuentas y deja que TRACK cuente cada partida.</p>
-          <div className="a5-ctas mt-2">
-            <Link href="/registro" className="btn btn-rojo">Crear cuenta gratis</Link>
-            <Link href={TRACK_URL} className="btn">Ver mis estadísticas</Link>
-          </div>
-        </div>
-      </section>
+      <Cta />
     </>
   );
+}
+
+/* ====================================================================== */
+/* /track/:juego · tracker de un juego                                     */
+/* ====================================================================== */
+type FilaPodio = { nick: string; sub: string; valor: string; avatar?: string | null; icono?: string | null; pid?: string | null };
+
+function TrackerJuego({ j }: { j: DefJuego }) {
+  const esValo = j.slug === "valorant";
+  const ranking = useApi<{ xp: FilaXp[] }>(esValo ? null : "/int/ranking");
+  const valo = useApi<{ jugadores: FilaValo[] }>(esValo ? "/int/valorant/ranking" : null);
+  const clips = useApi<{ clips: ClipCom[] }>("/int/clips/comunidad?juego=" + encodeURIComponent(j.slug));
+
+  const filas: FilaPodio[] = useMemo(() => {
+    if (esValo) return (valo.data?.jugadores || []).map((p) => ({ nick: p.nick, sub: p.region ? p.region.toUpperCase() : "VANTS", valor: p.tier || "—", avatar: p.avatar, icono: p.icono, pid: p.pid }));
+    return (ranking.data?.xp || []).map((p) => ({ nick: p.nick, sub: rangoDeXp(p.xp).actual.nombre, valor: p.xp.toLocaleString("es-VE") + " XP", pid: p.pid }));
+  }, [esValo, valo.data, ranking.data]);
+  const cargando = esValo ? valo.isLoading : ranking.isLoading;
+  const clipsJuego = (clips.data?.clips || []).filter((c) => !c.juego || c.juego === j.slug);
+  const podio = [filas[0], filas[1], filas[2]];
+
+  return (
+    <>
+      <BarraJuegos activo={j.slug} />
+      <nav className="jp-subnav tk-subnav" aria-label={`Secciones de ${j.nombre}`}>
+        <div className="wrap jp-subnav-in">
+          {[["Inicio", "#inicio"], ["Estadísticas", "#estadisticas"], ["Clasificación", "#clasificacion"], ["Clips", "#clips"], ["Lo último", "#ultimo"], ["Tu perfil", "#perfil"]].map(([t, h], i) => (
+            <a key={h} href={h} className={i === 0 ? "on" : undefined}>{t}</a>
+          ))}
+        </div>
+      </nav>
+
+      <section id="inicio" className="jp-hero tk-hero" data-testid="track-hero">
+        <img className="jp-hero-fondo" src={pub(j.img || "")} alt="" aria-hidden />
+        <div className="wrap jp-hero-in">
+          <div className="grid gap-6">
+            <h1 className="tk-logo" data-testid="juego-titulo">{j.nombre}</h1>
+            <Buscador j={j} />
+            <div><BotonDescargar /></div>
+            <div className="jp-cifras">
+              <span><b className="num">{filas.length}</b> {esValo ? "jugadores con rango" : "jugadores en VANTS"}</span>
+              <span><b className="num">{clipsJuego.length}</b> clips</span>
+            </div>
+          </div>
+          <div className="jp-podio" id="clasificacion" data-testid="track-podio">
+            {podio.map((p, i) => (
+              <div key={i} className={"jp-podio-c" + (i === 0 ? " oro" : i === 1 ? " p2" : " p3")} data-inclina>
+                <span className="jp-podio-pos">#{i + 1}</span>
+                {p ? (
+                  <>
+                    <span className="jp-podio-rango">{p.sub}</span>
+                    {p.icono ? <img className="tk-podio-ico" src={p.icono} alt="" /> : <span className="jp-podio-av">{p.nick.slice(0, 2).toUpperCase()}</span>}
+                    <span className="jp-podio-nick">{p.nick}</span>
+                    <span className="jp-podio-xp num">{p.valor}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="jp-podio-av vacio">?</span>
+                    <span className="jp-podio-rango">{cargando ? "Cargando…" : "Puesto libre"}</span>
+                  </>
+                )}
+                <Link href={p?.pid ? `/u/${p.pid}` : "/ranked"} className="jp-podio-pie">Clasificación</Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="wrap jp-dos">
+        <div id="estadisticas" className="jp-panel" data-testid="track-tabla">
+          <div className="jp-panel-cab">
+            <h2 className="tk-h2">Estadísticas</h2>
+            <p className="small muted">{esValo ? "Rangos de VALORANT de los jugadores de VANTS, sincronizados desde ValoTracker en Discord." : `Clasificación de jugadores de VANTS por experiencia. ${CON_STATS[j.slug] ? CON_STATS[j.slug] + " en tu perfil." : ""}`}</p>
+          </div>
+          {filas.length ? (
+            <table className="jp-tabla">
+              <thead><tr><th>#</th><th>Jugador</th><th>{esValo ? "Región" : "Rango"}</th><th style={{ textAlign: "right" }}>{esValo ? "Rango" : "XP"}</th></tr></thead>
+              <tbody>
+                {filas.slice(0, 6).map((f, i) => (
+                  <tr key={f.nick + i}>
+                    <td className="num">{i + 1}</td>
+                    <td>{f.pid ? <Link href={`/u/${f.pid}`}>{f.nick}</Link> : <b style={{ color: "#fff" }}>{f.nick}</b>}</td>
+                    <td>{f.sub}</td>
+                    <td style={{ textAlign: "right" }} className="num">{f.valor}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="jp-vacio">{cargando ? "Cargando clasificación…" : `Aún no hay jugadores de ${j.nombre} en la clasificación.`}</p>
+          )}
+          <Link href="/ranked" className="jp-panel-pie">Ver clasificación completa</Link>
+        </div>
+
+        <div id="clips" className="jp-panel">
+          <div className="jp-panel-cab">
+            <h2 className="tk-h2">Clips de la comunidad</h2>
+            <p className="small muted">Jugadas de {j.nombre} que sube la comunidad con VANTS Clipper.</p>
+          </div>
+          {clipsJuego.length ? (
+            <ul className="jp-clips">
+              {clipsJuego.slice(0, 4).map((c) => (
+                <li key={c.id}>
+                  <span className="jp-mini">{c.miniatura ? <img src={c.miniatura} alt="" loading="lazy" /> : null}<i aria-hidden>▶</i></span>
+                  <span className="min-w-0">
+                    <span className="jp-clip-t">{c.titulo || "Clip"}</span>
+                    <span className="tk-etiquetas"><span>{c.autor || "VANTS"}</span><span>{j.label}</span></span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="jp-vacio">{clips.isLoading ? "Cargando clips…" : <>Aún no hay clips de {j.nombre}. <Link href="/clipper" className="roja">Sube el primero</Link>.</>}</p>
+          )}
+          <Link href="/clips" className="jp-panel-pie">Ver clips</Link>
+        </div>
+      </section>
+
+      <section id="ultimo" className="wrap pb-16">
+        <p className="text-center muted" style={{ fontSize: "1.1rem" }}><b style={{ color: "#fff" }}>Lo último,</b> mira lo nuevo de {j.nombre} en VANTS.</p>
+        <div className="jp-ultimo">
+          {[
+            { t: `Torneos de ${j.label}`, href: `/torneos?juego=${j.slug}`, img: j.img || "" },
+            { t: "Sube en el ranking", href: "/rankeds", img: "img/mascota.webp" },
+            { t: "Sube tus clips", href: "/clipper", img: "img/setup.webp" },
+          ].map((x) => (
+            <Link key={x.t} href={x.href} className="jp-ultimo-c" data-inclina>
+              <img src={pub(x.img)} alt="" loading="lazy" />
+              <span>{x.t}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <Funciones j={j} />
+      <Cta />
+    </>
+  );
+}
+
+/* Funciones + vista de perfil (sección «Unleash your winning potential» del diseño). */
+const FUNCIONES: [string, string][] = [
+  ["Página de perfil", "/perfil/estadisticas"], ["Clasificación", "/ranked"], ["Estadísticas en vivo", "/perfil/estadisticas"],
+  ["Cuentas vinculadas", "/perfil/cuentas"], ["Torneos", "/torneos"], ["Clips e Instant Replay", "/clipper"],
+  ["Rankeds", "/rankeds"], ["Launcher VANTS PC", "/apps"], ["Verificación anti-cheat", "/apps"],
+];
+const DEMO_PARTIDAS: { r: "Victoria" | "Derrota"; m: string; k: number; w: number; kd: string; s: string }[] = [
+  { r: "Victoria", m: "13-8", k: 21, w: 55, kd: "1.23", s: "248" },
+  { r: "Victoria", m: "13-11", k: 18, w: 55, kd: "1.12", s: "231" },
+  { r: "Derrota", m: "9-13", k: 14, w: 45, kd: "0.88", s: "196" },
+  { r: "Victoria", m: "13-2", k: 25, w: 60, kd: "2.11", s: "322" },
+];
+
+function Funciones({ j }: { j: DefJuego }) {
+  return (
+    <section id="perfil" className="tk-funciones" data-testid="track-demo">
+      <div className="wrap grid gap-8 py-14 md:py-20">
+        <h2 className="tk-h2 text-center">Saca tu mejor nivel con VANTS Track</h2>
+        <div className="tk-pildoras">
+          {FUNCIONES.map(([t, h]) => <Link key={t} href={h} className="tk-pildora">{t}</Link>)}
+        </div>
+        <div className="tk-demo">
+          <div className="grid gap-3">
+            <div className="tk-caja">
+              <div className="flex gap-2"><span className="tk-tab on">General</span><span className="tk-tab">Temporada actual</span></div>
+              <div className="flex items-center gap-3 mt-4">
+                <span className="tk-insignia" aria-hidden>DT</span>
+                <div><div style={{ color: "#fff", fontWeight: 700 }}>Jugador DEMO</div><div className="small muted">{j.label} · LATAM</div></div>
+              </div>
+              <dl className="tk-kv">
+                <div><dt>K/D</dt><dd>1.24</dd></div><div><dt>Daño/ronda</dt><dd>142</dd></div>
+                <div><dt>HS</dt><dd>27%</dd></div><div><dt>Partidas</dt><dd>132</dd></div>
+              </dl>
+            </div>
+            <div className="tk-caja">
+              <div className="small muted" style={{ textTransform: "uppercase", letterSpacing: ".1em", fontSize: ".65rem" }}>Precisión · últimas 20</div>
+              <div className="flex items-center gap-4 mt-3">
+                <span className="tk-donut" aria-hidden />
+                <ul className="tk-leyenda"><li><i style={{ background: "#3ddc84" }} />27% cabeza</li><li><i style={{ background: "#f2f2f2" }} />58% cuerpo</li><li><i style={{ background: "var(--rojo)" }} />15% piernas</li></ul>
+              </div>
+            </div>
+          </div>
+          <div className="grid gap-3 content-start">
+            <div className="tk-caja tk-resumen">
+              <span><b className="num">20</b> Últimas</span><span><b className="num">55%</b> Winrate</span><span><b className="num">1.23</b> K/D</span><span><b className="num">249</b> Puntuación media</span>
+              <i className="tk-barra" style={{ ["--p" as string]: "55%" }} />
+            </div>
+            <div className="tk-caja grid gap-0 p-0">
+              {DEMO_PARTIDAS.map((p, i) => (
+                <div key={i} className="tk-partida">
+                  <span className={"tk-res " + (p.r === "Victoria" ? "ok" : "ko")}>{p.r}<small className="num">{p.m}</small></span>
+                  <span><b className="num">{p.k}</b>Kills</span>
+                  <span><b className="num">{p.w}%</b>Winrate</span>
+                  <span><b className="num">{p.kd}</b>K/D</span>
+                  <span><b className="num">{p.s}</b>Punt.</span>
+                  <i className="tk-barra" style={{ ["--p" as string]: p.w + "%" }} />
+                </div>
+              ))}
+            </div>
+            <span className="tag tag-aviso justify-self-end" data-testid="track-demo-tag">Vista demo · datos de demostración</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Cta() {
+  return (
+    <section id="launcher" className="tk-cta" data-testid="track-launcher">
+      <div className="wrap grid justify-items-center gap-5 py-14 text-center">
+        <p className="muted">Sigue tus números a lo largo del tiempo y mide tu rendimiento con el launcher VANTS PC.</p>
+        <BotonDescargar grande />
+        <Link href="/apps" className="small muted underline">Versión, SHA-256 y notas en /apps</Link>
+      </div>
+    </section>
+  );
+}
+
+export default function Track() {
+  const { juego } = useParams<{ juego?: string }>();
+  if (!juego) return <Portada />;
+  const j = JUEGOS.find((x) => x.slug === juego);
+  if (!j) return <Portada />;
+  return <TrackerJuego j={j} />;
 }
