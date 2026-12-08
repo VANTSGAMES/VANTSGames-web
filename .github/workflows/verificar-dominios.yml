@@ -42,8 +42,6 @@ jobs:
           comparar "functions"              GET  "/"                      https://fn.vants.cc         https://vants-functions.vants.workers.dev
           comparar "stripe webhook"         POST "/fn/stripe-webhook"     https://fn.vants.cc         https://vants-functions.vants.workers.dev
           comparar "bot"                    GET  "/"                      https://bot.vants.cc        https://vantsbot.vants.workers.dev
-          comparar "bus"                    GET  "/"                      https://bus.vants.cc        https://vants-bus.vants.workers.dev
-          comparar "recursos"               GET  "/"                      https://recursos.vants.cc   https://vants-recursos.vants.workers.dev
           comparar "ai"                     GET  "/"                      https://ai.vants.cc         https://vants-ai.vants.workers.dev
           # Vinculación de cuentas (linker): estado de cada plataforma y que el callback exista.
           curl -s -A "$UA" --max-time 20 https://fn.vants.cc/fn/linker/ -o linker.json || true

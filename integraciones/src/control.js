@@ -46,10 +46,9 @@ export const SERVICIOS = [
   { id: 'web', nombre: 'Web vants.cc', url: 'https://vants.cc/' },
   { id: 'api', nombre: 'API torneos', url: 'https://vants.cc/api/tournaments' },
   { id: 'identidad', nombre: 'VANTS Identity (JWKS)', url: 'https://vants.cc/auth/.well-known/jwks.json' },
-  { id: 'integraciones', nombre: 'Integraciones', url: 'https://int.vants.cc/salud' },
-  { id: 'funciones', nombre: 'Funciones / Linker', url: 'https://fn.vants.cc/' },
+  { id: 'integraciones', nombre: 'Integraciones', url: 'https://vants.cc/int/salud' },
+  { id: 'funciones', nombre: 'Funciones / Linker', url: 'https://vants.cc/fn/linker/' },
   { id: 'bot', nombre: 'Bot de Discord', url: 'https://bot.vants.cc/' },
-  { id: 'bus', nombre: 'Bus de eventos', url: 'https://bus.vants.cc/' },
   { id: 'realtime', nombre: 'Torneos en tiempo real', url: 'https://vants.cc/api/torneos-live/sala/smoke/estado' },
 ];
 
@@ -78,7 +77,7 @@ export const PROMPT_SISTEMA = [
   'Eres VANTS Control, la IA de desarrollo y operación de la plataforma VANTS GAMES (https://vants.cc).',
   'Hablas con el owner de la organización. Responde en español, directo y técnico, con listas cortas.',
   'Arquitectura: frontend React+Vite (repo VANTSGames-web, carpeta client/) servido por el Worker de Cloudflare `vants`;',
-  'Worker `vants-integraciones` en int.vants.cc (D1 vants-db, KV de clips, VANTS Identity, FACEIT, Twitch/Kick, Resend, PagerDuty);',
+  'Worker `vants-integraciones` en vants.cc/int (D1 vants-db, KV de clips, VANTS Identity, FACEIT, Twitch/Kick, Resend, PagerDuty);',
   'VANTS PC + Clipper para Windows (repo banter, Electron; el Clipper del repo VANTS-Clipper va incluido dentro del instalador de VANTS PC, publicado en feispla/Vants-Releases); app Android nativa (feispla/App-Android, Kotlin + Compose); bot de Discord (VANTSbot-cf); núcleo multiagente oficial en feispla/vantscore (ai.vants.cc, sustituye a VANTS-nucleoAI).',
   'Publicar en main despliega a producción automáticamente: recomienda siempre ramas + pull request.',
   'Usa las herramientas para obtener datos reales antes de responder; nunca inventes estados, cifras ni commits.',

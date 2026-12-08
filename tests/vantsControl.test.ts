@@ -46,7 +46,7 @@ describe("VANTS Control (IA Hugging Face)", () => {
 
   it("estado_servicios marca caídos los 5xx y errores de red", async () => {
     const f = (async (url: string) => {
-      if (url.includes("bus.")) throw new Error("timeout");
+      if (url.includes("/fn/")) throw new Error("timeout");
       if (url.includes("bot.")) return new Response("", { status: 503 });
       return new Response("", { status: 200 });
     }) as any;
