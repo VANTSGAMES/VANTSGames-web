@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parchear, MARCA, MARCA_V2, MARCA_V3, ANCLA, bloque } from "../script/ci/parchear-rutas-unicas.mjs";
+import { parchear, parchearCsp, CSP_ANCLA, GTM, MARCA, MARCA_V2, MARCA_V3, ANCLA, bloque } from "../script/ci/parchear-rutas-unicas.mjs";
 
 // Fragmento real del Worker `vants` en producción (08/12/2026), alrededor del ancla.
 const REAL = `async function fetchWorker(request, env, ctx) {
@@ -138,4 +138,13 @@ test("/lxic va a Google tag gateway con la misma ruta, consulta, país-región e
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test("la CSP permite Google Tag Manager una sola vez y falla si no encuentra la CSP", () => {
+  const csp = `const H = { "Content-Security-Policy": "default-src 'self'; ${CSP_ANCLA} https://unpkg.com; img-src 'self'" };`;
+  const { codigo, cambios } = parchearCsp(csp);
+  assert.equal(cambios, 1);
+  assert.ok(codigo.includes(CSP_ANCLA + " " + GTM + " https://unpkg.com"));
+  assert.equal(parchearCsp(codigo).cambios, 0);
+  assert.throws(() => parchearCsp("const x = 1;"), /CSP inesperada/);
 });

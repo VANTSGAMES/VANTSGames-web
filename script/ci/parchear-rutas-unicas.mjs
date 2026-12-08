@@ -94,9 +94,24 @@ export function parchear(codigo) {
   return { codigo: codigo.replace(ANCLA, texto + ANCLA), cambios: faltan.reduce((a, [, k]) => a + k, 0) };
 }
 
+// CSP del Worker: Google Tag Manager. Si /lxic no sirve la etiqueta, el cargador que inyecta Cloudflare
+// recurre a www.googletagmanager.com/gtm.js, y la CSP lo bloqueaba: así no se medía nada.
+export const CSP_ANCLA = "script-src 'self' 'unsafe-inline' https://analytics.ahrefs.com";
+export const GTM = "https://www.googletagmanager.com";
+export function parchearCsp(codigo) {
+  const linea = codigo.split("\n").find((l) => l.includes(CSP_ANCLA));
+  if (linea && linea.includes(GTM)) return { codigo, cambios: 0 };
+  const n = codigo.split(CSP_ANCLA).length - 1;
+  if (n !== 1) throw new Error(`CSP inesperada; "${CSP_ANCLA}" aparece ${n} veces (se esperaba 1)`);
+  return { codigo: codigo.replace(CSP_ANCLA, CSP_ANCLA + " " + GTM), cambios: 1 };
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
   const f = process.argv[2];
-  const { codigo, cambios } = parchear(readFileSync(f, "utf8"));
+  const rutas = parchear(readFileSync(f, "utf8"));
+  const csp = parchearCsp(rutas.codigo);
+  const codigo = csp.codigo, cambios = rutas.cambios;
+  console.log(csp.cambios ? "CSP: Google Tag Manager permitido" : "CSP: ya aplicado");
   writeFileSync(f, codigo);
   console.log(cambios ? "Rutas únicas: /int, /fn, /clipper, /bot, /ai y /lxic servidas desde vants.cc" : "Rutas únicas: ya aplicado");
 }
