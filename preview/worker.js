@@ -70,6 +70,17 @@ export default {
     if (p.startsWith("/fn/")) {
       return proxyPreview(req, p, url.search, env.PREVIEW_FN, "PREVIEW_FN");
     }
+    if (p === "/gateway") {
+      return new Response(null, {
+        status: 302,
+        headers: {
+          location: "/gateway/" + url.search,
+          "cache-control": "no-store",
+          "x-robots-tag": "noindex, nofollow",
+          "x-vants-preview": "isolated",
+        },
+      });
+    }
     if (p.startsWith("/gateway/")) {
       return proxyPreview(req, p.slice(8), url.search, env.PREVIEW_GATEWAY, "PREVIEW_GATEWAY");
     }

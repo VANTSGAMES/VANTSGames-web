@@ -87,4 +87,12 @@ describe("PR-0: Aislamiento de Preview (fail-closed, cero llamadas a producción
     assert.equal(res.headers.get("set-cookie"), null);
     assert.equal(res.headers.get("x-vants-preview"), "isolated-proxy");
   });
+
+  it("redirige /gateway sin barra final hacia /gateway/ preservando query string y noindex", async () => {
+    const res = await previewWorker.fetch(new Request("https://preview.vants.cc/gateway?tab=agents"), {});
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get("location"), "/gateway/?tab=agents");
+    assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow");
+    assert.equal(res.headers.get("x-vants-preview"), "isolated");
+  });
 });
