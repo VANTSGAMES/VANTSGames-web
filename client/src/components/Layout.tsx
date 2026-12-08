@@ -307,7 +307,7 @@ export function Footer() {
               <>
                 <li><Link href="/perfil" className="muted hover:text-white">Mi perfil</Link></li>
                 <li><Link href="/perfil/membresia" className="muted hover:text-white">Planes</Link></li>
-                <li><Link href="/perfil/estadisticas" className="muted hover:text-white">Estadísticas</Link></li>
+                <li><Link href="/track/mis-estadisticas" className="muted hover:text-white">Estadísticas</Link></li>
                 <li><Link href="/perfil/ajustes" className="muted hover:text-white">Configuración</Link></li>
               </>
             ) : (

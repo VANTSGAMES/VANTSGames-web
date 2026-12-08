@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { lazy, Suspense, useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { pub } from "@/lib/api";
@@ -9,6 +9,7 @@ import { rangoDeXp } from "@/lib/rangos";
  * VANTS TRACK (/track y /track/:juego), con el diseño del Figma «Game Tracker»
  * (TrackX, de Ayush Bhattarai) adaptado a la marca VANTS:
  *  - /track        → portada: titular, cifras, descarga y «Todos los juegos».
+ *  - /track/mis-estadisticas → tus estadísticas (FACEIT, VALORANT, Fortnite), con sesión.
  *  - /track/:juego → tracker del juego: subnav, portada con buscador y podio,
  *                    tabla de clasificación + clips, «Lo último», funciones con
  *                    vista de perfil y llamada a descargar.
@@ -100,7 +101,7 @@ function Portada() {
             </div>
             <div className="grid gap-3 justify-items-start md:justify-items-end">
               <BotonDescargar />
-              <Link href="/perfil/estadisticas" className="tk-enlace" data-testid="track-abrir">Ver mis estadísticas →</Link>
+              <Link href="/track/mis-estadisticas" className="tk-enlace" data-testid="track-abrir">Ver mis estadísticas →</Link>
             </div>
           </div>
 
@@ -268,7 +269,7 @@ function TrackerJuego({ j }: { j: DefJuego }) {
 
 /* Funciones + vista de perfil (sección «Unleash your winning potential» del diseño). */
 const FUNCIONES: [string, string][] = [
-  ["Página de perfil", "/perfil/estadisticas"], ["Clasificación", "/ranked"], ["Estadísticas en vivo", "/perfil/estadisticas"],
+  ["Página de perfil", "/track/mis-estadisticas"], ["Clasificación", "/ranked"], ["Estadísticas en vivo", "/track/mis-estadisticas"],
   ["Cuentas vinculadas", "/perfil/cuentas"], ["Torneos", "/torneos"], ["Clips e Instant Replay", "/clipper"],
   ["Rankeds", "/rankeds"], ["Launcher VANTS PC", "/apps"], ["Verificación anti-cheat", "/apps"],
 ];
@@ -342,6 +343,29 @@ function Cta() {
         <Link href="/apps" className="small muted underline">Versión, SHA-256 y notas en /apps</Link>
       </div>
     </section>
+  );
+}
+
+/* ====================================================================== */
+/* /track/mis-estadisticas · estadísticas del jugador con sesión          */
+/* ====================================================================== */
+/** Solo se descarga al abrir /track/mis-estadisticas: la portada pública de /track no lo carga. */
+const EstadisticasCircuito = lazy(() => import("./Estadisticas").then((m) => ({ default: m.EstadisticasCircuito })));
+
+export function MisEstadisticas() {
+  return (
+    <>
+      <section className="tk-portada" data-testid="track-mias">
+        <div className="wrap grid gap-5 pt-14 pb-6 md:pt-20">
+          <Link href="/track" className="tk-enlace">← VANTS Track</Link>
+          <span className="a5-ceja" style={{ justifyContent: "flex-start" }}>VANTS Track</span>
+          <h1 className="tk-titular">Mis <span className="roja">estadísticas</span></h1>
+        </div>
+      </section>
+      <div className="pb-16">
+        <Suspense fallback={<div className="wrap"><div className="sk" style={{ height: 240 }} /></div>}><EstadisticasCircuito /></Suspense>
+      </div>
+    </>
   );
 }
 
