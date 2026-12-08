@@ -4,6 +4,8 @@
 //   - vants.cc/clipper/*  → vants-clipper-cloud  (lo que antes era clips.vants.cc/*, sin el prefijo)
 //   - vants.cc/bot/*      → vantsbot             (lo que antes era bot.vants.cc/*, sin el prefijo)
 //   - vants.cc/ai/*       → vants-ai             (VANTS AI, publicada bajo /ai/)
+//   - vants.cc/lxic/*     → Google tag gateway (https://gtm-mzpw89n2.fps.goog), activado en la zona; el Worker
+//                           responde antes que la pasarela de Cloudflare, así que la reenvía él (V3).
 // Se llama a cada Worker por Service Binding (VANTS_INT, VANTS_FN, VANTS_CLIPS, VANTS_BOT, VANTS_AI): sin salir a
 // internet y sin el error 1042 de Cloudflare entre Workers de la misma zona.
 // Los subdominios antiguos siguen funcionando: esto solo añade rutas.
@@ -15,6 +17,10 @@ import { pathToFileURL } from "node:url";
 
 export const MARCA = "/* VANTS_RUTAS_UNICAS_V1 */";
 export const MARCA_V2 = "/* VANTS_RUTAS_UNICAS_V2 */";
+export const MARCA_V3 = "/* VANTS_GTG_V1 */";
+// Google tag gateway: ruta de medición de la zona (Cloudflare › Google tag gateway) y su host de Google.
+export const GTG_RUTA = "/lxic";
+export const GTG_ORIGEN = "https://gtm-mzpw89n2.fps.goog";
 export const ANCLA = "    // 2. Activar Sitemap para Google y rutas de Kick";
 
 // [prefijo en vants.cc, binding, origen interno, ¿quitar el prefijo?]
@@ -57,10 +63,30 @@ ${lineas(RUTAS_V2, "__rutaUnica2")}
 `;
 }
 
+// Reenvío manual según la guía de Google («Set up Google tag gateway», opción manual): mismo camino y
+// query, Host del gateway (fetch lo pone solo), país-región del visitante y su IP. Sin caché.
+export function bloqueV3() {
+  return `    ${MARCA_V3}
+    if (__redir301.pathname === ${JSON.stringify(GTG_RUTA)} || __redir301.pathname.startsWith(${JSON.stringify(GTG_RUTA + "/")})) {
+      const __gtgH = new Headers(request.headers);
+      for (const k of ["host", "x-forwarded-country", "x-forwarded-region", "x-forwarded-countryregion", "x-forwarded-geolocation"]) __gtgH.delete(k);
+      const __gtgCf = request.cf || {};
+      if (__gtgCf.country) __gtgH.set("X-Forwarded-CountryRegion", __gtgCf.country + (__gtgCf.regionCode ? "-" + __gtgCf.regionCode : ""));
+      const __gtgIp = request.headers.get("CF-Connecting-IP");
+      if (__gtgIp) __gtgH.set("X-Forwarded-For", __gtgIp);
+      const __gtgRuta = __redir301.pathname === ${JSON.stringify(GTG_RUTA)} ? ${JSON.stringify(GTG_RUTA + "/")} : __redir301.pathname;
+      const __gtgCuerpo = request.method === "GET" || request.method === "HEAD" ? undefined : request.body;
+      return fetch(${JSON.stringify(GTG_ORIGEN)} + __gtgRuta + __redir301.search, { method: request.method, headers: __gtgH, body: __gtgCuerpo, redirect: "manual" });
+    }
+
+`;
+}
+
 export function parchear(codigo) {
   const faltan = [];
   if (!codigo.includes(MARCA)) faltan.push([bloque(), RUTAS.length]);
   if (!codigo.includes(MARCA_V2)) faltan.push([bloqueV2(), RUTAS_V2.length]);
+  if (!codigo.includes(MARCA_V3)) faltan.push([bloqueV3(), 1]);
   if (!faltan.length) return { codigo, cambios: 0 };
   const n = codigo.split(ANCLA).length - 1;
   if (n !== 1) throw new Error(`Código base inesperado; el ancla "${ANCLA.trim()}" aparece ${n} veces (se esperaba 1)`);
@@ -72,5 +98,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
   const f = process.argv[2];
   const { codigo, cambios } = parchear(readFileSync(f, "utf8"));
   writeFileSync(f, codigo);
-  console.log(cambios ? "Rutas únicas: /int, /fn, /clipper, /bot y /ai servidas desde vants.cc" : "Rutas únicas: ya aplicado");
+  console.log(cambios ? "Rutas únicas: /int, /fn, /clipper, /bot, /ai y /lxic servidas desde vants.cc" : "Rutas únicas: ya aplicado");
 }

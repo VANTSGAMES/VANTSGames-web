@@ -28,7 +28,7 @@ test("NAV v5 expone Explorar, Jugar, Social, Ranking, Miembros y Patrocinantes; 
       { label: "Explorar", base: "/", sublinks: 0 },
       { label: "Jugar", base: "/torneos", sublinks: 6 },
       { label: "Social", base: "/comunidad", sublinks: 0 },
-      { label: "Ranking", base: "/ranked", sublinks: 0 },
+      { label: "Ranking", base: "/rankeds", sublinks: 0 },
       { label: "Miembros", base: "/sala", sublinks: 0 },
       { label: "Patrocinantes", base: "/patrocinadores", sublinks: 0 },
     ],

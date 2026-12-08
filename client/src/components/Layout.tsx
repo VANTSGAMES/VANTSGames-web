@@ -230,7 +230,7 @@ export function Header() {
 
 const ICONOS: Record<string, JSX.Element> = {
   "/": <path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" />,
-  "/ranked": <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3" />,
+  "/rankeds": <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3" />,
   "/sala": <path d="M16 11a4 4 0 10-8 0M4 21a8 8 0 0116 0M12 3v4" />,
   "/comunidad": <path d="M21 12a8 8 0 01-11.6 7.1L4 21l1.9-5.4A8 8 0 1121 12z" />,
   "/apps": <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />,
@@ -242,7 +242,7 @@ export function TabBar() {
   const { liveCount } = useDirectosLive();
   const items = [
     { label: "Inicio", base: "/" },
-    { label: "Ranked", base: "/ranked" },
+    { label: "Rankeds", base: "/rankeds" },
     { label: "Sala", base: "/sala" },
     { label: "Comunidad", base: "/comunidad" },
     { label: "Apps", base: "/apps" },

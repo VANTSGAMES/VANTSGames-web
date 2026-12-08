@@ -240,9 +240,9 @@ export function PerfilPublicoPagina() {
     if (tw) tw.setAttribute("content", title);
   }, [perfilData]);
 
-  if (!pidValido) return <div className="wrap py-16"><Empty code="404 · jugador" title="Este jugador no existe" action={<Link href="/ranked" className="link-arrow">Ver Ranked →</Link>} /></div>;
+  if (!pidValido) return <div className="wrap py-16"><Empty code="404 · jugador" title="Este jugador no existe" action={<Link href="/rankeds" className="link-arrow">Ver Rankeds →</Link>} /></div>;
   if (q.isLoading) return <div className="wrap py-16"><Skel n={4} /></div>;
-  if (q.error) return <div className="wrap py-16">{q.error.status === 404 || q.error.status === 401 ? <Empty code="404 · jugador" title="Este jugador no existe" action={<Link href="/ranked" className="link-arrow">Ver Ranked →</Link>} /> : <ErrorBox error={q.error} what="el perfil" onRetry={() => q.refetch()} />}</div>;
+  if (q.error) return <div className="wrap py-16">{q.error.status === 404 || q.error.status === 401 ? <Empty code="404 · jugador" title="Este jugador no existe" action={<Link href="/rankeds" className="link-arrow">Ver Rankeds →</Link>} /> : <ErrorBox error={q.error} what="el perfil" onRetry={() => q.refetch()} />}</div>;
   const p = perfilData!;
   const f = p.faceit, v = p.valorant;
   const isOwnProfile = Boolean(
@@ -315,7 +315,7 @@ export function PerfilPublicoPagina() {
             <SelloAvatar s={selloAvatar} size={40} />
           </span>
           <div className="min-w-0 grow">
-            <Link href="/ranked" className="link-arrow mb-3 w-fit" style={{ display: "flex" }}>← Ranked</Link>
+            <Link href="/rankeds" className="link-arrow mb-3 w-fit" style={{ display: "flex" }}>← Rankeds</Link>
             <div className="eyebrow mb-2">{p.fundador ? "Fundador de VANTS" : "Jugador VANTS"}</div>
             <h1 className="d-1 flex flex-wrap items-center gap-3" data-testid="perfil-publico-nick">
               <span>{p.nick}</span>

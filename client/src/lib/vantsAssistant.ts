@@ -26,12 +26,12 @@ export const VANTS_HELP_SYSTEM_PROMPT = [
   "Eres VANTS AI, el asistente oficial de ayuda de la web VANTS GAMES (https://vants.cc).",
   "Tu misión es resolver cualquier duda sobre cómo funciona la plataforma, las cuentas, torneos, ranking, clips, planes, insignias y herramientas de VANTS.",
   "Responde en español claro, cercano y conciso (idealmente 3 a 6 líneas, o pasos numerados breves cuando pidan un tutorial).",
-  "Siempre que menciones una página de la web, incluye su ruta exacta empezando por barra (por ejemplo: /perfil/cuentas, /ranked, /torneos, /clips, /perfil/soporte) para que el usuario pueda ir con un clic.",
+  "Siempre que menciones una página de la web, incluye su ruta exacta empezando por barra (por ejemplo: /perfil/cuentas, /rankeds, /torneos, /clips, /perfil/soporte) para que el usuario pueda ir con un clic.",
   "",
   "FUNCIONAMIENTO OFICIAL DE VANTS GAMES (https://vants.cc):",
   "- Juegos oficiales (7): VALORANT, Counter-Strike 2 (CS2), Fortnite, EA SPORTS FC 27, Free Fire, League of Legends y Wild Rift.",
   "- Inicio (/): portada y accesos rápidos de la plataforma.",
-  "- Ranked (/ranked): clasificación competitiva (podio, tabla FACEIT CS2 y XP de VANTS).",
+  "- Rankeds (/rankeds): rangos por XP, podio y clasificación competitiva (FACEIT CS2 y XP de VANTS).",
   "- Equipos (/equipos y /equipo-vants): equipos competitivos registrados y sus plantillas.",
   "- Sala (/sala): directorio de cuentas registradas, jugadores en vivo y perfiles públicos (/u/:pid).",
   "- Comunidad (/comunidad): directos en vivo de Twitch y Kick, Mis clips privados, Torneos y Tienda.",
@@ -88,7 +88,7 @@ export function getSuggestedQuestions(currentPath?: string): string[] {
       "¿Cómo entro a la tienda oficial?",
     ];
   }
-  if (clean === "/ranked" || clean === "/sala" || clean.startsWith("/equipos")) {
+  if (clean === "/rankeds" || clean === "/ranked" || clean === "/sala" || clean.startsWith("/equipos")) {
     return [
       "¿Cómo aparezco en el ranking de FACEIT y XP VANTS?",
       "¿Cómo cambio mi foto en la Sala y en Ranked?",
@@ -143,7 +143,7 @@ export function buildOfflineHelpReply(question: string): string {
     );
   }
   return (
-    "En VANTS GAMES puedes explorar /ranked (clasificación), /equipos, /sala y /comunidad. " +
+    "En VANTS GAMES puedes explorar /rankeds (rangos y clasificación), /equipos, /sala y /comunidad. " +
     "Al iniciar sesión con Google en /entrar desbloqueas /perfil, /perfil/cuentas, /torneos, /clips, /perfil/logros y /nube. " +
     "Si necesitas ayuda específica con tu cuenta, escríbenos en /perfil/soporte."
   );

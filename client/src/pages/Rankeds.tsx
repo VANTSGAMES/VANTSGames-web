@@ -5,7 +5,9 @@ import { useAuth } from "@/lib/auth";
 import { RANGOS, rangoDeXp, type Rango } from "@/lib/rangos";
 import { VisorInsignia } from "@/components/Insignia3D";
 import { EmblemaRango } from "@/components/EmblemaRango";
-import { Empty, Skel } from "@/components/ui-vants";
+import { Empty, Skel, Section } from "@/components/ui-vants";
+import { PodioRanked } from "@/components/PodioRanked";
+import { RankingVants } from "./Vants";
 
 /**
  * Rankeds VANTS: rangos por XP con emblemas 3D (motor de insignias V1, Three.js).
@@ -43,7 +45,7 @@ function TopXp() {
         const r = rangoDeXp(f.xp).actual;
         return (
           <li key={f.pos}>
-            <Link href={f.pid ? "/u/" + f.pid : "/ranked"} className="row" style={{ gridTemplateColumns: "2.2rem 40px 1fr auto" }}>
+            <Link href={f.pid ? "/u/" + f.pid : "/rankeds"} className="row" style={{ gridTemplateColumns: "2.2rem 40px 1fr auto" }}>
               <span className="num muted">#{f.pos}</span>
               <EmblemaRango code={r.code} size={36} />
               <span className="truncate font-semibold">{f.nick}{f.equipo ? <span className="muted small"> · {f.equipo.nombre}</span> : null}</span>
@@ -118,6 +120,14 @@ export default function Rankeds() {
           <TopXp />
         </div>
       </section>
+
+      {/* Lo que antes era /ranked: podio y clasificación completa (FACEIT CS2 y XP de VANTS). */}
+      <Section id="podio" eyebrow="Podio" title={<>Los mejores del <span style={{ color: "var(--rojo)" }}>circuito</span></>}>
+        <PodioRanked />
+      </Section>
+      <Section id="clasificacion" eyebrow="VANTS Ranked" title="Clasificación de jugadores">
+        <RankingVants embedded />
+      </Section>
     </>
   );
 }

@@ -25,7 +25,7 @@ export function PodioRanked() {
       {orden.length === 0 ? <p className="muted small">Aún no hay jugadores en esta clasificación.</p> : (
         <div className="v4-podio">
           {orden.map((f) => (
-            <Link key={f.pos} href={f.pid ? "/u/" + f.pid : "/ranked"} className={"v4-escalon p" + f.pos}>
+            <Link key={f.pos} href={f.pid ? "/u/" + f.pid : "/rankeds"} className={"v4-escalon p" + f.pos}>
               {f.avatar ? <img src={assetUrl(f.avatar) || f.avatar} alt="" className="v4-av" width={f.pos === 1 ? 88 : 68} height={f.pos === 1 ? 88 : 68} loading="lazy" />
                 : <span className="v4-av v4-ini" style={{ width: f.pos === 1 ? 88 : 68, height: f.pos === 1 ? 88 : 68 }}>{f.nick.slice(0, 2).toUpperCase()}</span>}
               <div className="font-semibold truncate max-w-full">{f.vants || f.nick}</div>
