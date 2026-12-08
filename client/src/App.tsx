@@ -104,6 +104,7 @@ function Rutas() {
           <Route path="/juegos">{() => <Redirect to="/#juegos" replace />}</Route>
           <Route path="/clipper" component={Clipper} />
           <Route path="/track" component={Track} />
+          <Route path="/track/:juego" component={Track} />
           <Route path="/rankeds" component={Rankeds} />
           <Route path="/rangos">{() => <Redirect to="/rankeds" replace />}</Route>
           <Route path="/patrocinadores" component={Patrocinadores} />

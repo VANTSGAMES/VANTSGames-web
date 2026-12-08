@@ -979,3 +979,58 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 .jp-ultimo-c:hover img { transform: scale(1.05); }
 .jp-ultimo-c::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, #05050a, transparent 60%); }
 .jp-ultimo-c span { position: absolute; z-index: 1; left: 20px; right: 20px; bottom: 20px; font-family: var(--f-display); font-weight: 800; font-size: 1.6rem; text-transform: uppercase; color: #fff; }
+/* ---------- VANTS Track (/track y /track/:juego), diseño del Figma «Game Tracker» ---------- */
+.tk-subnav a.on { color: #fff; box-shadow: inset 0 -2px 0 var(--rojo); }
+.tk-portada { background: radial-gradient(120% 80% at 80% 0%, rgba(255,13,46,.10), transparent 60%), #0e0e13; }
+.tk-cab { display: grid; gap: 2rem; align-items: end; }
+@media (min-width: 900px) { .tk-cab { grid-template-columns: 1fr auto; } }
+.tk-titular { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; line-height: .95; font-size: clamp(2.2rem, 4.6vw, 3.6rem); color: #fff; max-width: 22ch; }
+.tk-cifras { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; }
+.tk-cifras div { display: grid; gap: 2px; }
+.tk-cifras b { font-family: var(--f-display); font-size: 1.5rem; color: #fff; }
+.tk-cifras span { font-size: .72rem; color: var(--gris-2); }
+.tk-descargar { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 6px; background: var(--rojo); color: #fff; font-weight: 700; font-size: .9rem; transition: filter var(--t-fast), transform var(--t-fast); }
+.tk-descargar:hover { filter: brightness(1.12); transform: translateY(-1px); }
+.tk-descargar.grande { padding: 14px 28px; font-size: 1rem; }
+.tk-enlace { font-size: .85rem; color: var(--gris-2); } .tk-enlace:hover { color: #fff; }
+.tk-h2 { font-family: var(--f-display); font-weight: 800; font-size: 1.6rem; color: #fff; text-transform: none; }
+.tk-parrilla { display: grid; gap: 16px; grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 640px) { .tk-parrilla { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1024px) { .tk-parrilla { grid-template-columns: repeat(5, 1fr); } }
+.tk-tarjeta { display: grid; gap: 4px; }
+.tk-portadilla { position: relative; display: block; aspect-ratio: 3/4; overflow: hidden; border-radius: 10px; border: 1px solid var(--linea-suave); background: var(--grafito-2); }
+.tk-portadilla img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--ease); }
+.tk-tarjeta:hover .tk-portadilla img { transform: scale(1.06); }
+.tk-tarjeta:hover .tk-portadilla { border-color: var(--rojo); }
+.tk-chip { position: absolute; top: 8px; right: 8px; padding: 3px 8px; border-radius: 4px; background: var(--rojo); color: #fff; font-size: .62rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.tk-tarjeta-t { margin-top: 6px; font-size: .85rem; font-weight: 600; color: #fff; }
+.tk-tarjeta-s { font-size: .72rem; color: var(--gris-3); }
+.tk-logo { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; font-size: clamp(2.4rem, 5vw, 4rem); line-height: .9; color: #fff; }
+.tk-podio-ico { margin-top: 10px; width: 56px; height: 56px; object-fit: contain; }
+.tk-etiquetas { display: flex; gap: 6px; margin-top: 4px; }
+.tk-etiquetas span { padding: 2px 8px; border-radius: 4px; background: var(--grafito-2); font-size: .7rem; color: var(--gris-2); }
+.tk-funciones { border-top: 1px solid var(--linea-suave); background: #0e0e13; }
+.tk-pildoras { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 860px; margin-inline: auto; }
+.tk-pildora { padding: 7px 16px; border-radius: 999px; border: 1px solid var(--linea); font-size: .78rem; color: var(--gris-1); transition: border-color var(--t-fast), color var(--t-fast); }
+.tk-pildora:hover { border-color: var(--rojo); color: #fff; }
+.tk-demo { display: grid; gap: 14px; width: 100%; max-width: 900px; margin-inline: auto; }
+@media (min-width: 900px) { .tk-demo { grid-template-columns: 300px 1fr; } }
+.tk-caja { border-radius: 8px; background: #17171d; border: 1px solid var(--linea-suave); padding: 16px; }
+.tk-caja.p-0 { padding: 0; }
+.tk-tab { padding: 5px 12px; border-radius: 4px; background: var(--grafito-2); font-size: .75rem; color: var(--gris-2); } .tk-tab.on { background: #26262d; color: #fff; }
+.tk-insignia { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle, #7a4ad8, #2c1c55); color: #fff; font-family: var(--f-display); font-weight: 800; box-shadow: 0 0 0 3px #26262d; }
+.tk-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.tk-kv dt { font-size: .68rem; color: var(--gris-3); } .tk-kv dd { margin: 0; font-family: var(--f-mono); color: #fff; font-size: .85rem; }
+.tk-donut { width: 72px; height: 72px; flex-shrink: 0; border-radius: 50%; background: conic-gradient(#3ddc84 0 27%, #f2f2f2 27% 85%, var(--rojo) 85%); }
+.tk-leyenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .75rem; color: var(--gris-1); }
+.tk-leyenda i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+.tk-resumen { position: relative; display: flex; flex-wrap: wrap; gap: 8px 28px; padding-bottom: 22px; }
+.tk-resumen span, .tk-partida > span:not(.tk-res) { display: grid; font-size: .66rem; color: var(--gris-3); }
+.tk-resumen b, .tk-partida b { font-size: .85rem; color: #fff; }
+.tk-barra { position: absolute; left: 16px; right: 16px; bottom: 10px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--rojo) 0 var(--p), #4fc3f7 var(--p)); }
+.tk-partida { position: relative; display: grid; grid-template-columns: 1.3fr repeat(4, 1fr); align-items: center; gap: 8px; padding: 14px 16px 24px; border-top: 1px solid var(--linea-suave); }
+.tk-partida:first-child { border-top: 0; }
+.tk-res { display: grid; font-weight: 700; font-size: .85rem; } .tk-res small { font-weight: 400; color: var(--gris-2); }
+.tk-res.ok { color: #fff; } .tk-res.ko { color: #ff5468; }
+.tk-cta { border-top: 1px solid var(--linea-suave); background: #121218; }
+.tk-hero .jp-hero-fondo { opacity: .45; filter: none; }
