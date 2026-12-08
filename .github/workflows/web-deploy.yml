@@ -122,7 +122,8 @@ jobs:
             const DE2_PREV3="frame-src \u0027self\u0027 https://*.twitch.tv https://kick.com https://*.kick.com https://www.youtube.com https://www.youtube-nocookie.com https://accounts.google.com https://docs.google.com https://drive.google.com https://calendar.google.com https://meet.google.com https://www.google.com;";
             const DE2_PREV4="frame-src \u0027self\u0027 https://*.twitch.tv https://kick.com https://*.kick.com https://www.youtube.com https://www.youtube-nocookie.com https://accounts.google.com https://docs.google.com https://drive.google.com https://calendar.google.com https://meet.google.com https://www.google.com https://semiotic-ion-508913-r1.firebaseapp.com;";
             const A2 ="frame-src \u0027self\u0027 https://*.twitch.tv https://kick.com https://*.kick.com https://www.youtube.com https://www.youtube-nocookie.com https://accounts.google.com https://docs.google.com https://drive.google.com https://calendar.google.com https://meet.google.com https://www.google.com https://recaptcha.google.com https://semiotic-ion-508913-r1.firebaseapp.com;";
-            if (c.includes(A1)) { console.log("CSP: script-src Google + reCAPTCHA + beacon + Ahrefs ya incluido"); }
+            const A1_GTM=A1.replace("https://unpkg.com","https://unpkg.com https://www.googletagmanager.com");
+            if (c.includes(A1) || c.includes(A1_GTM)) { console.log("CSP: script-src Google + reCAPTCHA + beacon + Ahrefs ya incluido"); }
             else if (c.includes(DE1_PREV3)) { c=c.replace(DE1_PREV3,A1); console.log("CSP: script-src + Ahrefs Analytics"); }
             else if (c.includes(DE1_PREV2)) { c=c.replace(DE1_PREV2,A1); console.log("CSP: script-src + reCAPTCHA Enterprise (google.com/gstatic.com) + Ahrefs"); }
             else if (c.includes(DE1_PREV)) { c=c.replace(DE1_PREV,A1); console.log("CSP: script-src + Google Maps + reCAPTCHA Enterprise"); }
