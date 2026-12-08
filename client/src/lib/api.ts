@@ -12,14 +12,17 @@ const API_BASE = "__PORT_5000__".startsWith("__") ? "" : "__PORT_5000__";
 export const ASSET_ORIGIN: string =
   (import.meta.env.VITE_ASSET_ORIGIN as string | undefined) ?? "https://vants.cc";
 
-/** En producción (mismo Worker que la API) las funciones se llaman directo a vants-functions (CORS abierto). */
+/**
+ * Las funciones (/fn/*) se sirven desde vants.cc/fn/* (mismo dominio). Solo el pago de Stripe
+ * (/fn/stripe-*) sigue yendo a vants-functions por su origen de siempre, sin cambios.
+ */
 const FN_ORIGIN: string = (import.meta.env.VITE_FN_ORIGIN as string | undefined) || "";
 
 /** Worker vants-integraciones (FACEIT, directos Twitch/Kick, notificaciones). Rutas "/int/...". */
 const INT_ORIGIN: string = resolveIntegrationsOrigin(import.meta.env.VITE_INT_ORIGIN as string | undefined);
 function destino(path: string): string {
   if (path.startsWith("/int/")) return INT_ORIGIN + path.slice(4);
-  return (FN_ORIGIN && path.startsWith("/fn/") ? FN_ORIGIN : API_BASE) + path;
+  return (FN_ORIGIN && path.startsWith("/fn/stripe") ? FN_ORIGIN : API_BASE) + path;
 }
 
 export class ApiError extends Error {

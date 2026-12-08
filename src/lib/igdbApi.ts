@@ -17,7 +17,7 @@ export interface IgdbGame {
   updated_at: number;
 }
 
-const INT_BASE = (import.meta.env?.VITE_VANTS_INT_URL || 'https://int.vants.cc').replace(/\/+$/, '');
+const INT_BASE = (import.meta.env?.VITE_VANTS_INT_URL || 'https://vants.cc/int').replace(/\/+$/, '');
 
 export async function searchIgdbGames(
   query: string,

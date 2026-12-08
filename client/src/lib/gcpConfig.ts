@@ -12,7 +12,8 @@ export const DEFAULT_GOOGLE_OAUTH_CLIENT_ID =
   "238603325169-k1kv9sd18gj09skun2570etpdnnkqj5b.apps.googleusercontent.com";
 
 export const DEFAULT_SITE_URL = "https://vants.cc";
-export const DEFAULT_INT_ORIGIN = "https://int.vants.cc";
+/** Integraciones se sirven desde el dominio oficial: vants.cc/int/* (antes int.vants.cc). */
+export const DEFAULT_INT_ORIGIN = "https://vants.cc/int";
 export const DEFAULT_FN_ORIGIN = "https://fn.vants.cc";
 
 const COMMUNITY_WORKER_ROUTE_RE =
@@ -39,7 +40,7 @@ export function resolveIntegrationsOrigin(envValue?: string | null): string {
 
 /**
  * En producción sobre Cloudflare Workers (AUTH_ENABLED = true), /api/pro/*
- * se resuelve contra int.vants.cc/pro/*. En desarrollo/preview usa Express local.
+ * se resuelve contra vants.cc/int/pro/*. En desarrollo/preview usa Express local.
  */
 export function resolveProApiUrl(
   path: string,
@@ -54,7 +55,7 @@ export function resolveProApiUrl(
 
 /**
  * En producción sobre Cloudflare Workers (AUTH_ENABLED = true), las 5 fases
- * de Comunidad (/api/community/*) se resuelven contra vants-integraciones (int.vants.cc).
+ * de Comunidad (/api/community/*) se resuelven contra vants-integraciones (vants.cc/int).
  * En desarrollo/preview se mantienen relativas al servidor Express local.
  */
 export function resolveCommunityApiUrl(
