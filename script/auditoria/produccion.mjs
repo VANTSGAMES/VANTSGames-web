@@ -2,7 +2,7 @@
 import { chromium, devices } from "playwright";
 import fs from "node:fs";
 const BASE = process.env.BASE || "https://vants.cc";
-const RUTAS = ["/", "/torneos", "/rankeds", "/ranked", "/tienda", "/patrocinadores", "/entrar", "/registro", "/recuperar", "/apps",
+const RUTAS = process.env.RUTAS ? process.env.RUTAS.split(",") : ["/", "/torneos", "/rankeds", "/ranked", "/tienda", "/patrocinadores", "/entrar", "/registro", "/recuperar", "/apps",
   "/juegos/valorant", "/juegos/cs2", "/juegos/fortnite", "/juegos/fc27", "/juegos/freefire", "/juegos/lol", "/juegos/wildrift", "/juegos/warzone", "/juegos/mlbb",
   "/comunidad", "/comunidad/lfg", "/comunidad/foro", "/comunidad/misiones", "/comunidad/votaciones", "/comunidad/eventos",
   "/sala", "/track", "/track/valorant", "/track/cs2", "/track/fortnite", "/guia", "/servicios", "/clipper", "/perfil", "/perfil/estadisticas", "/perfil/cuentas",
