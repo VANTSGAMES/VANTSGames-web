@@ -1,5 +1,5 @@
 /**
- * Vista «Estadísticas» del perfil (/perfil/estadisticas).
+ * Vista «Estadísticas» del perfil (/track/mis-estadisticas).
  *
  * Rediseño tipo tracker (referencia visual: TRACKX / Game Tracker):
  * cabecera con chip de estado y accesos, tira de cifras reales del jugador,
@@ -109,7 +109,7 @@ function HistorialPartidas({ partidas }: { partidas: Partida[] }) {
   );
 }
 
-/** Vista completa de Estadísticas (/perfil/estadisticas). */
+/** Vista completa de Estadísticas (/track/mis-estadisticas). */
 export function EstadisticasCircuito() {
   const yo = useYo();
   const epic = useCuentaEpic();

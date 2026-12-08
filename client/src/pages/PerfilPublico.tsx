@@ -212,7 +212,9 @@ export function PerfilPublicoPagina() {
   const { user } = useAuth();
   const vitrina = useVitrinaGuardada(user?.sub);
   const { toast } = useFeedback();
-  const q = useApi<{ perfil: Perfil }>("/int/u/" + pid);
+  // Los id públicos son 16 caracteres hexadecimales: otra cosa es un enlace roto, no un error del servicio.
+  const pidValido = /^[0-9a-f]{16}$/.test(pid || "");
+  const q = useApi<{ perfil: Perfil }>(pidValido ? "/int/u/" + pid : null);
   const cat = useCatalogoInsignias();
   const { channels: liveCatalog } = useDirectosLive();
   const [bannerError, setBannerError] = useState(false);
@@ -238,8 +240,9 @@ export function PerfilPublicoPagina() {
     if (tw) tw.setAttribute("content", title);
   }, [perfilData]);
 
+  if (!pidValido) return <div className="wrap py-16"><Empty code="404 · jugador" title="Este jugador no existe" action={<Link href="/ranked" className="link-arrow">Ver Ranked →</Link>} /></div>;
   if (q.isLoading) return <div className="wrap py-16"><Skel n={4} /></div>;
-  if (q.error) return <div className="wrap py-16">{q.error.status === 404 ? <Empty code="404 · jugador" title="Este jugador no existe" action={<Link href="/ranked" className="link-arrow">Ver Ranked →</Link>} /> : <ErrorBox error={q.error} what="el perfil" onRetry={() => q.refetch()} />}</div>;
+  if (q.error) return <div className="wrap py-16">{q.error.status === 404 || q.error.status === 401 ? <Empty code="404 · jugador" title="Este jugador no existe" action={<Link href="/ranked" className="link-arrow">Ver Ranked →</Link>} /> : <ErrorBox error={q.error} what="el perfil" onRetry={() => q.refetch()} />}</div>;
   const p = perfilData!;
   const f = p.faceit, v = p.valorant;
   const isOwnProfile = Boolean(

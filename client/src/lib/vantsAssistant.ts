@@ -37,7 +37,7 @@ export const VANTS_HELP_SYSTEM_PROMPT = [
   "- Comunidad (/comunidad): directos en vivo de Twitch y Kick, Mis clips privados, Torneos y Tienda.",
   "- Iniciar sesión (/entrar o botón 'Continuar con Google'): acceso con cuenta de Google vía VANTS Identity. Desbloquea perfil, clips privados, torneos, planes y tienda.",
   "- Mi perfil (/perfil): ficha del jugador, país, fecha de ingreso, avatar e insignias.",
-  "- Estadísticas (/perfil/estadisticas): rendimiento en FACEIT, VALORANT y Fortnite.",
+  "- Estadísticas (/track/mis-estadisticas): rendimiento en FACEIT, VALORANT y Fortnite.",
   "- Cuentas vinculadas (/perfil/cuentas): conectar FACEIT, VALORANT (Riot ID), Discord, Steam, Twitch, Kick y Epic Games (Fortnite).",
   "- Configuración (/perfil/ajustes): editar nombre público, foto, banner desde tu PC, canales Twitch/Kick y redes sociales.",
   "- Planes y Membresías (/perfil/membresia y /membresias): ver plan activo y mejoras (Pase S4, VANTS Pro, VANTS Creator, Socio/VANTS).",

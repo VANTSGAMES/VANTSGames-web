@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "rea
 import { useRol } from "@/lib/rol";
 import { Link, useLocation } from "wouter";
 import { NAV, NAV_INVITADO } from "@/lib/nav";
+import { PREVIA_SIN_LOGIN } from "@/lib/previa";
 import { iniciarMovimiento, transicionPagina } from "@/lib/movimiento";
 import { useAuth } from "@/lib/auth";
 import { compacto } from "@/lib/portada";
@@ -80,7 +81,7 @@ function Dropdown({ label, base, links, path, num }: { label: string; base: stri
   }, [open]);
   useEffect(() => setOpen(false), [path]);
   const activo = links.some((l) => path === l.to || (l.to !== "/" && path.startsWith(l.to + "/"))) || path.startsWith(base);
-  const visibles = links.filter((l) => !l.privado || status === "autenticado");
+  const visibles = links.filter((l) => !l.privado || status === "autenticado" || PREVIA_SIN_LOGIN);
   return (
     <div className="nav-item" ref={ref} onMouseLeave={() => setOpen(false)}>
       <button
@@ -167,7 +168,7 @@ const esActivo = (path: string, base: string) => (base === "/" ? path === "/" : 
 
 export function Header() {
   const [path] = useLocation();
-  const autenticado = useAuth().status === "autenticado";
+  const autenticado = useAuth().status === "autenticado" || PREVIA_SIN_LOGIN;
   const { liveCount } = useDirectosLive();
   const liveBadge =
     liveCount > 0 ? (
@@ -307,7 +308,7 @@ export function Footer() {
               <>
                 <li><Link href="/perfil" className="muted hover:text-white">Mi perfil</Link></li>
                 <li><Link href="/perfil/membresia" className="muted hover:text-white">Planes</Link></li>
-                <li><Link href="/perfil/estadisticas" className="muted hover:text-white">Estadísticas</Link></li>
+                <li><Link href="/track/mis-estadisticas" className="muted hover:text-white">Estadísticas</Link></li>
                 <li><Link href="/perfil/ajustes" className="muted hover:text-white">Configuración</Link></li>
               </>
             ) : (

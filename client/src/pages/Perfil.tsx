@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { PanelCreditos, BarraCreditos } from "@/components/Creditos";
 import { PanelFaceit, CanalesForm } from "./PerfilFaceit";
-import { EstadisticasCircuito } from "./Estadisticas";
 import { imagenEquipo, mensajeError, useRol } from "./Vants";
 import { PlanesCatalogo, MisLogros, useMisInsignias } from "./Membresias";
 import { Sello3D, SelloAvatar } from "@/components/Insignia3D";
@@ -39,6 +38,7 @@ const PROVEEDORES = [
   { id: "faceit", nombre: "FACEIT", logo: "brand/logo-faceit.png", linker: "faceit" },
   { id: "discord", nombre: "Discord", logo: "brand/logo-discord.png", linker: "discord" },
   { id: "twitch", nombre: "Twitch", logo: "brand/logo-twitch.svg", linker: "twitch" },
+  { id: "kick", nombre: "Kick", logo: "brand/logo-kick.svg", linker: "kick" },
   { id: "riot", nombre: "Riot Games", logo: "brand/logo-riot.svg", linker: "riot" },
   { id: "steam", nombre: "Steam", logo: "brand/logo-steam.svg", linker: "steam" },
 ] as const;
@@ -132,7 +132,7 @@ function FotoPerfil({ nombre, picture, size = 112, sello }: { nombre: string; pi
 /** Pestañas del perfil, como en el perfil de VANTS TRACK: todas las secciones a un clic. */
 const PESTANAS_PERFIL: { to: string; label: string }[] = [
   { to: "/perfil", label: "Mi perfil" },
-  { to: "/perfil/estadisticas", label: "Estadísticas" },
+  { to: "/track/mis-estadisticas", label: "Estadísticas" },
   { to: "/perfil/cuentas", label: "Cuentas" },
   { to: "/perfil/membresia", label: "Planes" },
   { to: "/perfil/creditos", label: "Créditos" },
@@ -291,11 +291,11 @@ function Resumen() {
                 <h2 className="pf-h2">Tu panel</h2>
                 <p className="small muted">Todo lo de tu cuenta de VANTS en un solo lugar.</p>
               </div>
-              <Link href="/perfil/estadisticas" className="btn btn-rojo btn-sm">Ver estadísticas</Link>
+              <Link href="/track/mis-estadisticas" className="btn btn-rojo btn-sm">Ver estadísticas</Link>
             </div>
             <div className="pf-accesos" data-testid="perfil-accesos">
-              <Link href="/perfil/estadisticas" className="pf-acceso" data-testid="perfil-card-estadisticas"><b>Estadísticas</b><span>Tu rendimiento en FACEIT, VALORANT y Fortnite.</span></Link>
-              <Link href="/perfil/cuentas" className="pf-acceso" data-testid="perfil-card-cuentas"><b>Cuentas vinculadas</b><span>Conecta FACEIT, Riot, Discord, Steam, Twitch y Epic.</span></Link>
+              <Link href="/track/mis-estadisticas" className="pf-acceso" data-testid="perfil-card-estadisticas"><b>Estadísticas</b><span>Tu rendimiento en FACEIT, VALORANT y Fortnite.</span></Link>
+              <Link href="/perfil/cuentas" className="pf-acceso" data-testid="perfil-card-cuentas"><b>Cuentas vinculadas</b><span>Conecta FACEIT, Riot, Discord, Steam, Twitch, Kick y Epic.</span></Link>
               <Link href="/nube" className="pf-acceso" data-testid="perfil-card-cloud"><b>VANTS Cloud</b><span>Tus preferencias competitivas, notas tácticas y torneos en seguimiento.</span></Link>
               <Link href="/perfil/ajustes" className="pf-acceso" data-testid="perfil-card-configuracion"><b>Configuración</b><span>Nombre público, canales de directo, banner y redes sociales.</span></Link>
               <Link href="/perfil/soporte" className="pf-acceso" data-testid="perfil-card-soporte"><b>Soporte</b><span>Ayuda directa con tu cuenta, torneos, vínculos o pagos.</span></Link>
@@ -305,7 +305,7 @@ function Resumen() {
           <div className="pf-caja">
             <h2 className="pf-h2">Estadísticas del circuito</h2>
             <p className="small muted mb-3">Tus partidas reales de FACEIT (CS2), VALORANT y Fortnite.</p>
-            <Link href="/perfil/estadisticas" className="pf-acceso"><b>Abrir mis estadísticas →</b><span>Historial, K/D, ELO y rango por juego.</span></Link>
+            <Link href="/track/mis-estadisticas" className="pf-acceso"><b>Abrir mis estadísticas →</b><span>Historial, K/D, ELO y rango por juego.</span></Link>
           </div>
         </div>
       </div>
@@ -679,7 +679,7 @@ function Cuentas() {
   const colIzq = (["faceit", "steam", "twitch"] as const)
     .map((id) => PROVEEDORES.find((p) => p.id === id)!)
     .filter(Boolean);
-  const colDer = (["discord", "riot"] as const)
+  const colDer = (["discord", "kick", "riot"] as const)
     .map((id) => PROVEEDORES.find((p) => p.id === id)!)
     .filter(Boolean);
   return (
@@ -851,7 +851,6 @@ const SUB: Record<string, { t: string; el: () => JSX.Element }> = {
   creditos: { t: "Créditos", el: PanelCreditos },
   logros: { t: "Insignias y logros", el: MisLogros },
   soporte: { t: "Soporte", el: Soporte },
-  estadisticas: { t: "Estadísticas", el: EstadisticasCircuito },
 };
 
 export default function Perfil() {

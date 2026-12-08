@@ -43,7 +43,7 @@ test("PERFIL_LINKS mantiene solo Mi perfil, Estadísticas, Planes, Créditos e I
     PERFIL_LINKS.map((l) => ({ label: l.label, to: l.to })),
     [
       { label: "Mi perfil", to: "/perfil" },
-      { label: "Estadísticas", to: "/perfil/estadisticas" },
+      { label: "Estadísticas", to: "/track/mis-estadisticas" },
       { label: "Planes", to: "/perfil/membresia" },
       { label: "Créditos", to: "/perfil/creditos" },
       { label: "Insignias y logros", to: "/perfil/logros" },
