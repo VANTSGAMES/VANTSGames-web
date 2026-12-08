@@ -14,11 +14,11 @@ import {
 } from "../client/src/lib/discovery";
 import type { Team, Tournament } from "../client/src/lib/api";
 
-test("filterGamesByPlatform splits all 11 VANTS games accurately", () => {
-  assert.equal(filterGamesByPlatform(JUEGOS, "Todas").length, 11);
+test("filterGamesByPlatform splits all 9 VANTS games accurately", () => {
+  assert.equal(filterGamesByPlatform(JUEGOS, "Todas").length, 9);
   assert.equal(filterGamesByPlatform(JUEGOS, "PC").length, 5);
-  assert.equal(filterGamesByPlatform(JUEGOS, "Consola").length, 2);
-  assert.equal(filterGamesByPlatform(JUEGOS, "Móvil").length, 4);
+  assert.equal(filterGamesByPlatform(JUEGOS, "Consola").length, 1);
+  assert.equal(filterGamesByPlatform(JUEGOS, "Móvil").length, 3);
 
   const counts = countGamesByPlatform(JUEGOS);
   assert.equal(counts.PC + counts.Consola + counts.Móvil, counts.Todas);

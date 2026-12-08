@@ -51,6 +51,8 @@ const EventosComunidad = lazy(() => import("./pages/EventosComunidad"));
 const NubeFirebase = lazy(() => import("./pages/NubeFirebase"));
 const Control = lazy(() => import("./pages/Control"));
 const Apps = lazy(() => import("./pages/Apps"));
+const Clipper = lazy(() => import("./pages/Clipper"));
+const Track = lazy(() => import("./pages/Track"));
 const Rankeds = lazy(() => import("./pages/Rankeds"));
 const Patrocinadores = lazy(() => import("./pages/Patrocinadores"));
 const Guia = lazy(() => import("./pages/Guia"));
@@ -96,6 +98,8 @@ function Rutas() {
           <Route path="/workspace">{() => <Redirect to="/perfil" replace />}</Route>
           <Route path="/nube" component={NubeFirebase} />
           <Route path="/apps" component={Apps} />
+          <Route path="/clipper" component={Clipper} />
+          <Route path="/track" component={Track} />
           <Route path="/rankeds" component={Rankeds} />
           <Route path="/rangos">{() => <Redirect to="/rankeds" replace />}</Route>
           <Route path="/patrocinadores" component={Patrocinadores} />

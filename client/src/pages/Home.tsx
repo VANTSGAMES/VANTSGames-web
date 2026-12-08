@@ -1,28 +1,28 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
-import { pub, assetUrl, type Team, type Tournament, type Match, type Paged } from "@/lib/api";
-import { Section, Empty, Skel, ErrorBox } from "@/components/ui-vants";
-import { TeamTile } from "@/components/domain";
-import { JUEGOS } from "@/lib/juegos";
-import { countGamesByPlatform, filterGamesByPlatform, type PlataformaFiltro } from "@/lib/discovery";
+import { pub, type Tournament } from "@/lib/api";
 import { useDirectosLive } from "@/components/DirectosLive";
-import { restante, proximoDestacado, itemsCinta, horaCorta, compacto } from "@/lib/portada";
-import type { Evento } from "@/pages/Vants";
-import { OrigenVants } from "@/components/OrigenVants";
+import { compacto } from "@/lib/portada";
+import { rangoDeXp } from "@/lib/rangos";
+import { useAuth } from "@/lib/auth";
+import { JUEGOS, ordenarJuegos, torneosPorJuego, type OrdenJuegos } from "@/lib/juegos";
+import { buildTorneosPath } from "@/lib/urlFilters";
 
 /* ============================================================
-   Portada VANTS · Arena (v4)
-   Centro de mando de esports con datos reales: cinta de resultados,
-   hero cinematográfico con cuenta atrás, centro de partidos,
-   directos, juegos, equipos y llamada final.
+   Portada VANTS · v5 (estilo "arena de país")
+   Sin sesión: hero centrado negro/rojo con cifras reales,
+   cómo empezar en 3 pasos, recargas (pronto) y patrocinantes.
+   Con sesión: panel "HOLA, {nick}" con accesos rápidos y
+   banners giratorios, encima de las mismas secciones.
+   En ambos: franja de juego limpio (VANTS Shield) y catálogo
+   «Todos los juegos» ordenable.
    ============================================================ */
 
 const sinMovimiento = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /** Contador que sube hasta `n` al aparecer en pantalla. */
 function Cifra({ n, cargando }: { n: number; cargando?: boolean }) {
-  // Arranca mostrando la cifra real (sin JS o fuera de pantalla nunca se queda en 0) y anima al aparecer.
   const [v, setV] = useState(n);
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -49,133 +49,47 @@ function Cifra({ n, cargando }: { n: number; cargando?: boolean }) {
   return <span ref={ref} className="num">{cargando ? "—" : compacto(v)}</span>;
 }
 
-/** Cuenta atrás que se actualiza cada segundo. */
-function CuentaAtras({ hasta }: { hasta: string }) {
-  const [ahora, setAhora] = useState(() => Date.now());
-  useEffect(() => { const t = setInterval(() => setAhora(Date.now()), 1000); return () => clearInterval(t); }, []);
-  const r = restante(hasta, ahora);
-  if (r.terminado) return <div className="a4-cuenta"><span className="tag tag-rojo"><span className="dot-live" aria-hidden /> Empezando</span></div>;
-  const celdas: [number, string][] = [[r.d, "días"], [r.h, "horas"], [r.m, "min"], [r.s, "seg"]];
-  return (
-    <div className="a4-cuenta" role="timer" aria-label={`Faltan ${r.d} días, ${r.h} horas y ${r.m} minutos`}>
-      {celdas.map(([v, l]) => (
-        <div key={l} className="a4-celda"><span className="num">{String(v).padStart(2, "0")}</span><small>{l}</small></div>
-      ))}
-    </div>
-  );
+/** Fecha de hoy en mayúsculas estilo "LUNES, 7 DIC". */
+function fechaHoy(): string {
+  try {
+    return new Date().toLocaleDateString("es-VE", { weekday: "long", day: "numeric", month: "short" }).toUpperCase();
+  } catch {
+    return "";
+  }
 }
 
-/* ---------- Cinta de resultados (arriba del todo) ---------- */
-function Cinta({ vivos, proximos }: { vivos: Match[]; proximos: Match[] }) {
-  const { liveChannels } = useDirectosLive();
-  const items = useMemo(() => itemsCinta(vivos, proximos, liveChannels), [vivos, proximos, liveChannels]);
-  const lista = items.length ? items : [
-    { k: "m1", texto: "Torneos semanales de VALORANT y CS2", vivo: false, href: "/torneos" },
-    { k: "m2", texto: "Ranking verificado con FACEIT", vivo: false, href: "/ranked" },
-    { k: "m3", texto: "VANTS PC + Clipper ya disponible", vivo: false, href: "/apps" },
-    { k: "m4", texto: "Crea tu equipo e invita con un código", vivo: false, href: "/equipos" },
-  ];
-  const pista = lista.map((it) => (
-    <Link key={it.k} href={it.href} className="a4-cinta-item">
-      {it.vivo ? <span className="a4-vivo"><span className="dot-live" aria-hidden />EN VIVO</span> : <span className="a4-rombo" aria-hidden>◆</span>}
-      <span>{it.texto}</span>
-    </Link>
-  ));
+/** Carrusel automático de banners: muestra `activo` cada 6 s (o manual con los puntos). */
+function Banners({ slides }: { slides: { titulo: ReactNode; texto: string; href: string; img: string; cta: string }[] }) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (sinMovimiento() || slides.length < 2) return;
+    const t = setInterval(() => setI((v) => (v + 1) % slides.length), 6000);
+    return () => clearInterval(t);
+  }, [slides.length]);
+  const s = slides[Math.min(i, slides.length - 1)];
   return (
-    <div className="a4-cinta" data-testid="home-cinta">
-      <div className="a4-cinta-etiqueta">{items.some((i) => i.vivo) ? "Ahora" : "VANTS"}</div>
-      <div className="marquee flex-1" aria-label="Actividad del circuito">
-        <div className="marquee-pista"><div className="flex shrink-0">{pista}</div><div className="flex shrink-0" aria-hidden>{pista}</div></div>
+    <div data-testid="home-banners">
+      <div className="a5-banners">
+        <Link href={s.href} className="a5-banner activo" key={i}>
+          <div className="a5-banner-in">
+            <img src={pub(s.img)} alt="" aria-hidden loading="lazy" />
+            <span className="a5-rotulo">{s.cta}</span>
+            <span className="a5-banner-t">{s.titulo}</span>
+            <span className="small muted" style={{ maxWidth: "52ch" }}>{s.texto}</span>
+          </div>
+        </Link>
+      </div>
+      <div className="a5-dots mt-3" role="tablist" aria-label="Banners destacados">
+        {slides.map((_, k) => (
+          <button key={k} type="button" className={"a5-dot" + (k === i ? " activo" : "")} aria-label={`Banner ${k + 1}`} aria-selected={k === i} onClick={() => setI(k)} />
+        ))}
       </div>
     </div>
   );
 }
 
-/* ---------- Hero cinematográfico ---------- */
-function Hero({ destacado, cargando }: { destacado: ReturnType<typeof proximoDestacado>; cargando: boolean }) {
-  const { liveCount } = useDirectosLive();
-  const ref = useRef<HTMLElement>(null);
-  // Luz que sigue al cursor (solo con ratón y sin "reducir movimiento").
-  const mover = (e: React.PointerEvent) => {
-    if (e.pointerType !== "mouse" || sinMovimiento() || !ref.current) return;
-    const r = ref.current.getBoundingClientRect();
-    ref.current.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100).toFixed(1) + "%");
-    ref.current.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100).toFixed(1) + "%");
-  };
-  const palabras = [{ t: "Compite." }, { t: "Conecta." }, { t: "Domina.", rojo: true }];
-  return (
-    <section ref={ref} className="a4-hero" onPointerMove={mover} data-testid="home-hero">
-      <img className="a4-hero-img" src={pub("img/arena.webp")} alt="" aria-hidden fetchPriority="high" />
-      <div className="a4-hero-velo" aria-hidden />
-      <div className="a4-hero-luz" aria-hidden />
-      <div className="a4-hero-rejilla" aria-hidden />
-      <div className="wrap relative grid gap-10 lg:grid-cols-[1.3fr_1fr] items-end py-14 md:py-20 lg:py-24">
-        <div>
-          <div className="flex flex-wrap gap-2 mb-6 reveal anim-1">
-            <span className="chip-vivo">{liveCount > 0 ? <><span className="dot-live" aria-hidden /> {liveCount} en directo ahora</> : <>Esports competitivos · Latinoamérica</>}</span>
-            <Link href="/apps" className="chip-vivo hover:text-white">Nuevo: VANTS PC + Clipper →</Link>
-          </div>
-          <h1 className="d-hero a4-titular">
-            {palabras.map((p, i) => (
-              <span key={p.t} className={"palabra block" + (p.rojo ? " texto-degradado" : "")} style={{ "--d": `${80 + i * 120}ms` } as CSSProperties}>{p.t}</span>
-            ))}
-          </h1>
-          <p className="lead mt-6 reveal anim-4">Torneos con brackets en directo, ranking verificado con FACEIT, equipos, clips y streams. La casa competitiva de VALORANT, CS2 y más juegos en Latinoamérica.</p>
-          <div className="flex flex-wrap gap-3 mt-8 reveal anim-5">
-            <Link href="/torneos" className="btn btn-rojo a4-btn-grande" data-testid="hero-torneos">Competir ahora</Link>
-            <Link href="/ranked" className="btn a4-btn-grande" data-testid="hero-ranked">Ver ranking</Link>
-            <Link href="/sala" className="btn btn-ghost a4-btn-grande" data-testid="hero-sala">Sala de jugadores →</Link>
-          </div>
-        </div>
-
-        <aside className="a4-proximo reveal anim-3" data-testid="home-proximo" aria-label="Próxima competición">
-          <div className="flex items-center justify-between gap-3">
-            <span className="eyebrow">{destacado?.tipo === "evento" ? "Próximo evento" : "Próximo torneo"}</span>
-            {destacado?.juego && <span className="tag tag-rojo">{destacado.juego}</span>}
-          </div>
-          {cargando ? <div className="sk mt-4" style={{ height: 120, borderRadius: 10 }} /> : destacado ? (
-            <>
-              <div className="d-2 mt-3 a4-recorte">{destacado.titulo}</div>
-              <div className="small muted mt-1">{horaCorta(destacado.empieza)}</div>
-              <CuentaAtras hasta={destacado.empieza} />
-              <div className="flex flex-wrap gap-2">
-                {destacado.premio && <span className="tag tag-aviso">Premio {destacado.premio}</span>}
-                {destacado.formato && <span className="tag">{destacado.formato}</span>}
-                {destacado.plazas ? <span className="tag">{destacado.plazas} equipos</span> : null}
-              </div>
-              <Link href={destacado.href} className="btn btn-rojo w-full mt-4">{destacado.tipo === "torneo" ? "Inscribir a mi equipo" : "Ver evento"}</Link>
-            </>
-          ) : (
-            <>
-              <div className="d-2 mt-3">La próxima copa se anuncia pronto</div>
-              <p className="small muted mt-2">Arma tu equipo ahora para entrar el primero cuando abran las inscripciones.</p>
-              <Link href="/equipos" className="btn btn-rojo w-full mt-4">Crear mi equipo</Link>
-            </>
-          )}
-        </aside>
-      </div>
-    </section>
-  );
-}
-
-/* ---------- Barra de cifras ---------- */
-function Cifras({ equipos, jugadores, directos, torneos, cargando }: { equipos: number; jugadores: number; directos: number; torneos: number; cargando: boolean }) {
-  const datos: [ReactNode, string][] = [
-    [<Cifra n={jugadores} cargando={cargando} />, "Jugadores en la sala"],
-    [<Cifra n={equipos} cargando={cargando} />, "Equipos del circuito"],
-    [<Cifra n={torneos} cargando={cargando} />, "Torneos activos y próximos"],
-    [<Cifra n={directos} />, "Directos ahora"],
-  ];
-  return (
-    <div className="a4-cifras" data-testid="home-cifras">
-      {datos.map(([v, l]) => <div key={l} className="a4-cifra"><div className="a4-cifra-n">{v}</div><div className="small muted">{l}</div></div>)}
-    </div>
-  );
-}
-
-/* ---------- Cinta del manifiesto con los juegos del circuito ---------- */
-function Marquee() {
-  const items = ["COMPETE", "CONNECT", "DOMINATE", ...JUEGOS.map((j) => j.label), "EQUIPOS DEL CIRCUITO", "RANKING EN SERVIDOR", "HECHO EN VENEZUELA"];
+/** Marquesina con el manifiesto y los juegos del circuito. */
+function Marquee({ items }: { items: string[] }) {
   const pista = items.map((t, i) => (
     <span key={t + i} className="flex items-center gap-6 pr-6 shrink-0">
       <span className="font-bold tracking-wider" style={{ fontFamily: "var(--f-display)", textTransform: "uppercase", fontSize: "0.95rem", color: "var(--gris-2)" }}>{t}</span>
@@ -183,170 +97,323 @@ function Marquee() {
     </span>
   ));
   return (
-    <div className="marquee border-y py-3 select-none mt-10" style={{ borderColor: "var(--linea-suave)", background: "var(--grafito-1)" }} aria-hidden="true" data-testid="home-marquee">
+    <div className="marquee border-y py-3 select-none" style={{ borderColor: "var(--linea-suave)", background: "var(--grafito-1)" }} aria-hidden="true" data-testid="home-marquee">
       <div className="marquee-pista"><div className="flex shrink-0">{pista}</div><div className="flex shrink-0">{pista}</div></div>
     </div>
   );
 }
 
-/* ---------- Centro de partidos ---------- */
-function TarjetaPartido({ m }: { m: Match }) {
-  const vivo = m.estado === "live";
-  const gana = m.score ? (m.score.a > m.score.b ? "a" : m.score.b > m.score.a ? "b" : null) : null;
+/* ---------- Sección: cómo empezar en 3 pasos ---------- */
+function Pasos() {
+  const pasos = [
+    {
+      t: "Crea tu cuenta",
+      s: "Con Google o tu correo, en menos de un minuto.",
+      d: "M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z",
+    },
+    {
+      t: "Arma tu equipo",
+      s: "O compite solo: los rankeds y la sala te esperan.",
+      d: "M16 11a4 4 0 10-8 0M4 21a8 8 0 0116 0M12 3v4",
+    },
+    {
+      t: "Inscríbete y juega",
+      s: "Sigue tu partida y el cuadro en vivo desde el teléfono.",
+      d: "M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z",
+    },
+  ];
   return (
-    <Link href={m.tournament_slug ? "/torneos/" + m.tournament_slug : "/agenda"} className={"a4-partido" + (vivo ? " vivo" : "")}>
-      <div className="flex items-center justify-between gap-2 small">
-        <span className="muted truncate">{m.game?.nombre}{m.best_of ? ` · BO${m.best_of}` : ""}</span>
-        {vivo ? <span className="a4-vivo"><span className="dot-live" aria-hidden />EN VIVO</span> : <span className="muted num">{m.empieza_at ? horaCorta(m.empieza_at) : "Por definir"}</span>}
+    <section className="wrap py-14 md:py-20" data-testid="home-pasos">
+      <div className="grid justify-items-center gap-3 mb-8">
+        <span className="a5-ceja">Así funciona</span>
+        <h2 className="a5-titulo-seccion">Empieza en <span className="roja">3 pasos</span></h2>
       </div>
-      <div className="a4-marcador">
-        <span className={"truncate" + (gana === "b" ? " muted" : "")}>{m.equipos.a}</span>
-        <span className="num a4-score">{m.score ? `${m.score.a} – ${m.score.b}` : "VS"}</span>
-        <span className={"truncate text-right" + (gana === "a" ? " muted" : "")}>{m.equipos.b}</span>
-      </div>
-    </Link>
-  );
-}
-
-function CentroPartidos({ vivos, proximos, cargando }: { vivos: Match[]; proximos: Match[]; cargando: boolean }) {
-  const lista = [...vivos, ...proximos].filter((m) => !m.is_demo).slice(0, 6);
-  return (
-    <Section id="partidos" eyebrow="Centro de partidos" title={<>Partidos <span style={{ color: "var(--rojo)" }}>en juego</span></>} more={{ to: "/agenda", label: "Agenda completa" }}>
-      {cargando ? <Skel /> : lista.length === 0 ? (
-        <Empty code="partidos · 0" title="No hay partidos programados ahora mismo" text="Los partidos aparecen aquí en directo en cuanto se genera el bracket de un torneo." action={<Link href="/torneos" className="link-arrow">Ver torneos →</Link>} />
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="home-partidos">{lista.map((m, i) => <TarjetaPartido key={i} m={m} />)}</div>
-      )}
-    </Section>
-  );
-}
-
-/* ---------- Avatar ---------- */
-function Avatar({ src, nick, size }: { src: string | null | undefined; nick: string; size: number }) {
-  return src
-    ? <img src={assetUrl(src) || src} alt="" width={size} height={size} loading="lazy" className="a4-avatar" style={{ width: size, height: size }} />
-    : <span className="a4-avatar a4-iniciales" style={{ width: size, height: size }}>{nick.slice(0, 2).toUpperCase()}</span>;
-}
-
-/* ---------- En directo ---------- */
-function EnDirecto() {
-  const { liveChannels, isLoading } = useDirectosLive();
-  const lista = liveChannels.slice(0, 4);
-  return (
-    <Section id="directo" eyebrow="Streams del circuito" title={<>En <span style={{ color: "var(--rojo)" }}>directo</span></>} more={{ to: "/en-vivo", label: "Todos los directos" }}>
-      {isLoading ? <Skel /> : lista.length === 0 ? (
-        <Empty code="directos · 0" title="Nadie del circuito está en directo ahora" text="Vincula tu canal de Twitch o Kick en tu perfil y apareces aquí automáticamente cuando emitas." action={<Link href="/perfil/cuentas" className="link-arrow">Vincular mi canal →</Link>} />
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="home-directos">
-          {lista.map((c) => (
-            <a key={c.key} href={c.url} target="_blank" rel="noopener noreferrer" className="a4-stream">
-              <div className="a4-stream-mini">
-                {c.miniatura ? <img src={c.miniatura} alt="" loading="lazy" /> : <div className="a4-stream-vacio" />}
-                <span className="a4-vivo a4-sobre"><span className="dot-live" aria-hidden />EN VIVO</span>
-                {c.espectadores != null && <span className="tag a4-sobre-der num">{compacto(c.espectadores)} 👁</span>}
-              </div>
-              <div className="p-3 flex items-center gap-3 min-w-0">
-                <Avatar src={c.avatar} nick={c.nombre} size={34} />
-                <div className="min-w-0"><div className="font-semibold truncate">{c.nombre}</div><div className="small muted truncate">{c.titulo || c.juego || c.plataforma}</div></div>
-              </div>
-            </a>
-          ))}
-        </div>
-      )}
-    </Section>
-  );
-}
-
-/* ---------- Juegos ---------- */
-const PLATAFORMAS: PlataformaFiltro[] = ["Todas", "PC", "Consola", "Móvil"];
-function Juegos() {
-  const [plataforma, setPlataforma] = useState<PlataformaFiltro>("Todas");
-  const juegosVisibles = useMemo(() => filterGamesByPlatform(JUEGOS, plataforma), [plataforma]);
-  const conteo = useMemo(() => countGamesByPlatform(JUEGOS), []);
-  return (
-    <Section id="juegos" eyebrow="El circuito" title={<>Elige tu <span style={{ color: "var(--rojo)" }}>juego</span></>} more={{ to: "/torneos", label: "Torneos por juego" }}>
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-        <p className="muted" style={{ maxWidth: "62ch" }}>{JUEGOS.length} títulos competitivos entre PC, consola y móvil. VALORANT y CS2 con estadísticas, logros y ranking integrados.</p>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar juegos por plataforma" data-testid="home-platform-filter">
-          {PLATAFORMAS.map((plat) => (
-            <button key={plat} type="button" className={"btn btn-sm " + (plataforma === plat ? "btn-rojo" : "btn-ghost")} aria-pressed={plataforma === plat} onClick={() => setPlataforma(plat)} data-testid={"platform-filter-" + plat.toLowerCase()}>
-              {plat} <span className="num opacity-75">({conteo[plat]})</span>
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="carril" data-testid="home-juegos">
-        {juegosVisibles.map((j, i) => (
-          <Link key={j.slug} href="/torneos" className="juego3 a4-juego reveal" style={{ "--d": `${Math.min(i * 40, 320)}ms` } as CSSProperties} data-testid={"home-juego-" + j.slug}>
-            {j.img && <img src={pub(j.img)} alt={j.nombre} loading="lazy" />}
-            <div>
-              <div className="font-semibold leading-tight">{j.nombre}</div>
-              <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                <span className="tag">{j.plataforma}</span>
-                {j.integrado ? <span className="tag tag-rojo">Integrado</span> : null}
-              </div>
-            </div>
-          </Link>
+      <div className="a5-pasos">
+        {pasos.map((p, i) => (
+          <div key={p.t} className="a5-paso reveal" style={{ animationDelay: `${i * 90}ms` }}>
+            <span className="a5-paso-num" aria-hidden>{i + 1}</span>
+            <span className="a5-paso-ico">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={p.d} /></svg>
+            </span>
+            <div className="d-3">{p.t}</div>
+            <p className="small muted">{p.s}</p>
+          </div>
         ))}
       </div>
-    </Section>
-  );
-}
-
-/* ---------- Qué ofrece VANTS ---------- */
-function Bento() {
-  const ico = (d: string) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
-  return (
-    <Section id="plataforma" eyebrow="Todo en un solo lugar" title={<>Más que una web de <span style={{ color: "var(--rojo)" }}>torneos</span></>}>
-      <div className="bento" data-testid="home-bento">
-        <Link href="/torneos" className="bento-card b-4" style={{ minHeight: 280 }}>
-          <img src={pub("img/setup.webp")} alt="" aria-hidden loading="lazy" />
-          <div className="velo" />
-          <div className="bento-icono">{ico("M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z")}</div>
-          <div className="d-2">Torneos con bracket en vivo</div>
-          <p className="muted small" style={{ maxWidth: "52ch" }}>Inscripción de equipos, brackets automáticos, resultados en directo y calendario personal de tu equipo.</p>
-        </Link>
-        <Link href="/ranked" className="bento-card b-2">
-          <div className="bento-icono frio">{ico("M3 17l6-6 4 4 8-8M14 7h7v7")}</div>
-          <div className="d-3">Ranking verificado</div>
-          <p className="muted small">ELO de FACEIT y XP de VANTS calculados en servidor.</p>
-        </Link>
-        <Link href="/apps" className="bento-card b-2">
-          <div className="bento-icono">{ico("M5 3l14 9-14 9z")}</div>
-          <div className="d-3">Clipper incluido</div>
-          <p className="muted small">Instant Replay en GPU y subida directa a YouTube.</p>
-        </Link>
-        <Link href="/equipos" className="bento-card b-2">
-          <div className="bento-icono frio">{ico("M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z")}</div>
-          <div className="d-3">Equipos y fichajes</div>
-          <p className="muted small">Crea tu equipo, invita con código o busca equipo en LFG.</p>
-        </Link>
-        <Link href="/comunidad" className="bento-card b-2">
-          <div className="bento-icono">{ico("M16 11a4 4 0 10-8 0M4 21a8 8 0 0116 0")}</div>
-          <div className="d-3">Comunidad viva</div>
-          <p className="muted small">Foro, misiones, votaciones, eventos e insignias.</p>
-        </Link>
+      <div className="flex justify-center mt-8">
+        <Link href="/registro" className="btn btn-rojo">Crear cuenta gratis</Link>
       </div>
-    </Section>
+    </section>
   );
 }
 
-/* ---------- Llamada final ---------- */
+/* ---------- Sección: recargas de juegos (pronto) ---------- */
+const RECARGAS = [
+  { slug: "freefire", n: "Free Fire" },
+  { slug: "mlbb", n: "Mobile Legends" },
+  { slug: "warzone", n: "Warzone" },
+  { slug: "clashroyale", n: "Clash Royale" },
+  { slug: "wildrift", n: "Wild Rift" },
+  { slug: "valorant", n: "Valorant" },
+];
+function Recarga() {
+  return (
+    <section className="wrap py-14 md:py-20" data-testid="home-recarga">
+      <div className="a5-recarga">
+        <div className="a5-recarga-info">
+          <span className="a5-ceja" style={{ justifyContent: "flex-start" }}>Tienda</span>
+          <h2 className="a5-titulo-seccion" style={{ textAlign: "left" }}>Recarga <span className="roja">tus juegos</span></h2>
+          <div className="a5-recarga-checks">
+            <span className="a5-check">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6L9 17l-5-5" /></svg>
+              Diamantes, UC, CP y más <span className="tag tag-aviso">Pronto</span>
+            </span>
+            <span className="a5-check">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6L9 17l-5-5" /></svg>
+              Con tu cuenta VANTS, sin registros extra
+            </span>
+            <span className="a5-check">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6L9 17l-5-5" /></svg>
+              Merch oficial mientras llega el catálogo
+            </span>
+          </div>
+          <div>
+            <Link href="/tienda" className="btn btn-rojo">Ir a la tienda</Link>
+          </div>
+        </div>
+        <div className="a5-juegos">
+          {RECARGAS.map((j) => (
+            <Link key={j.slug} href="/tienda" className="a5-juego">
+              <img src={pub(`img/juegos/${j.slug}.webp`)} alt={j.n} loading="lazy" />
+              <span className="a5-juego-n">{j.n}</span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Sección: nos respaldan ---------- */
+function Respaldan() {
+  return (
+    <section className="wrap py-14 md:py-16" data-testid="home-respaldan">
+      <div className="grid justify-items-center gap-2 mb-8">
+        <span className="a5-ceja">Nos respaldan</span>
+      </div>
+      <div className="a5-respaldan">
+        <span className="a5-marca-slot">VANTS Servicios</span>
+        <span className="a5-marca-slot">VANTS PC</span>
+        <Link href="/patrocinadores" className="a5-marca-slot dash">¿Tu marca aquí?</Link>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Sección final ---------- */
 function Final() {
   return (
-    <section className="wrap py-14 md:py-20">
-      <div className="a4-final" data-testid="home-final">
-        <div className="relative grid gap-6 md:grid-cols-[1.4fr_1fr] items-center">
+    <section className="wrap py-14 md:py-20" data-testid="home-final">
+      <div className="grid justify-items-center gap-5 text-center">
+        <span className="a5-ceja">Únete al circuito</span>
+        <h2 className="a5-titulo-seccion">Tu próximo <span className="roja">trofeo</span> empieza aquí</h2>
+        <p className="muted" style={{ maxWidth: "62ch" }}>Cuenta gratis, perfil de jugador, equipo y torneos en minutos. La casa competitiva hecha en Venezuela para Latinoamérica.</p>
+        <div className="a5-ctas mt-2">
+          <Link href="/registro" className="btn btn-rojo">Crear cuenta gratis</Link>
+          <Link href="/torneos" className="btn">Ver torneos</Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Franja: juego limpio · VANTS Shield ---------- */
+// Los anti-cheats que VANTS Shield detecta de verdad (apps/desktop/shieldHeartbeat.js en VANTS-desktop).
+const ANTICHEATS = ["Vanguard", "FACEIT", "EAC", "BattlEye"];
+
+function Shield() {
+  return (
+    <section className="a5-shield" data-testid="home-shield">
+      <div className="wrap a5-shield-in">
+        <div className="a5-shield-main">
+          <span className="a5-shield-ico" aria-hidden>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l8 3v6c0 4.6-3.4 7.7-8 9-4.6-1.3-8-4.4-8-9V6z" /><path d="M9 12l2 2 4-4" /></svg>
+          </span>
           <div>
-            <div className="eyebrow">Únete al circuito</div>
-            <h2 className="d-1 mt-3">Tu próximo <span className="texto-degradado">trofeo</span> empieza aquí</h2>
-            <p className="lead mt-4">Cuenta gratis, perfil de jugador, equipo y torneos en minutos. Lleva tus partidas al siguiente nivel con VANTS.</p>
+            <h2 className="a5-shield-t">Juego limpio · VANTS Shield</h2>
+            <p className="a5-shield-s">Revisa tus anti-cheats oficiales antes de cada torneo y genera el comprobante de check-in.</p>
           </div>
-          <div className="grid gap-3">
-            <Link href="/perfil" className="btn btn-rojo a4-btn-grande w-full">Crear cuenta gratis</Link>
-            <Link href="/membresias" className="btn a4-btn-grande w-full">Ver membresías</Link>
-            <Link href="/apps" className="link-arrow justify-center">Descargar apps VANTS →</Link>
+        </div>
+        <ul className="a5-shield-anti" aria-label="Anti-cheats que detecta">
+          {ANTICHEATS.map((a) => <li key={a} className="a5-shield-chip">{a}</li>)}
+        </ul>
+        {/* A /apps: allí está la descarga real (con SHA-256) y su primera sección es la de PC. */}
+        <Link href="/apps" className="btn btn-sm a5-shield-cta">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zm8.4 1.2L21 21v-8.4h-9.6zm0-15.4v7.2H21V3z" /></svg>
+          Descargar VANTS PC
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Sección: todos los juegos (ordenable) ---------- */
+const ORDENES: { v: OrdenJuegos; l: string }[] = [
+  { v: "popularidad", l: "Popularidad" },
+  { v: "nombre", l: "Nombre (A-Z)" },
+  { v: "genero", l: "Género" },
+];
+
+function Catalogo({ activos }: { activos: Record<string, number> }) {
+  const [orden, setOrden] = useState<OrdenJuegos>("popularidad");
+  const lista = useMemo(() => ordenarJuegos(JUEGOS, orden, activos), [orden, activos]);
+  return (
+    <section className="wrap py-14 md:py-20" id="juegos" data-testid="home-juegos">
+      <div className="a5-cat-barra">
+        <div className="grid gap-2">
+          <span className="a5-ceja" style={{ justifyContent: "flex-start" }}>Catálogo</span>
+          <h2 className="a5-titulo-seccion" style={{ textAlign: "left" }}>Todos <span className="roja">los juegos</span></h2>
+          <p className="small muted">{JUEGOS.length} juegos en el circuito. La popularidad se mide por torneos activos: en curso o con inscripción abierta.</p>
+        </div>
+        <label className="a5-ordenar">
+          Ordenar por
+          <select value={orden} onChange={(e) => setOrden(e.target.value as OrdenJuegos)} data-testid="home-juegos-orden">
+            {ORDENES.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
+          </select>
+        </label>
+      </div>
+      {/* Sin key por orden: React reordena las mismas tarjetas en vez de remontar la lista (remontar la hacía parpadear). */}
+      <ul className="a5-cat" data-testid="home-juegos-lista">
+        {lista.map((j) => {
+          const n = activos[j.slug] || 0;
+          return (
+            <li key={j.slug}>
+              <Link href={buildTorneosPath(j.slug)} className="a5-cat-enlace" data-juego={j.slug}>
+                <span className="a5-portada">
+                  <img src={pub(j.img || "")} alt="" loading="lazy" />
+                  {n > 0 && <span className="a5-cat-activos"><i aria-hidden />{n} {n === 1 ? "torneo" : "torneos"}</span>}
+                </span>
+                <span className="a5-cat-n">{j.nombre}</span>
+                <span className="a5-cat-g">{j.genero} · {j.plataforma}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/* ---------- Hero y cifras (invitado) ---------- */
+function HeroInvitado({ equipos, jugadores, torneos, cargando, directos }: { equipos: number; jugadores: number; torneos: number; cargando: boolean; directos: number }) {
+  const cifras: [number, string, boolean][] = [
+    [jugadores, "Jugadores", cargando],
+    [equipos, "Equipos", cargando],
+    [torneos, "Torneos activos", false],
+    [directos, "En directo ahora", false],
+  ];
+  return (
+    <section className="a5-hero" data-testid="home-hero">
+      <div className="wrap grid justify-items-center text-center gap-6 py-16 md:py-24">
+        <div className="a5-hero-envio reveal anim-1">
+          <span className="a5-rotulo">Esports · Venezuela</span>
+          {directos > 0 && <span className="chip-vivo"><span className="dot-live" aria-hidden /> {directos} en directo</span>}
+        </div>
+        <h1 className="a5-titular reveal anim-2" data-testid="home-titular">
+          Compite. Conecta.
+          <span className="roja">Domina.</span>
+        </h1>
+        <p className="lead reveal anim-3" style={{ maxWidth: "60ch" }}>
+          Torneos con brackets en vivo, rankeds con temporada cada mes, equipos y ranking verificado. Todo desde Venezuela para Latinoamérica.
+        </p>
+        <div className="a5-ctas reveal anim-4">
+          <Link href="/registro" className="btn btn-rojo" data-testid="hero-registro">Crear cuenta gratis</Link>
+          <Link href="/torneos" className="btn" data-testid="hero-torneos">Ver torneos</Link>
+        </div>
+        <p className="a5-entrar reveal anim-5">¿Ya tienes cuenta? <Link href="/entrar">Entrar</Link></p>
+        <div className="a5-stats mt-6 reveal anim-6" data-testid="home-cifras">
+          {cifras.map(([n, l, c]) => (
+            <div key={l} className="a5-stat">
+              <span className="a5-stat-n">{c ? <span className="sk" style={{ width: 70, height: 26, display: "inline-block" }} /> : <Cifra n={n} />}</span>
+              <span className="a5-stat-l">{l}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Dashboard del jugador (autenticado) ---------- */
+const TARJETAS = [
+  { t: "Buscar ranked", s: "Sube en la escalera de rangos", href: "/rankeds", img: "img/juegos/valorant.webp" },
+  { t: "Torneos", s: "Bracket en vivo y resultados", href: "/torneos", img: "img/juegos/cs2.webp" },
+  { t: "Buscar equipo", s: "O raide un hueco en la sala", href: "/comunidad/lfg", img: "img/juegos/wildrift.webp" },
+];
+
+function Dashboard() {
+  const { user } = useAuth();
+  const nick = (user?.nickname || "Jugador").toUpperCase();
+  const progreso = useApi<{ vants: { xp: number } }>("/int/progreso", { auth: true });
+  const creditos = useApi<{ saldo: number; ilimitado?: boolean }>("/int/creditos", { auth: true });
+  const xp = progreso.data?.vants?.xp ?? 0;
+  const rango = xp > 0 ? rangoDeXp(xp).actual : null;
+  const saldo = creditos.data?.saldo;
+
+  const banners = [
+    { titulo: <>Sube de <span className="roja">rango</span></>, texto: "Juega, suma XP y escala de Recluta a Leyenda VANTS en la escalera.", href: "/rankeds", img: "img/arena.webp", cta: "Rankeds" },
+    { titulo: <>Crea tu <span className="roja">torneo</span> y transmítelo</>, texto: "Brackets automáticos, resultados en vivo y calendario de tu equipo.", href: "/torneos/crear", img: "img/setup.webp", cta: "Organiza" },
+    { titulo: <>VANTS PC + <span className="roja">Clipper</span></>, texto: "Instant Replay en GPU y subida directa a YouTube.", href: "/apps", img: "img/juegos/fortnite.webp", cta: "Descarga" },
+  ];
+
+  return (
+    <section className="wrap py-10 md:py-14" data-testid="home-dash">
+      <div className="a5-dash">
+        <div>
+          <div className="a5-fecha">{fechaHoy()}</div>
+          <h1 className="a5-saludo">Hola, <span style={{ color: "var(--rojo)" }}>{nick}</span></h1>
+          <div className="flex flex-wrap items-center gap-2 mt-2">
+            {rango && <span className="tag tag-rojo">{rango.nombre}</span>}
+            {saldo != null && (
+              <Link href="/perfil/creditos" className="tag" title="Créditos VANTS">
+                {compacto(saldo)} créditos →
+              </Link>
+            )}
+            <Link href="/perfil/membresia" className="tag">Mi plan</Link>
           </div>
+        </div>
+
+        <Banners slides={banners} />
+
+        <div className="a5-dash-cards">
+          {TARJETAS.map((c) => (
+            <Link key={c.href} href={c.href} className="a5-card">
+              <img src={pub(c.img)} alt="" aria-hidden loading="lazy" />
+              <span className="a5-card-t">{c.t}</span>
+              <span className="a5-card-s">{c.s}</span>
+            </Link>
+          ))}
+          <Link href="/perfil/creditos" className="a5-card">
+            <span className="a5-card-ico" aria-hidden>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8" /><path d="M12 8v8M9.5 10.5h5M9.5 13.5h5" /></svg>
+            </span>
+            <span className="a5-card-t">Créditos</span>
+            <span className="a5-card-s">{creditos.isLoading ? "Cargando…" : saldo != null ? `${compacto(saldo)} disponibles` : "Tu saldo y bono diario"}</span>
+          </Link>
+          <Link href="/perfil/membresia" className="a5-card">
+            <span className="a5-card-ico" aria-hidden>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8l4 4 5-6 5 6 4-4-1.5 10h-15z" /></svg>
+            </span>
+            <span className="a5-card-t">Plan y pase</span>
+            <span className="a5-card-s">Membresías y beneficios</span>
+          </Link>
+          <Link href="/apps" className="a5-card">
+            <span className="a5-card-ico" aria-hidden>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>
+            </span>
+            <span className="a5-card-t">Instalar la app</span>
+            <span className="a5-card-s">VANTS PC + Clipper y Android</span>
+          </Link>
         </div>
       </div>
     </section>
@@ -354,44 +421,39 @@ function Final() {
 }
 
 export default function Home() {
-  const teams = useApi<{ data: Team[] }>("/api/teams");
-  const listaEquipos = Array.isArray(teams.data?.data) ? teams.data!.data : [];
+  const { status } = useAuth();
+  const autenticado = status === "autenticado";
+
+  const teams = useApi<{ data: { length: number } }>("/api/teams");
   const jugadores = useApi<{ jugadores: unknown[] }>("/int/jugadores");
-  const prox = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=upcoming&pag=1&porPagina=20");
-  const enCurso = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=ongoing&porPagina=12");
-  const eventos = useApi<{ eventos: Evento[] }>("/int/eventos");
-  const vivos = useApi<{ data: Paged<Match> }>("/api/matches?estado=live&porPagina=12", { refetchMs: 30_000 });
-  const proximos = useApi<{ data: Paged<Match> }>("/api/matches?estado=upcoming&porPagina=12");
+  const enCurso = useApi<{ data: { items: Pick<Tournament, "game" | "is_demo">[] } }>("/api/tournaments?estado=ongoing&pag=1&porPagina=50");
+  const proximos = useApi<{ data: { items: Pick<Tournament, "game" | "is_demo">[] } }>("/api/tournaments?estado=upcoming&pag=1&porPagina=50");
   const { liveCount } = useDirectosLive();
 
-  const destacado = useMemo(() => proximoDestacado(prox.data?.data?.items, eventos.data?.eventos), [prox.data, eventos.data]);
-  const mVivos = vivos.data?.data?.items || [];
-  const mProx = proximos.data?.data?.items || [];
-  const nTorneos = [...(prox.data?.data?.items || []), ...(enCurso.data?.data?.items || [])].filter((t) => !t.is_demo).length;
+  const nEquipos = teams.data?.data?.length ?? 0;
+  const nJugadores = jugadores.data?.jugadores?.length ?? 0;
+  // Torneos activos por juego (en curso + próximos): la cifra del hero y el orden por popularidad del catálogo.
+  const activos = useMemo(
+    () => torneosPorJuego(enCurso.data?.data?.items, proximos.data?.data?.items),
+    [enCurso.data, proximos.data],
+  );
+  const nTorneos = useMemo(() => Object.values(activos).reduce((a, b) => a + b, 0), [activos]);
+
+  const marquee = useMemo(
+    () => ["COMPITE", "CONECTA", "DOMINA", "TORNEOS EN VIVO", "RANKEDS CADA MES", "EQUIPOS DEL CIRCUITO", "HECHO EN VENEZUELA"],
+    [],
+  );
 
   return (
     <>
-      <Cinta vivos={mVivos} proximos={mProx} />
-      <Hero destacado={destacado} cargando={prox.isLoading && eventos.isLoading} />
-      <div className="wrap a4-cifras-wrap">
-        <Cifras equipos={listaEquipos.length} jugadores={jugadores.data?.jugadores?.length ?? 0} directos={liveCount} torneos={nTorneos} cargando={teams.isLoading || jugadores.isLoading} />
-      </div>
-      <Marquee />
-      <CentroPartidos vivos={mVivos} proximos={mProx} cargando={vivos.isLoading && proximos.isLoading} />
-      <EnDirecto />
-      <Juegos />
-      <Bento />
-      <Section id="equipos" eyebrow="Circuito" title="Equipos" more={{ to: "/equipos", label: "Todos los equipos" }}>
-        {teams.isLoading ? <Skel /> : teams.error ? <ErrorBox error={teams.error} what="los equipos" /> : listaEquipos.length === 0 ? (
-          <Empty code="equipos · 0" title="Aún no hay equipos registrados" text="Sé el primero: crea tu equipo e invita a tus compañeros con un código." action={<Link href="/equipos" className="link-arrow">Crear equipo →</Link>} />
-        ) : (
-          <div className="grid-auto grid sm:grid-cols-2 lg:grid-cols-4">
-            {listaEquipos.slice(0, 8).map((t) => <TeamTile key={t.slug} t={t} />)}
-          </div>
-        )}
-      </Section>
-      <OrigenVants />
-      <Final />
+      {autenticado ? <Dashboard /> : <HeroInvitado equipos={nEquipos} jugadores={nJugadores} torneos={nTorneos} cargando={teams.isLoading || jugadores.isLoading} directos={liveCount} />}
+      <Shield />
+      <Marquee items={marquee} />
+      <Catalogo activos={activos} />
+      {autenticado ? null : <Pasos />}
+      <Recarga />
+      <Respaldan />
+      {autenticado ? null : <Final />}
     </>
   );
 }

@@ -701,3 +701,175 @@ body { background: radial-gradient(1200px 600px at 85% -10%, rgba(255,31,61,0.07
    Al saltar de la parrilla de juegos a la sección de un juego, deja aire
    bajo el hdr fijo para que el título de la sección no quede tapado. */
 section[id] { scroll-margin-top: 84px; }
+
+/* ============================================================
+   VANTS v5 · Portada y dashboard estilo "arena de país"
+   Hero centrado negro/rojo, stats grandes, 3 pasos, recargas,
+   patrocinantes y dashboard del jugador con banners giratorios.
+   ============================================================ */
+.a5-hero { position: relative; overflow: hidden; isolation: isolate; border-bottom: 1px solid var(--linea-suave); background: radial-gradient(720px 420px at 50% 18%, rgba(255,31,61,0.20), transparent 72%), radial-gradient(1100px 520px at 50% 115%, rgba(255,31,61,0.14), transparent 70%), var(--negro); }
+.a5-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: radial-gradient(rgba(255,255,255,0.09) 1px, transparent 1.4px); background-size: 26px 26px; mask-image: radial-gradient(560px 340px at 50% 22%, #000 30%, transparent 78%); }
+.a5-hero-envio { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.a5-rotulo { display: inline-flex; gap: 10px; align-items: center; padding: 5px 14px; border-radius: 999px; font-family: var(--f-display); font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; font-size: 0.72rem; color: var(--rojo); background: var(--rojo-tenue); border: 1px solid rgba(255,31,61,0.4); }
+.a5-titular { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; line-height: 0.92; letter-spacing: 0.01em; font-size: clamp(2.6rem, 8vw, 5.4rem); text-align: center; }
+.a5-titular .roja { display: block; color: var(--rojo); text-shadow: 0 0 42px rgba(255,31,61,0.45); }
+.a5-saludo { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; line-height: 1; font-size: clamp(2.2rem, 6vw, 4rem); }
+.a5-fecha { font-family: var(--f-mono); font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gris-2); }
+.a5-ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.a5-entrar { font-size: 0.85rem; color: var(--gris-2); }
+.a5-entrar a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.a5-entrar a:hover { color: var(--rojo); }
+
+.a5-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(28px, 6vw, 72px); }
+.a5-stat { display: grid; justify-items: center; gap: 2px; }
+.a5-stat-n { font-family: var(--f-display); font-weight: 800; font-size: clamp(1.7rem, 4vw, 2.4rem); line-height: 1; color: #fff; }
+.a5-stat-l { font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gris-2); }
+
+.a5-pasos { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 768px) { .a5-pasos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.a5-paso { position: relative; display: grid; align-content: start; gap: 10px; padding: 22px; border-radius: var(--r-lg); background: var(--grafito-1); border: 1px solid var(--linea-suave); transition: transform var(--t-base) var(--ease), border-color var(--t-base); }
+.a5-paso:hover { transform: translateY(-3px); border-color: rgba(255,31,61,0.45); }
+.a5-paso-ico { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: var(--rojo-tenue); color: var(--rojo); border: 1px solid rgba(255,31,61,0.35); }
+.a5-paso-num { position: absolute; top: 14px; right: 18px; font-family: var(--f-display); font-weight: 800; font-size: 2.2rem; line-height: 1; color: rgba(255,255,255,0.07); }
+.a5-titulo-seccion { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; line-height: 0.95; font-size: clamp(1.6rem, 4vw, 2.4rem); text-align: center; }
+.a5-titulo-seccion .roja { color: var(--rojo); }
+.a5-ceja { display: flex; align-items: center; justify-content: center; gap: 10px; font-family: var(--f-display); font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; font-size: 0.7rem; color: var(--rojo); }
+.a5-ceja::before, .a5-ceja::after { content: ""; width: 26px; height: 1px; background: rgba(255,31,61,0.45); }
+
+.a5-recarga { display: grid; gap: 0; border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--linea-suave); background: var(--grafito-1); }
+@media (min-width: 768px) { .a5-recarga { grid-template-columns: 1fr 1.15fr; } }
+.a5-recarga-info { display: grid; align-content: center; gap: 14px; padding: clamp(22px, 4vw, 40px); }
+.a5-recarga-checks { display: grid; gap: 8px; font-size: 0.92rem; }
+.a5-check { display: inline-flex; align-items: center; gap: 10px; }
+.a5-check svg { color: var(--ok); flex: none; }
+.a5-juegos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: clamp(14px, 2.5vw, 22px); background: rgba(255,255,255,0.02); border-left: 1px solid var(--linea-suave); }
+@media (max-width: 480px) { .a5-juegos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.a5-juego { position: relative; aspect-ratio: 4 / 5; border-radius: var(--r); overflow: hidden; border: 1px solid var(--linea-suave); }
+.a5-juego img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 500ms var(--ease); }
+.a5-juego:hover img { transform: scale(1.06); }
+.a5-juego::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(6,6,8,0.94) 8%, transparent 62%); }
+.a5-juego-n { position: absolute; z-index: 1; left: 10px; bottom: 8px; right: 8px; font-family: var(--f-display); font-weight: 800; text-transform: uppercase; font-size: 0.78rem; letter-spacing: 0.08em; color: #fff; }
+
+.a5-respaldan { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: clamp(20px, 5vw, 56px); }
+.a5-marca-slot { display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: var(--r); font-family: var(--f-display); font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.95rem; color: var(--gris-2); background: var(--grafito-1); border: 1px solid var(--linea-suave); transition: color var(--t-base), border-color var(--t-base); }
+a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
+.a5-marca-slot.dash { border-style: dashed; color: var(--gris-2); }
+
+/* Dashboard del jugador (autenticado) */
+.a5-dash { display: grid; gap: 18px; }
+.a5-dash-cards { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 768px) { .a5-dash-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.a5-card { position: relative; display: grid; align-content: end; gap: 4px; min-height: 132px; padding: 16px; border-radius: var(--r-lg); overflow: hidden; background: var(--grafito-1); border: 1px solid var(--linea-suave); transition: transform var(--t-base) var(--ease), border-color var(--t-base); }
+.a5-card:hover { transform: translateY(-3px); border-color: rgba(255,31,61,0.5); }
+.a5-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.42; transition: transform 500ms var(--ease); }
+.a5-card:hover img { transform: scale(1.05); }
+.a5-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(6,6,8,0.95) 12%, rgba(6,6,8,0.25) 80%); }
+.a5-card > * { position: relative; z-index: 1; }
+.a5-card-t { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; font-size: 1.02rem; color: #fff; }
+.a5-card-s { font-size: 0.78rem; color: var(--gris-2); }
+.a5-card-ico { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: rgba(255,31,61,0.14); color: var(--rojo); border: 1px solid rgba(255,31,61,0.35); backdrop-filter: blur(4px); }
+
+.a5-banners { position: relative; overflow: hidden; border-radius: var(--r-lg); border: 1px solid var(--linea-suave); }
+.a5-banner { display: none; }
+.a5-banner.activo { display: block; animation: a5-entra 420ms var(--ease); }
+@keyframes a5-entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.a5-banner-in { position: relative; display: grid; align-content: center; gap: 8px; min-height: 168px; padding: clamp(18px, 3vw, 30px); }
+.a5-banner-in img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.35; }
+.a5-banner-in::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6,6,8,0.92) 18%, rgba(6,6,8,0.3) 100%); }
+.a5-banner-in > * { position: relative; z-index: 1; }
+.a5-banner-in > .a5-rotulo { justify-self: start; }
+
+/* PATROCINANTES solo en pantallas muy anchas (la nav ya es larga). */
+@media (max-width: 1535.98px) { .nav-pill-ancho { display: none; } }
+/* «Crear cuenta» de la cabecera solo cabe junto a «Entrar» desde 640px (el hero ya ofrece crear cuenta). */
+.btn-cuenta { display: none; }
+@media (min-width: 640px) { .btn-cuenta { display: inline-flex; } }
+
+/* Servicios · preguntas frecuentes (details nativo) */
+.faq { display: grid; gap: 10px; }
+.faq details { padding: 14px 18px; border-radius: var(--r); background: var(--grafito-1); border: 1px solid var(--linea-suave); }
+.faq details[open] { border-color: rgba(255,31,61,0.35); }
+.faq summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; font-weight: 600; font-size: 0.95rem; color: var(--blanco); list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; flex: none; font-family: var(--f-display); font-weight: 800; font-size: 1.3rem; line-height: 1; color: var(--rojo); }
+.faq details[open] summary::after { content: "–"; }
+.faq details > p { margin-top: 10px; color: var(--gris-1); font-size: 0.9rem; line-height: 1.6; }
+.a5-banner-t { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; line-height: 0.95; font-size: clamp(1.4rem, 3vw, 2rem); }
+.a5-banner-t .roja { color: var(--rojo); }
+.a5-dots { display: flex; gap: 6px; justify-content: center; }
+.a5-dot { width: 22px; height: 4px; border-radius: 999px; background: var(--grafito-3); border: 0; padding: 0; cursor: pointer; transition: background var(--t-fast); }
+.a5-dot.activo { background: var(--rojo); }
+@media (prefers-reduced-motion: reduce) { .a5-banner.activo { animation: none; } .a5-card, .a5-paso { transition: none; } }
+
+/* Franja de juego limpio · VANTS Shield */
+.a5-shield { border-bottom: 1px solid var(--linea-suave); background: radial-gradient(560px 180px at 10% 50%, rgba(255,31,61,0.13), transparent 70%), var(--grafito-1); }
+.a5-shield-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 28px; padding-block: 16px; }
+.a5-shield-main { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.a5-shield-ico { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--rojo); background: var(--rojo-tenue); border: 1px solid rgba(255,31,61,0.35); }
+.a5-shield-t { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; line-height: 1.4; font-size: 1.08rem; color: #fff; }
+.a5-shield-s { margin-top: 2px; font-size: 0.875rem; line-height: 1.45; color: var(--gris-1); }
+.a5-shield-anti { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.a5-shield-chip { display: inline-flex; align-items: center; height: 26px; padding: 0 11px; border-radius: 999px; font-family: var(--f-mono); font-weight: 700; font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gris-1); background: var(--grafito-2); border: 1px solid var(--linea); }
+.a5-shield-cta { flex: none; }
+@media (max-width: 639.98px) { .a5-shield-in { justify-content: flex-start; } .a5-shield-cta { width: 100%; } }
+
+/* Catálogo «Todos los juegos» (ordenable) */
+.a5-cat-barra { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 28px; margin-bottom: 26px; }
+.a5-cat-barra p { max-width: 52ch; font-size: 0.9rem; line-height: 1.5; }
+.a5-ordenar { display: inline-flex; align-items: center; gap: 10px; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gris-2); }
+.a5-ordenar select { height: 38px; padding: 0 36px 0 14px; appearance: none; -webkit-appearance: none; border-radius: var(--r-sm); border: 1px solid var(--linea); background: var(--grafito-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23c4c4c9' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; background-size: 12px; color: var(--blanco); font-family: var(--f-body); font-size: 0.875rem; font-weight: 600; letter-spacing: 0; text-transform: none; cursor: pointer; transition: border-color var(--t-fast); }
+.a5-ordenar select:hover { border-color: var(--gris-3); }
+.a5-ordenar select:focus-visible { outline: 2px solid var(--rojo); outline-offset: 2px; }
+.a5-ordenar option { background: var(--grafito-2); color: var(--blanco); }
+.a5-cat { display: grid; gap: 24px 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; animation: a5-entra 260ms var(--ease); }
+@media (min-width: 640px) { .a5-cat { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* A 5 columnas, 9 juegos dejan 4 en la última fila: se centra dejando una columna libre a cada lado. */
+@media (min-width: 1024px) { .a5-cat { grid-template-columns: repeat(5, minmax(0, 1fr)); } .a5-cat > :nth-child(6):nth-last-child(4) { grid-column: 2; } }
+.a5-cat-enlace { display: grid; gap: 8px; min-width: 0; }
+.a5-cat-enlace:focus-visible { outline: 2px solid var(--rojo); outline-offset: 4px; border-radius: var(--r); }
+.a5-portada { position: relative; display: block; aspect-ratio: 3 / 4; border-radius: var(--r); overflow: hidden; background: var(--grafito-2); border: 1px solid var(--linea-suave); transition: border-color var(--t-base), box-shadow var(--t-base); }
+.a5-portada img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 500ms var(--ease); }
+.a5-cat-enlace:hover .a5-portada, .a5-cat-enlace:focus-visible .a5-portada { border-color: rgba(255,31,61,0.7); box-shadow: 0 22px 46px -22px rgba(255,31,61,0.6); }
+.a5-cat-enlace:hover .a5-portada img { transform: scale(1.07); }
+/* Fondo casi opaco: el chip va encima de portadas claras (CS2, Free Fire, FC, Wild Rift). */
+.a5-cat-activos { position: absolute; z-index: 1; top: 10px; left: 10px; display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 10px; border-radius: 999px; font-family: var(--f-mono); font-weight: 700; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: #ff5468; background: rgba(6,6,8,0.92); border: 1px solid rgba(255,31,61,0.5); }
+.a5-cat-activos i { width: 6px; height: 6px; border-radius: 50%; background: var(--rojo); }
+/* 1.4: en móvil los nombres largos ocupan dos líneas. */
+.a5-cat-n { font-weight: 700; font-size: 0.98rem; line-height: 1.4; color: #fff; transition: color var(--t-fast); }
+.a5-cat-enlace:hover .a5-cat-n { color: var(--rojo); }
+.a5-cat-g { font-size: 0.8rem; color: var(--gris-2); }
+@media (prefers-reduced-motion: reduce) { .a5-cat { animation: none; } .a5-portada, .a5-portada img { transition: none; } }
+
+/* ============================================================
+   VANTS · Pantalla de acceso (split-screen estilo marquesina)
+   ============================================================ */
+.ac-login { display: grid; gap: 0; min-height: calc(100vh - 62px); grid-template-columns: 1fr; }
+@media (min-width: 900px) { .ac-login { grid-template-columns: 1.1fr 1fr; } }
+.ac-izq { position: relative; overflow: hidden; display: none; align-items: end; padding: clamp(20px, 4vw, 44px); background: radial-gradient(640px 420px at 30% 30%, rgba(255,31,61,0.22), transparent 72%), var(--negro); border-right: 1px solid var(--linea-suave); }
+@media (min-width: 900px) { .ac-izq { display: flex; } }
+.ac-izq img.ac-mascota { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 28%; opacity: 0.9; }
+.ac-izq::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(6,6,8,0.95) 6%, transparent 55%), radial-gradient(500px 300px at 70% 20%, rgba(255,31,61,0.16), transparent 70%); }
+.ac-frase { position: relative; z-index: 1; display: grid; gap: 6px; max-width: 46ch; }
+.ac-frase-t { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; line-height: 0.95; font-size: clamp(1.7rem, 3vw, 2.6rem); animation: a5-entra 480ms var(--ease); }
+.ac-frase-s { color: var(--gris-1); font-size: 0.95rem; }
+.ac-dots { position: relative; z-index: 1; display: flex; gap: 6px; margin-top: 14px; }
+.ac-der { display: grid; align-content: center; justify-items: center; gap: 18px; padding: clamp(24px, 6vw, 60px) clamp(18px, 4vw, 44px); }
+.ac-caja { display: grid; gap: 14px; width: 100%; max-width: 360px; }
+.ac-social { display: grid; gap: 10px; }
+.ac-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 46px; padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 0.85rem; letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; transition: filter var(--t-fast), transform var(--t-fast), opacity var(--t-fast); }
+.ac-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.ac-btn:active:not(:disabled) { transform: scale(0.99); }
+.ac-btn:disabled { cursor: not-allowed; opacity: 0.65; }
+.ac-discord { background: #5865f2; color: #fff; border: 0; }
+.ac-google { background: #fff; color: #1f1f1f; border: 1px solid #d7d7dc; }
+.ac-hello { background: transparent; color: #fff; border: 1px solid var(--linea); }
+.ac-pronto { font-family: var(--f-mono); font-size: 0.7rem; letter-spacing: 0.14em; padding: 2px 6px; border-radius: 999px; background: var(--rojo-tenue); color: var(--rojo); border: 1px solid rgba(255,31,61,0.35); }
+.ac-sep { display: flex; align-items: center; gap: 12px; font-family: var(--f-display); font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; font-size: 0.7rem; color: var(--gris-3); }
+.ac-sep::before, .ac-sep::after { content: ""; flex: 1; height: 1px; background: var(--linea); }
+.ac-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ac-correo-par { background: transparent; color: #fff; border: 1px solid var(--linea); }
+.ac-pie { font-size: 0.75rem; color: var(--gris-3); text-align: center; }
+.ac-pie a { color: var(--gris-1); text-decoration: underline; text-underline-offset: 3px; }
+.ac-pie a:hover { color: var(--rojo); }
+.ac-aviso { font-size: 0.82rem; text-align: center; min-height: 1.2em; }
+.ac-aviso[data-tipo="error"] { color: #ff5468; }

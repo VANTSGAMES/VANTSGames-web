@@ -12,7 +12,7 @@ import { Link, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
 import { api, pub } from "@/lib/api";
-import { useAuth, AUTH0_DOMAIN, AUTH0_CLIENT_ID } from "@/lib/auth";
+import { useAuth, AUTH0_DOMAIN, AUTH0_CLIENT_ID, AUTH_CORREO_DISPONIBLE } from "@/lib/auth";
 import { useMembresia } from "@/lib/useMembresia";
 import { PERFIL_LINKS } from "@/lib/nav";
 import { PageHead, Empty, AuthGate, Initials, AvatarImg, Mark } from "@/components/ui-vants";
@@ -814,11 +814,42 @@ export default function Perfil() {
 }
 
 /* ---------------- Acceso ---------------- */
+
+/** Frases que rotan en la marquesina izquierda del acceso. */
+const FRASES_ACCESO = [
+  { t: <>Sube de <span style={{ color: "var(--rojo)" }}>rango</span></>, s: "Rival en segundos y una temporada nueva cada mes." },
+  { t: <>Compite <span style={{ color: "var(--rojo)" }}>cada semana</span></>, s: "Torneos con bracket en vivo, premios y directos." },
+];
+
+function FraseRotativa() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => setI((v) => (v + 1) % FRASES_ACCESO.length), 5000);
+    return () => clearInterval(t);
+  }, []);
+  const f = FRASES_ACCESO[i];
+  return (
+    <>
+      <div className="ac-frase" key={i}>
+        <span className="ac-frase-t">{f.t}</span>
+        <span className="ac-frase-s">{f.s}</span>
+      </div>
+      <div className="ac-dots">
+        {FRASES_ACCESO.map((_, k) => (
+          <button key={k} type="button" className={"a5-dot" + (k === i ? " activo" : "")} aria-label={`Frase ${k + 1}`} onClick={() => setI(k)} />
+        ))}
+      </div>
+    </>
+  );
+}
+
 export function Acceso({ modo }: { modo: "entrar" | "registro" | "recuperar" }) {
   const { status, user, login, signingIn, authError } = useAuth();
   const [email, setEmail] = useState("");
   const [st, setSt] = useState<{ k: "idle" | "enviando" | "ok" | "error"; m?: string }>({ k: "idle" });
-  const titulos = { entrar: "Iniciar sesión", registro: "Crear cuenta", recuperar: "Recuperar contraseña" };
+  const titulos = { entrar: "Entra a VANTS", registro: "Únete a VANTS", recuperar: "Recuperar contraseña" };
+  const correoListo = AUTH_CORREO_DISPONIBLE && status !== "cargando";
   const recuperar = async (e: FormEvent) => {
     e.preventDefault();
     setSt({ k: "enviando" });
@@ -835,70 +866,89 @@ export function Acceso({ modo }: { modo: "entrar" | "registro" | "recuperar" }) 
     }
   };
   return (
-    <section className="relative overflow-hidden py-12 md:py-20">
-      <div className="hero-fondo absolute inset-0 opacity-40 pointer-events-none" aria-hidden="true" />
-      <div className="wrap relative flex justify-center">
-        <div
-          className="panel panel-pad chamfer grid gap-6 w-full max-w-md"
-          style={{ boxShadow: "inset 0 2px 0 var(--rojo)" }}
-          data-testid={"acceso-" + modo}
-        >
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <Mark size={28} />
-              <span className="d-3" style={{ letterSpacing: "0.14em", fontSize: "1.05rem" }}>
-                VANTS<span style={{ color: "var(--gris-2)", fontWeight: 600 }}> GAMES</span>
-              </span>
-            </div>
-            <span className="eyebrow">Cuenta</span>
-          </div>
+    <section className="ac-login" data-testid={"acceso-" + modo}>
+      {/* Marquesina izquierda con la mascota (solo pantallas anchas) */}
+      <div className="ac-izq">
+        <img className="ac-mascota" src={pub("img/mascota.webp")} alt="" aria-hidden loading="lazy" />
+        <div style={{ display: "contents" }}>
+          <FraseRotativa />
+        </div>
+      </div>
 
-          <div>
-            <h1 className="d-2">{titulos[modo]}</h1>
-            <p className="small muted mt-2">
-              {modo === "entrar"
-                ? "Accede a tu perfil de jugador, clips privados, torneos, planes y tienda."
-                : modo === "registro"
-                  ? "Crea tu cuenta de jugador para competir en VANTS y desbloquear tu perfil."
-                  : "Ingresa el correo de tu cuenta para recibir el enlace de restablecimiento."}
-            </p>
-          </div>
+      {/* Panel derecho con los botones de acceso */}
+      <div className="ac-der">
+        <div className="grid justify-items-center gap-2">
+          <Mark size={44} />
+          <h1 className="d-2" style={{ letterSpacing: "0.04em" }}>{titulos[modo]}</h1>
+          <p className="small muted">Tu cuenta de esports en Venezuela</p>
+        </div>
 
-          {status === "autenticado" ? (
-            <div className="grid gap-3">
-              <p className="small">Ya tienes la sesión iniciada.</p>
-              <Link href="/perfil" className="btn btn-rojo w-full justify-center">Ir a mi perfil</Link>
-            </div>
-          ) : modo === "recuperar" ? (
-            st.k === "ok" ? <p role="status" className="small">Si la dirección corresponde a una cuenta, recibirás un correo para restablecer la contraseña.</p> : (
+        {status === "autenticado" ? (
+          <div className="ac-caja">
+            <p className="small" style={{ textAlign: "center" }}>Ya tienes la sesión iniciada{user?.nickname ? `, ${user.nickname}` : ""}.</p>
+            <Link href="/perfil" className="btn btn-rojo w-full justify-center">Ir a mi perfil</Link>
+          </div>
+        ) : modo === "recuperar" ? (
+          <div className="ac-caja">
+            {st.k === "ok" ? (
+              <p role="status" className="small ac-aviso">Si la dirección corresponde a una cuenta, recibirás un correo para restablecer la contraseña.</p>
+            ) : (
               <form onSubmit={recuperar} className="grid gap-4">
                 <div className="field"><label htmlFor="em">Correo de la cuenta</label><input id="em" type="email" className="input" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></div>
                 <button className="btn btn-rojo w-full justify-center" disabled={st.k === "enviando"}>{st.k === "enviando" ? "Enviando…" : "Enviar enlace"}</button>
-                {st.k === "error" && <p className="small" style={{ color: "#ff5468" }} role="alert">{st.m}</p>}
+                {st.k === "error" && <p className="ac-aviso" data-tipo="error" role="alert">{st.m}</p>}
               </form>
-            )
-          ) : (
-            <div className="grid gap-3">
+            )}
+            <Link href="/entrar" className="ac-pie">← Volver a entrar</Link>
+          </div>
+        ) : (
+          <div className="ac-caja">
+            <div className="ac-social">
+              <button type="button" className="ac-btn ac-discord" disabled title="Inicio con Discord: pronto">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0015.9 3l-.2.4c1.6.4 2.9 1 4.2 1.8a16.2 16.2 0 00-14 0c1.3-.8 2.7-1.5 4.2-1.8L9.9 3a19.7 19.7 0 00-4.4 1.4C2.8 8.3 2.1 12.1 2.4 15.8a19.9 19.9 0 005.5 2.8l1.1-1.8a12.9 12.9 0 01-1.9-.9l.5-.4a14.2 14.2 0 0011 0l.5.4c-.6.4-1.3.7-1.9.9l1.1 1.8a19.8 19.8 0 005.5-2.8c.4-4.3-.7-8-2.5-11.4zM9 13.6c-.9 0-1.6-.8-1.6-1.8S8.1 10 9 10s1.6.8 1.6 1.8-.7 1.8-1.6 1.8zm6 0c-.9 0-1.6-.8-1.6-1.8s.7-1.8 1.6-1.8 1.6.8 1.6 1.8-.7 1.8-1.6 1.8z" /></svg>
+                Continuar con Discord
+                <span className="ac-pronto">Pronto</span>
+              </button>
               <button
                 type="button"
-                className="btn btn-rojo w-full justify-center flex items-center gap-2.5"
+                className="ac-btn ac-google"
                 disabled={signingIn || status === "cargando"}
-                onClick={() => login()}
+                onClick={() => login({ returnTo: "/perfil" })}
                 data-testid="button-acceso-google"
               >
                 <GoogleIcon />
-                <span>{signingIn ? "Conectando con Google…" : "Continuar con Google"}</span>
+                {signingIn ? "Conectando…" : "Continuar con Google"}
               </button>
-
-              {authError && <p className="small" role="alert" style={{ color: "#ff5468" }}>{authError}</p>}
+              <button type="button" className="ac-btn ac-hello" disabled title="Inicio con Windows Hello: pronto">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM12 4.3L21 3v8.5h-9zM3 12.5h7.5v7L3 18.5zM12 12.5h9V21l-9-1.3z" /></svg>
+                Entrar con Windows Hello
+                <span className="ac-pronto">Pronto</span>
+              </button>
             </div>
-          )}
 
-          <div className="pt-4 border-t flex flex-wrap justify-between gap-3 small" style={{ borderColor: "var(--linea-suave)" }}>
-            <Link href="/privacidad" className="underline muted hover:text-white">Privacidad</Link>
-            <Link href="/terminos" className="underline muted hover:text-white">Términos</Link>
+            <div className="ac-sep">O con tu correo</div>
+
+            {correoListo ? (
+              <div className="ac-par">
+                <button type="button" className="ac-btn ac-correo-par" onClick={() => login({ correo: true, returnTo: "/perfil" })} data-testid="button-acceso-correo">
+                  Entrar
+                </button>
+                <button type="button" className="ac-btn ac-correo-par" onClick={() => login({ correo: true, signup: true, returnTo: "/perfil" })} data-testid="button-registro-correo">
+                  Crear cuenta
+                </button>
+              </div>
+            ) : (
+              <p className="ac-aviso muted">El acceso con correo llega pronto; por ahora entra con Google.</p>
+            )}
+
+            {authError && <p className="ac-aviso" data-tipo="error" role="alert">{authError}</p>}
+            <Link href="/recuperar" className="ac-pie">¿Olvidaste tu contraseña?</Link>
           </div>
-        </div>
+        )}
+
+        <p className="ac-pie">
+          Al continuar aceptas los <Link href="/terminos">Términos</Link> y la <Link href="/privacidad">Privacidad</Link>.
+        </p>
       </div>
     </section>
   );
