@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "rea
 import { useRol } from "@/lib/rol";
 import { Link, useLocation } from "wouter";
 import { NAV, NAV_INVITADO } from "@/lib/nav";
-import { iniciarMovimiento } from "@/lib/movimiento";
+import { iniciarMovimiento, transicionPagina } from "@/lib/movimiento";
 import { useAuth } from "@/lib/auth";
 import { compacto } from "@/lib/portada";
 import { Wordmark, AvatarImg } from "./ui-vants";
@@ -333,12 +333,19 @@ export function Footer() {
 
 export function Shell({ children }: { children: ReactNode }) {
   const [path] = useLocation();
-  useEffect(() => { window.scrollTo({ top: 0 }); }, [path]);
+  const primera = useRef(true);
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+    // La primera carga no se anima (no retrasa la primera pintura); los cambios de página, sí.
+    if (primera.current) primera.current = false;
+    else transicionPagina();
+  }, [path]);
   useEffect(() => iniciarMovimiento(), []);
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <main id="contenido" className="flex-1"><GuiaAviso />{children}</main>
+      {/* Alto mínimo de una pantalla: mientras carga la página, el pie queda fuera de la vista y no salta (CLS). */}
+      <main id="contenido" className="flex-1" style={{ minHeight: "100svh" }}><GuiaAviso />{children}</main>
       <Footer />
       <TabBar />
       <LoginGateOverlay />

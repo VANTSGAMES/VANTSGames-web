@@ -86,3 +86,21 @@ export function iniciarMovimiento(): () => void {
   mo.observe(main, { childList: true, subtree: true });
   return () => { mo.disconnect(); cancelAnimationFrame(pendiente); };
 }
+
+/**
+ * Transición entre páginas al estilo de las View Transitions de Astro: el contenido nuevo
+ * entra con un fundido corto y sube unos píxeles. Solo opacidad y transform (sin reflujo),
+ * y nada si el usuario pidió menos movimiento.
+ */
+export function transicionPagina(): void {
+  if (typeof window === "undefined" || reducido()) return;
+  const main = document.getElementById("contenido");
+  if (!main || typeof main.animate !== "function") return;
+  main.animate(
+    [
+      { opacity: 0, transform: "translateY(10px)" },
+      { opacity: 1, transform: "none" },
+    ],
+    { duration: 320, easing: "cubic-bezier(.2,.7,.2,1)" },
+  );
+}
