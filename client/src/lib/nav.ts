@@ -27,6 +27,14 @@ export const NAV: NavGroup[] = [
   { label: "Patrocinantes", base: "/patrocinadores", links: [] },
 ];
 
+/** Barra simple para visitantes sin sesión (las rutas privadas piden iniciar sesión al entrar). */
+export const NAV_INVITADO: NavLink[] = [
+  { label: "Torneos", to: "/torneos" },
+  { label: "Rankeds", to: "/rankeds" },
+  { label: "Tienda", to: "/tienda" },
+  { label: "Patrocinantes", to: "/patrocinadores" },
+];
+
 export const PERFIL_LINKS: NavLink[] = [
   { label: "Mi perfil", to: "/perfil" },
   { label: "Estadísticas", to: "/perfil/estadisticas" },
