@@ -10,7 +10,7 @@ export function Mark({ size = 28 }: { size?: number }) {
 
 export function Wordmark() {
   return (
-    <Link href="/" className="flex items-center gap-2.5" aria-label="VANTS GAMES — inicio" data-testid="link-home">
+    <Link href="/" className="flex items-center gap-2.5 whitespace-nowrap" aria-label="VANTS GAMES — inicio" data-testid="link-home">
       <Mark />
       <span className="d-3" style={{ letterSpacing: "0.14em", fontSize: "1.2rem" }}>
         VANTS<span style={{ color: "var(--gris-2)", fontWeight: 600 }}> GAMES</span>

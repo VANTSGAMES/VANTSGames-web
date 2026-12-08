@@ -4,33 +4,35 @@ import fs from "node:fs";
 import path from "node:path";
 import { NAV, PERFIL_LINKS } from "../client/src/lib/nav";
 
-test("NAV pública expone exactamente Ranked, Equipos, Sala, Comunidad y Apps sin desplegables", () => {
-  const allBases = NAV.map((g) => g.base);
-  const allTos = NAV.flatMap((g) => g.links.map((l) => l.to));
-  const forbidden = ["/torneos", "/clips", "/membresias", "/tienda"];
+test("NAV v5 expone Explorar, Jugar, Social, Ranking, Miembros y Patrocinantes; rutas privadas solo con privado:true", () => {
+  const forbidden = ["/clips", "/membresias", "/tienda"];
 
-  for (const route of forbidden) {
+  // Sin sesión no se expone ninguna ruta privada (los enlaces marcados privado:true se filtran en el Header).
+  const publicos = NAV.flatMap((g) => g.links.filter((l) => !l.privado).map((l) => l.to));
+  for (const route of [...forbidden, "/torneos"]) {
     assert.equal(
-      allBases.some((b) => b === route || b.startsWith(route + "/")),
+      publicos.some((to) => to === route || to.startsWith(route + "/")),
       false,
-      `NAV base no debe incluir ${route}`,
+      `NAV no debe exponer ${route} sin sesión`,
     );
-    assert.equal(
-      allTos.some((to) => to === route || to.startsWith(route + "/")),
-      false,
-      `NAV links no deben incluir ${route}`,
-    );
+  }
+  // Cualquier enlace hacia una ruta privada debe llevar explícitamente privado: true.
+  for (const l of NAV.flatMap((g) => g.links)) {
+    if (["/torneos", ...forbidden].some((r) => l.to === r || l.to.startsWith(r + "/"))) {
+      assert.equal(l.privado, true, `El enlace ${l.to} debe llevar privado: true`);
+    }
   }
   assert.deepEqual(
     NAV.map((g) => ({ label: g.label, base: g.base, sublinks: g.links.length })),
     [
-      { label: "Ranked", base: "/ranked", sublinks: 0 },
-      { label: "Equipos", base: "/equipos", sublinks: 0 },
-      { label: "Sala", base: "/sala", sublinks: 0 },
-      { label: "Comunidad", base: "/comunidad", sublinks: 0 },
-      { label: "Apps", base: "/apps", sublinks: 0 },
+      { label: "Explorar", base: "/", sublinks: 0 },
+      { label: "Jugar", base: "/torneos", sublinks: 6 },
+      { label: "Social", base: "/comunidad", sublinks: 0 },
+      { label: "Ranking", base: "/ranked", sublinks: 0 },
+      { label: "Miembros", base: "/sala", sublinks: 0 },
+      { label: "Patrocinantes", base: "/patrocinadores", sublinks: 0 },
     ],
-    "NAV pública debe ser exactamente Ranked, Equipos, Sala, Comunidad y Apps sin desplegables",
+    "NAV v5 debe ser exactamente Explorar, Jugar (6 sublinks), Social, Ranking, Miembros y Patrocinantes",
   );
 });
 
@@ -132,11 +134,11 @@ test("Perfil y PerfilPublico muestran la bandera del país junto al nombre y el 
   assert.equal(perfil.includes("Banner (URL de imagen)"), false, "No debe pedir URL de imagen para el banner");
 });
 
-test("JUEGOS excluye Clash Royale, Super Smash, Call of Duty Warzone y Mobile Legends", async () => {
+test("JUEGOS expone 9 juegos y excluye Clash Royale y Super Smash", async () => {
   const { JUEGOS } = await import("../client/src/lib/juegos");
   const slugs = JUEGOS.map((j) => j.slug);
-  assert.deepEqual(slugs, ["valorant", "cs2", "fortnite", "fc27", "freefire", "lol", "wildrift"]);
-  for (const removed of ["clashroyale", "smash", "warzone", "mlbb"]) {
+  assert.deepEqual(slugs, ["valorant", "cs2", "fortnite", "fc27", "freefire", "lol", "wildrift", "warzone", "mlbb"]);
+  for (const removed of ["clashroyale", "smash"]) {
     assert.equal(slugs.includes(removed), false, `JUEGOS no debe incluir ${removed}`);
   }
   const fortnite = fs.readFileSync(path.resolve("client/src/components/Fortnite.tsx"), "utf8");

@@ -2,15 +2,29 @@ export interface NavLink { label: string; to: string; hint?: string; privado?: b
 export interface NavGroup { label: string; base: string; links: NavLink[] }
 
 /**
- * Navegación superior pública: enlaces directos (Inicio, Ranked, Equipos, Sala, Comunidad) sin desplegables.
- * Planes, Tienda, Torneos y los Clips privados de cada jugador solo se muestran al iniciar sesión.
+ * Navegación superior estilo circuito (v5): EXPLORAR, JUGAR (desplegable),
+ * SOCIAL, RANKING, MIEMBROS y PATROCINANTES.
+ * Las rutas privadas (Torneos, Clips, Planes, Tienda) llevan `privado: true`
+ * y solo se muestran con la sesión iniciada.
  */
 export const NAV: NavGroup[] = [
-  { label: "Ranked", base: "/ranked", links: [] },
-  { label: "Equipos", base: "/equipos", links: [] },
-  { label: "Sala", base: "/sala", links: [] },
-  { label: "Comunidad", base: "/comunidad", links: [] },
-  { label: "Apps", base: "/apps", links: [] },
+  { label: "Explorar", base: "/", links: [] },
+  {
+    label: "Jugar",
+    base: "/torneos",
+    links: [
+      { label: "Torneos", to: "/torneos", hint: "Bracket en vivo", privado: true },
+      { label: "Rangos", to: "/rankeds", hint: "Escalera por XP" },
+      { label: "Equipos", to: "/equipos", hint: "Plantillas del circuito" },
+      { label: "Buscar equipo", to: "/comunidad/lfg", hint: "Encuentra compañeros" },
+      { label: "Clipper", to: "/clipper", hint: "Instant Replay y clips" },
+      { label: "Track", to: "/track", hint: "Stats de 5 juegos" },
+    ],
+  },
+  { label: "Social", base: "/comunidad", links: [] },
+  { label: "Ranking", base: "/ranked", links: [] },
+  { label: "Miembros", base: "/sala", links: [] },
+  { label: "Patrocinantes", base: "/patrocinadores", links: [] },
 ];
 
 export const PERFIL_LINKS: NavLink[] = [

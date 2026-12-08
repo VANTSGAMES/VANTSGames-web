@@ -22,13 +22,13 @@ describe("urlFilters — parsing de ?juego= en history y hash routing", () => {
     assert.equal(parseQueryParam("juego", "", "#/torneos"), "");
   });
 
-  it("normaliza slugs válidos de los 7 juegos y descarta eliminados o inválidos", () => {
+  it("normaliza slugs válidos de los 9 juegos y descarta eliminados o inválidos", () => {
     assert.equal(normalizeJuegoSlug("VALORANT"), "valorant");
     assert.equal(normalizeJuegoSlug("  wildrift "), "wildrift");
+    assert.equal(normalizeJuegoSlug("warzone"), "warzone");
+    assert.equal(normalizeJuegoSlug("MLBB"), "mlbb");
     assert.equal(normalizeJuegoSlug("clashroyale"), "");
     assert.equal(normalizeJuegoSlug("smash"), "");
-    assert.equal(normalizeJuegoSlug("warzone"), "");
-    assert.equal(normalizeJuegoSlug("mlbb"), "");
     assert.equal(normalizeJuegoSlug("juego-inexistente"), "");
     assert.equal(normalizeJuegoSlug(null), "");
   });

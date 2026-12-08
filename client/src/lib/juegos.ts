@@ -16,6 +16,8 @@ export type DefJuego = {
   label: string;
   /** Nombre completo para títulos de sección. */
   nombre: string;
+  /** Género con que se presenta en el catálogo (el mismo de nueva.vants.cc). */
+  genero: string;
   plataforma: PlataformaJuego;
   /** Tiene integración de estadísticas/logros (FACEIT, Riot…). */
   integrado?: boolean;
@@ -24,14 +26,51 @@ export type DefJuego = {
 };
 
 export const JUEGOS: DefJuego[] = [
-  { slug: "valorant", label: "VALORANT", nombre: "VALORANT", plataforma: "PC", integrado: true, img: "img/juegos/valorant.webp" },
-  { slug: "cs2", label: "CS2", nombre: "Counter-Strike 2", plataforma: "PC", integrado: true, img: "img/juegos/cs2.webp" },
-  { slug: "fortnite", label: "FORTNITE", nombre: "Fortnite", plataforma: "PC", img: "img/juegos/fortnite.webp" },
-  { slug: "fc27", label: "FC 27", nombre: "EA SPORTS FC 27", plataforma: "Consola", img: "img/juegos/fc27.webp" },
-  { slug: "freefire", label: "FREE FIRE", nombre: "Free Fire", plataforma: "Móvil", img: "img/juegos/freefire.webp" },
-  { slug: "lol", label: "LOL", nombre: "League of Legends", plataforma: "PC", img: "img/juegos/lol.webp" },
-  { slug: "wildrift", label: "WILD RIFT", nombre: "League of Legends: Wild Rift", plataforma: "Móvil", img: "img/juegos/wildrift.webp" },
+  { slug: "valorant", label: "VALORANT", nombre: "VALORANT", genero: "Shooter táctico 5v5", plataforma: "PC", integrado: true, img: "img/juegos/valorant.webp" },
+  { slug: "cs2", label: "CS2", nombre: "Counter-Strike 2", genero: "Shooter táctico 5v5", plataforma: "PC", integrado: true, img: "img/juegos/cs2.webp" },
+  { slug: "fortnite", label: "FORTNITE", nombre: "Fortnite", genero: "Battle royale", plataforma: "PC", img: "img/juegos/fortnite.webp" },
+  { slug: "fc27", label: "FC 27", nombre: "EA SPORTS FC 27", genero: "Fútbol", plataforma: "Consola", img: "img/juegos/fc27.webp" },
+  { slug: "freefire", label: "FREE FIRE", nombre: "Free Fire", genero: "Battle royale móvil", plataforma: "Móvil", img: "img/juegos/freefire.webp" },
+  { slug: "lol", label: "LOL", nombre: "League of Legends", genero: "MOBA 5v5", plataforma: "PC", img: "img/juegos/lol.webp" },
+  { slug: "wildrift", label: "WILD RIFT", nombre: "League of Legends: Wild Rift", genero: "MOBA móvil", plataforma: "Móvil", img: "img/juegos/wildrift.webp" },
+  { slug: "warzone", label: "WARZONE", nombre: "Call of Duty: Warzone", genero: "Battle royale", plataforma: "PC", img: "img/juegos/warzone.webp" },
+  { slug: "mlbb", label: "MLBB", nombre: "Mobile Legends: Bang Bang", genero: "MOBA móvil", plataforma: "Móvil", img: "img/juegos/mlbb.webp" },
 ];
+
+/** Criterios de orden del catálogo «Todos los juegos» de la portada. */
+export type OrdenJuegos = "popularidad" | "nombre" | "genero";
+
+type TorneoEnLista = { game?: { slug?: string | null } | null; is_demo?: boolean } | null;
+
+/**
+ * Torneos activos por juego: suma las listas que se le pasen (en curso, próximos…),
+ * descarta las demos y solo cuenta juegos del catálogo.
+ */
+export function torneosPorJuego(...listas: (TorneoEnLista[] | undefined)[]): Record<string, number> {
+  const n: Record<string, number> = {};
+  for (const t of listas.flat()) {
+    const slug = t?.game?.slug || "";
+    if (!slug || t?.is_demo || !JUEGO_POR_SLUG[slug]) continue;
+    n[slug] = (n[slug] || 0) + 1;
+  }
+  return n;
+}
+
+/**
+ * Ordena una copia del catálogo sin tocar el original.
+ * «Popularidad» son los torneos activos; los empates (y el resto de criterios)
+ * se deshacen por nombre y, al final, por el orden del catálogo.
+ */
+export function ordenarJuegos(juegos: DefJuego[], orden: OrdenJuegos, activos: Record<string, number> = {}): DefJuego[] {
+  const posicion = new Map(juegos.map((j, i) => [j.slug, i]));
+  const delCatalogo = (a: DefJuego, b: DefJuego) => (posicion.get(a.slug) ?? 0) - (posicion.get(b.slug) ?? 0);
+  const texto = (x: string, y: string) => x.localeCompare(y, "es", { sensitivity: "base" });
+  return [...juegos].sort((a, b) => {
+    if (orden === "popularidad") return (activos[b.slug] || 0) - (activos[a.slug] || 0) || delCatalogo(a, b);
+    if (orden === "genero") return texto(a.genero, b.genero) || texto(a.nombre, b.nombre) || delCatalogo(a, b);
+    return texto(a.nombre, b.nombre) || delCatalogo(a, b);
+  });
+}
 
 /** Mapa slug → definición. */
 export const JUEGO_POR_SLUG: Record<string, DefJuego> = Object.fromEntries(JUEGOS.map((j) => [j.slug, j]));
