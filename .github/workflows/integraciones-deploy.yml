@@ -22,7 +22,7 @@ jobs:
       - name: Sintaxis
         run: node --check src/index.js
       - name: Pruebas del Worker (VANTS Control, conectores, vidIQ, créditos y YouTube) antes de desplegar
-        run: npx -y tsx@4 --test ../tests/vantsControl.test.ts ../tests/vantsConectores.test.ts ../tests/vantsVidiq.test.ts ../tests/creditosYoutube.test.ts ../tests/descargas.test.ts ../tests/transcripcionAudio.test.ts ../tests/valotracker.test.mjs ../tests/avisosDiscord.test.mjs ../tests/soporte.test.mjs ../tests/marcas.test.mjs
+        run: npx -y tsx@4 --test ../tests/vantsControl.test.ts ../tests/vantsConectores.test.ts ../tests/vantsVidiq.test.ts ../tests/creditosYoutube.test.ts ../tests/descargas.test.ts ../tests/transcripcionAudio.test.ts ../tests/valotracker.test.mjs ../tests/avisosDiscord.test.mjs ../tests/soporte.test.mjs ../tests/marcas.test.mjs ../tests/loginDiscord.test.mjs
       - name: Migraciones D1 (idempotentes)
         run: |
           for f in migraciones/*.sql; do

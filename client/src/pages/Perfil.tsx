@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
 import { api, pub } from "@/lib/api";
 import { useAuth, AUTH0_DOMAIN, AUTH0_CLIENT_ID, AUTH_CORREO_DISPONIBLE } from "@/lib/auth";
+import { buildDiscordStartUrl } from "@/lib/vantsIdentity";
 import { useMembresia } from "@/lib/useMembresia";
 import { rangoDeXp } from "@/lib/rangos";
 import { Empty, AuthGate, Initials, AvatarImg, Mark } from "@/components/ui-vants";
@@ -958,11 +959,14 @@ export function Acceso({ modo }: { modo: "entrar" | "registro" | "recuperar" }) 
         ) : (
           <div className="ac-caja">
             <div className="ac-social">
-              <button type="button" className="ac-btn ac-discord" disabled title="Inicio con Discord: pronto">
+              <a
+                href={buildDiscordStartUrl("/perfil")}
+                className="ac-btn ac-discord"
+                data-testid="button-acceso-discord"
+              >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0015.9 3l-.2.4c1.6.4 2.9 1 4.2 1.8a16.2 16.2 0 00-14 0c1.3-.8 2.7-1.5 4.2-1.8L9.9 3a19.7 19.7 0 00-4.4 1.4C2.8 8.3 2.1 12.1 2.4 15.8a19.9 19.9 0 005.5 2.8l1.1-1.8a12.9 12.9 0 01-1.9-.9l.5-.4a14.2 14.2 0 0011 0l.5.4c-.6.4-1.3.7-1.9.9l1.1 1.8a19.8 19.8 0 005.5-2.8c.4-4.3-.7-8-2.5-11.4zM9 13.6c-.9 0-1.6-.8-1.6-1.8S8.1 10 9 10s1.6.8 1.6 1.8-.7 1.8-1.6 1.8zm6 0c-.9 0-1.6-.8-1.6-1.8s.7-1.8 1.6-1.8 1.6.8 1.6 1.8-.7 1.8-1.6 1.8z" /></svg>
                 Continuar con Discord
-                <span className="ac-pronto">Pronto</span>
-              </button>
+              </a>
               <button
                 type="button"
                 className="ac-btn ac-google"
