@@ -1,0 +1,17 @@
+name: Diagnóstico linker (temporal)
+on:
+  push:
+    branches: [claude/diag-linker]
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          set +e
+          h=$(printf '{"alg":"RS256","kid":"x"}' | base64 -w0 | tr '+/' '-_' | tr -d '=')
+          b=$(printf '{"iss":"https://vants.cc","sub":"x","exp":9999999999}' | base64 -w0 | tr '+/' '-_' | tr -d '=')
+          for u in https://vants.cc/fn/linker/api/link/start https://fn.vants.cc/fn/linker/api/link/start; do
+            echo "== $u"; curl -s -m 20 -X POST -H "origin: https://vants.cc" -H "authorization: Bearer $h.$b.AAAA" -H 'content-type: application/json' -d '{"platform":"faceit"}' -w ' [%{http_code}]' $u; echo
+          done
+          echo "== jwks"; curl -s -m 20 -w ' [%{http_code}]' https://vants.cc/auth/.well-known/jwks.json | head -c 400; echo
+          echo "== diag"; curl -s -m 20 -w ' [%{http_code}]' https://vants.cc/fn/linker/; echo
