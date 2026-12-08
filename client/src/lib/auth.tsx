@@ -224,7 +224,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!AUTH0_ACTIVE) return;
     let vivo = true;
-    (async () => {
+    // Con VANTS Identity, Auth0 (~230 KB) solo es respaldo: se carga en reposo para no
+    // retrasar la primera pintura. Si se vuelve del login de Auth0 (?code&state), se carga ya.
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    const vuelta = /[?&]code=/.test(window.location.search) && /[?&]state=/.test(window.location.search);
+    const iniciar = async () => {
       try {
         const { createAuth0Client } = await import("@auth0/auth0-spa-js");
         const c = await createAuth0Client({
@@ -251,9 +255,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } finally {
         if (vivo) setAuth0Ready(true);
       }
-    })();
+    };
+    let idle: number | undefined;
+    let espera: ReturnType<typeof setTimeout> | undefined;
+    if (!USE_VANTS_IDENTITY || vuelta) void iniciar();
+    else if (w.requestIdleCallback) idle = w.requestIdleCallback(() => void iniciar(), { timeout: 5000 });
+    else espera = setTimeout(() => void iniciar(), 2500);
     return () => {
       vivo = false;
+      if (idle !== undefined) w.cancelIdleCallback?.(idle);
+      if (espera !== undefined) clearTimeout(espera);
     };
   }, []);
 
