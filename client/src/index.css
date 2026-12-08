@@ -797,6 +797,19 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 .a5-banner-in::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6,6,8,0.92) 18%, rgba(6,6,8,0.3) 100%); }
 .a5-banner-in > * { position: relative; z-index: 1; }
 .a5-banner-in > .a5-rotulo { justify-self: start; }
+/* Banner con el águila: la cabeza siempre a la vista, flotando con halo rojo y destello. */
+.a5-banner-in.con-figura { padding-right: clamp(150px, 32%, 340px); }
+.a5-banner-in.con-figura > img { filter: blur(10px) saturate(1.2); opacity: 0.28; transform: scale(1.15); }
+.a5-banner-in.con-figura::after { background: linear-gradient(90deg, rgba(6,6,8,0.94) 30%, rgba(6,6,8,0.55) 70%, rgba(6,6,8,0.2) 100%); }
+.a5-banner-in.con-figura > .a5-banner-figura { position: absolute; z-index: 1; top: 0; bottom: 0; right: clamp(8px, 4%, 48px); width: auto; max-width: 36%; aspect-ratio: 4 / 3; overflow: hidden; pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 50% 62% at 50% 40%, #000 58%, transparent 100%); mask-image: radial-gradient(ellipse 50% 62% at 50% 40%, #000 58%, transparent 100%); }
+.a5-banner-figura::before { content: ""; position: absolute; left: 10%; right: 10%; top: 18%; height: 70%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,13,46,.55), transparent 75%); filter: blur(18px); animation: mv-halo 2.4s ease-in-out infinite; }
+.a5-banner-figura img { position: absolute; inset: auto; left: 50%; top: -19%; width: 100%; height: 200%; max-width: none; object-fit: cover; object-position: 50% 0; transform: translateX(-50%); opacity: 1; filter: drop-shadow(0 12px 28px rgba(0,0,0,.6)); animation: a5-aguila 6s ease-in-out infinite; }
+.a5-banner-figura::after { content: ""; position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 42%, rgba(255,255,255,.16) 50%, transparent 58%); transform: translateX(-60%); animation: a5-destello 5s ease-in-out infinite 1.2s; }
+@keyframes a5-aguila { 0%, 100% { transform: translate(-50%, 0) rotate(0deg); } 30% { transform: translate(-50%, -6px) rotate(-1.2deg); } 60% { transform: translate(-50%, -3px) rotate(1deg); } }
+@keyframes a5-destello { 0%, 55% { transform: translateX(-60%); } 85%, 100% { transform: translateX(60%); } }
+@media (max-width: 520px) { .a5-banner-in.con-figura { padding-right: 120px; } .a5-banner-in.con-figura > .a5-banner-figura { aspect-ratio: 16 / 15; right: 0; } .a5-banner-figura img { height: 160%; top: -14%; } }
+@media (prefers-reduced-motion: reduce) { .a5-banner-figura img, .a5-banner-figura::before, .a5-banner-figura::after { animation: none; } }
 
 /* PATROCINANTES solo en pantallas muy anchas (la nav ya es larga). */
 /* «Crear cuenta» de la cabecera solo cabe junto a «Entrar» desde 640px (el hero ya ofrece crear cuenta). */

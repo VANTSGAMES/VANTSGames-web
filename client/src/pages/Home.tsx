@@ -58,7 +58,7 @@ function fechaHoy(): string {
 }
 
 /** Carrusel automático de banners: muestra `activo` cada 6 s (o manual con los puntos). */
-function Banners({ slides }: { slides: { titulo: ReactNode; texto: string; href: string; img: string; cta: string }[] }) {
+function Banners({ slides }: { slides: { titulo: ReactNode; texto: string; href: string; img: string; cta: string; figura?: string }[] }) {
   const [i, setI] = useState(0);
   useEffect(() => {
     if (sinMovimiento() || slides.length < 2) return;
@@ -70,8 +70,13 @@ function Banners({ slides }: { slides: { titulo: ReactNode; texto: string; href:
     <div data-testid="home-banners">
       <div className="a5-banners">
         <Link href={s.href} className="a5-banner activo" key={i}>
-          <div className="a5-banner-in">
+          <div className={"a5-banner-in" + (s.figura ? " con-figura" : "")}>
             <img src={pub(s.img)} alt="" aria-hidden loading="lazy" />
+            {s.figura && (
+              <span className="a5-banner-figura" aria-hidden data-testid="banner-aguila">
+                <img src={pub(s.figura)} alt="" loading="lazy" />
+              </span>
+            )}
             <span className="a5-rotulo">{s.cta}</span>
             <span className="a5-banner-t">{s.titulo}</span>
             <span className="small muted" style={{ maxWidth: "52ch" }}>{s.texto}</span>
@@ -368,7 +373,7 @@ function Dashboard() {
   const saldo = creditos.data?.saldo;
 
   const banners = [
-    { titulo: <>Sube de <span className="roja">rango</span></>, texto: "Juega, suma XP y escala de Recluta a Leyenda VANTS en la escalera.", href: "/rankeds", img: "img/mascota.webp", cta: "Rankeds" },
+    { titulo: <>Sube de <span className="roja">rango</span></>, texto: "Juega, suma XP y escala de Recluta a Leyenda VANTS en la escalera.", href: "/rankeds", img: "img/mascota.webp", figura: "img/mascota.webp", cta: "Rankeds" },
     { titulo: <>Crea tu <span className="roja">torneo</span> y transmítelo</>, texto: "Brackets automáticos, resultados en vivo y calendario de tu equipo.", href: "/torneos/crear", img: "img/setup.webp", cta: "Organiza" },
     { titulo: <>VANTS PC + <span className="roja">Clipper</span></>, texto: "Instant Replay en GPU y subida directa a YouTube.", href: "/apps", img: "img/juegos/fortnite.webp", cta: "Descarga" },
   ];
