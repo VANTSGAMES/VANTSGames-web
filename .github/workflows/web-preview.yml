@@ -42,6 +42,7 @@ jobs:
         env:
           VITE_ROUTER: history
           VITE_AUTH_ENABLED: "1"
+          VITE_PREVIEW_SIN_LOGIN: "1"
           VITE_ASSET_ORIGIN: ""
           VITE_FN_ORIGIN: https://fn.vants.cc
           VITE_INT_ORIGIN: ${{ env.PREVIEW }}/int

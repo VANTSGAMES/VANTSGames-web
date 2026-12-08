@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { PREVIA_SIN_LOGIN } from "@/lib/previa";
 import { Link } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { gameLabel } from "@/lib/format";
@@ -108,6 +109,14 @@ export function GameTag({ g }: { g?: any }) {
 export function AuthGate({ children, what }: { children: ReactNode; what: string }) {
   const { status, login, signingIn, authError } = useAuth();
   if (status === "autenticado") return <>{children}</>;
+  if (PREVIA_SIN_LOGIN) {
+    return (
+      <>
+        <div className="wrap pt-4"><p className="tag tag-aviso" data-testid="previa-sin-login">Vista previa sin sesión: se ve el diseño, pero no los datos de tu cuenta</p></div>
+        {children}
+      </>
+    );
+  }
   if (status === "cargando") return <div className="wrap py-10"><Skel n={2} /></div>;
   return (
     <div className="wrap py-10">
