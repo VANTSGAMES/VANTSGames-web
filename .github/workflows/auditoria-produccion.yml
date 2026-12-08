@@ -1,0 +1,33 @@
+name: "Auditoría de vants.cc (solo lectura)"
+# Recorre la web de producción con un navegador, sin iniciar sesión ni cambiar nada.
+on:
+  push:
+    branches: ["claude/auditoria-**"]
+    paths: [".github/workflows/auditoria-produccion.yml", "script/auditoria/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  auditoria:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save --no-package-lock playwright@1.49.1 && npx playwright install --with-deps chromium
+        working-directory: script/auditoria
+      - run: node produccion.mjs
+        working-directory: script/auditoria
+      - name: Informe
+        if: always()
+        working-directory: script/auditoria
+        run: echo "INFORME_INICIO"; gzip -9c informe.json | base64 -w0; echo; echo "INFORME_FIN"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: auditoria
+          retention-days: 3
+          path: |
+            script/auditoria/informe.json
+            script/auditoria/capturas/
