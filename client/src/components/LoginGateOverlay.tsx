@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { Mark } from "./ui-vants";
+import { pub } from "@/lib/api";
 import { LOGIN_PROMPT_STORAGE_KEY, shouldShowLoginPrompt } from "@/lib/loginPrompt";
 
 function readDismissed(): boolean {
@@ -90,7 +91,10 @@ export function LoginGateOverlay() {
         }}
       >
         <div className="hero-fondo absolute inset-0 opacity-45 pointer-events-none" aria-hidden="true" />
-        <div className="relative p-7 sm:p-8 grid gap-6">
+        <div className="gate-mascota" aria-hidden="true" data-testid="gate-mascota">
+          <img src={pub("img/mascota.webp")} alt="" />
+        </div>
+        <div className="relative p-7 sm:p-8 pt-2 sm:pt-3 grid gap-6">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <Mark size={30} />

@@ -891,3 +891,37 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 .ac-pie a:hover { color: var(--rojo); }
 .ac-aviso { font-size: 0.82rem; text-align: center; min-height: 1.2em; }
 .ac-aviso[data-tipo="error"] { color: #ff5468; }
+
+/* ---------- Movimiento (traído de la web en Astro; lo activa lib/movimiento.ts) ---------- */
+.mv-aparece { opacity: 0; transform: translateY(28px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); transition-delay: var(--retraso, 0ms); }
+.mv-aparece.mv-visible { opacity: 1; transform: none; }
+.mv-inclina { transform-style: preserve-3d; transition: transform .25s ease, border-color var(--t-base); will-change: transform; }
+.mv-foco::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(600px circle at var(--mx, 70%) var(--my, 35%), rgba(255,13,46,.16), transparent 60%); }
+@keyframes mv-flotar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+@keyframes mv-halo { 0%, 100% { opacity: .55; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
+
+/* Hero de invitado con la mascota */
+.a5-hero-grid { display: grid; gap: 2.5rem; align-items: center; justify-items: center; }
+.a5-hero-texto { display: grid; justify-items: center; text-align: center; gap: 1.5rem; }
+.a5-mascota-caja { position: relative; width: min(300px, 70vw); animation: mv-flotar 6s ease-in-out infinite; }
+.a5-mascota-caja::before { content: ""; position: absolute; inset: 8% 4% -2%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,13,46,.45), transparent 75%); filter: blur(24px); animation: mv-halo 2.4s ease-in-out infinite; }
+.a5-mascota { display: block; border-radius: 22px; overflow: hidden; border: 1px solid rgba(255,31,61,.35); box-shadow: 0 30px 80px -24px rgba(255,13,46,.55), inset 0 0 0 1px rgba(255,255,255,.04); clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px); }
+.a5-mascota img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
+.a5-mascota-chip { position: absolute; left: -10px; bottom: 18px; padding: 6px 12px; font-family: var(--f-display); font-weight: 800; letter-spacing: .12em; font-size: .78rem; text-transform: uppercase; color: #fff; background: var(--rojo); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+@media (min-width: 1024px) {
+  .a5-hero-grid { grid-template-columns: 1.25fr .75fr; justify-items: stretch; }
+  .a5-hero-texto { justify-items: start; text-align: left; }
+  .a5-hero-texto .a5-titular { text-align: left; }
+  .a5-hero-texto .a5-hero-envio, .a5-hero-texto .a5-ctas, .a5-hero-texto .a5-stats { justify-content: flex-start; }
+  .a5-mascota-caja { width: min(360px, 100%); justify-self: end; }
+}
+
+/* Mascota en la ventana de acceso */
+.gate-mascota { position: relative; height: 170px; overflow: hidden; border-bottom: 1px solid rgba(255,31,61,.35); }
+.gate-mascota img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 22%; animation: mv-flotar 6s ease-in-out infinite; }
+.gate-mascota::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, var(--grafito-1, #0d0d10) 100%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mv-aparece { opacity: 1; transform: none; transition: none; }
+  .a5-mascota-caja, .a5-mascota-caja::before, .gate-mascota img { animation: none; }
+}

@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "rea
 import { useRol } from "@/lib/rol";
 import { Link, useLocation } from "wouter";
 import { NAV, NAV_INVITADO } from "@/lib/nav";
+import { iniciarMovimiento } from "@/lib/movimiento";
 import { useAuth } from "@/lib/auth";
 import { compacto } from "@/lib/portada";
 import { Wordmark, AvatarImg } from "./ui-vants";
@@ -333,6 +334,7 @@ export function Footer() {
 export function Shell({ children }: { children: ReactNode }) {
   const [path] = useLocation();
   useEffect(() => { window.scrollTo({ top: 0 }); }, [path]);
+  useEffect(() => iniciarMovimiento(), []);
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
