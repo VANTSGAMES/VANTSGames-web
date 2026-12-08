@@ -21,7 +21,7 @@ jobs:
         working-directory: script/auditoria
         env:
           BASE: https://vants.cc
-          RUTAS: /
+          RUTAS: /,/rankeds,/track
       - name: Informe
         if: always()
         working-directory: script/auditoria
