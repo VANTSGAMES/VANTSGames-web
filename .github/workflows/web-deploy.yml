@@ -155,6 +155,7 @@ jobs:
           grep -c "VANTS_SENTINEL_AC_GATE_V1" src/worker.js
           grep -c "VANTS_DOMINIO_OFICIAL_V1" src/worker.js
           grep -c "VANTS_RUTAS_UNICAS_V1" src/worker.js
+          grep -c "https://unpkg.com https://www.googletagmanager.com" src/worker.js
           ! grep -qiE "api\.henrikdev|HENRIKDEV_API_KEY|valorantesports\.com|parseGprHtml|handleGpr|esportsCache|gprCache|valoCacheMod|/api/valorant/rango|/api/valorant/esports|/api/gpr" src/worker.js
 
       - name: Prueba en seco

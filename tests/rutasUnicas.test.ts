@@ -141,10 +141,11 @@ test("/lxic va a Google tag gateway con la misma ruta, consulta, país-región e
 });
 
 test("la CSP permite Google Tag Manager una sola vez y falla si no encuentra la CSP", () => {
-  const csp = `const H = { "Content-Security-Policy": "default-src 'self'; ${CSP_ANCLA} https://unpkg.com; img-src 'self'" };`;
+  const csp = `const H = { "Content-Security-Policy": "default-src 'self'; ${CSP_ANCLA} https://cdn.auth0.com; img-src 'self'" };`;
   const { codigo, cambios } = parchearCsp(csp);
   assert.equal(cambios, 1);
-  assert.ok(codigo.includes(CSP_ANCLA + " " + GTM + " https://unpkg.com"));
+  assert.ok(codigo.includes(CSP_ANCLA + " " + GTM + " https://cdn.auth0.com"));
+  assert.ok(codigo.includes("https://analytics.ahrefs.com https://unpkg.com"), "la comprobación del despliegue sigue encontrando su texto");
   assert.equal(parchearCsp(codigo).cambios, 0);
   assert.throws(() => parchearCsp("const x = 1;"), /CSP inesperada/);
 });
