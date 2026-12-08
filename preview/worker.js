@@ -1,48 +1,90 @@
 /**
- * Worker de VISTA PREVIA (https://preview.vants.cc, dominio oficial; sin workers.dev).
- * Sirve la web de una rama claude/* sin tocar producción:
- *   - estáticos de la rama (binding ASSETS, SPA fallback)
- *   - /api/*, /auth/*, /.well-known/*  → https://vants.cc (API real, solo lectura en la práctica)
- *   - /int/* (y el antiguo /__int/*)   → vants-integraciones, como vants.cc/int/* en producción
- *   - /fn/*                            → vants-functions, como vants.cc/fn/* en producción
- *   - imágenes o rutas que la rama no trae → https://vants.cc
- * No guarda datos ni credenciales. La sesión de Google vuelve siempre a vants.cc.
+ * Worker de VISTA PREVIA AISLADO (PR-0 · PREVIEW_SAFETY_CHECKLIST).
+ * -----------------------------------------------------------------------------
+ * Regla fail-closed:
+ *   - NUNCA proxea peticiones ni activos a producción (vants.cc / int / fn).
+ *   - Solo reenvía a Service Bindings explícitos de Preview/Staging:
+ *       PREVIEW_INT, PREVIEW_FN, PREVIEW_API, PREVIEW_GATEWAY.
+ *   - Si falta el binding de Preview, devuelve HTTP 503 PREVIEW_BACKEND_NOT_CONFIGURED.
+ *   - Añade siempre X-Robots-Tag: noindex, nofollow y X-Vants-Preview.
  */
-const PROD = "https://vants.cc";
-const INT = "https://int.vants.cc";
-const FN = "https://fn.vants.cc";
 
-/**
- * Dentro de la zona vants.cc un Worker no puede pedir vants.cc ni int.vants.cc por URL
- * (Cloudflare lo bloquea: error 1042/522). Se usan Service Bindings: VANTS → vants,
- * VANTS_INT → vants-integraciones. Sin binding (p. ej. en local) se usa fetch normal.
- */
-async function proxy(req, destino, servicio) {
+const PREVIEW_ORIGIN = "https://preview.internal";
+
+function failClosed(pathname, backend) {
+  return new Response(
+    JSON.stringify({
+      ok: false,
+      error: "PREVIEW_BACKEND_NOT_CONFIGURED",
+      backend,
+      route: pathname,
+      preview: true,
+    }),
+    {
+      status: 503,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-robots-tag": "noindex, nofollow",
+        "x-vants-preview": "isolated",
+      },
+    },
+  );
+}
+
+async function proxyPreview(req, targetPath, search, binding, backendName) {
+  if (!binding || typeof binding.fetch !== "function") {
+    return failClosed(targetPath, backendName);
+  }
   const h = new Headers(req.headers);
-  h.delete("origin"); h.delete("referer"); h.delete("cookie"); h.delete("host");
-  const write = !["GET", "HEAD"].includes(req.method);
-  const init = { method: req.method, headers: h, body: write ? await req.arrayBuffer() : undefined, redirect: "manual" };
-  const r = servicio ? await servicio.fetch(new Request(destino, init)) : await fetch(destino, init);
+  h.delete("origin");
+  h.delete("referer");
+  h.delete("cookie");
+  h.delete("host");
+  const isWrite = !["GET", "HEAD"].includes(req.method);
+  const init = {
+    method: req.method,
+    headers: h,
+    body: isWrite ? await req.arrayBuffer() : undefined,
+    redirect: "manual",
+  };
+  const r = await binding.fetch(new Request(PREVIEW_ORIGIN + targetPath + search, init));
   const out = new Headers(r.headers);
   out.delete("set-cookie");
-  out.set("x-vants-preview", "proxy");
+  out.set("x-robots-tag", "noindex, nofollow");
+  out.set("x-vants-preview", "isolated-proxy");
   return new Response(r.body, { status: r.status, headers: out });
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env = {}) {
     const url = new URL(req.url);
     const p = url.pathname;
-    if (p.startsWith("/int/")) return proxy(req, INT + p.slice(4) + url.search, env.VANTS_INT);
-    if (p.startsWith("/__int/")) return proxy(req, INT + p.slice(6) + url.search, env.VANTS_INT);
-    if (p.startsWith("/fn/")) return proxy(req, FN + p + url.search, env.VANTS_FN);
-    if (p.startsWith("/api/") || p.startsWith("/auth/") || p.startsWith("/.well-known/")) return proxy(req, PROD + p + url.search, env.VANTS);
+
+    if (p.startsWith("/int/")) {
+      return proxyPreview(req, p.slice(4), url.search, env.PREVIEW_INT, "PREVIEW_INT");
+    }
+    if (p.startsWith("/__int/")) {
+      return proxyPreview(req, p.slice(6), url.search, env.PREVIEW_INT, "PREVIEW_INT");
+    }
+    if (p.startsWith("/fn/")) {
+      return proxyPreview(req, p, url.search, env.PREVIEW_FN, "PREVIEW_FN");
+    }
+    if (p.startsWith("/gateway/")) {
+      return proxyPreview(req, p.slice(8), url.search, env.PREVIEW_GATEWAY, "PREVIEW_GATEWAY");
+    }
+    if (p.startsWith("/api/") || p.startsWith("/auth/") || p.startsWith("/.well-known/")) {
+      return proxyPreview(req, p, url.search, env.PREVIEW_API, "PREVIEW_API");
+    }
+
+    if (!env.ASSETS || typeof env.ASSETS.fetch !== "function") {
+      return failClosed(p, "ASSETS");
+    }
+
     const res = await env.ASSETS.fetch(req);
-    // Lo que la rama no trae (p. ej. imágenes de producción) se pide a vants.cc.
-    if (res.status === 404 && /\.[a-z0-9]{2,5}$/i.test(p)) return proxy(req, PROD + p + url.search, env.VANTS);
     const out = new Response(res.body, res);
     out.headers.set("x-robots-tag", "noindex, nofollow");
-    out.headers.set("x-vants-preview", "rama");
+    out.headers.set("x-vants-preview", "isolated");
     return out;
   },
 };
