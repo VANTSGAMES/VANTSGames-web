@@ -878,7 +878,7 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 @media (min-width: 900px) { .ac-login { grid-template-columns: 1.1fr 1fr; } }
 .ac-izq { position: relative; overflow: hidden; display: none; align-items: end; padding: clamp(20px, 4vw, 44px); background: radial-gradient(640px 420px at 30% 30%, rgba(255,31,61,0.22), transparent 72%), var(--negro); border-right: 1px solid var(--linea-suave); }
 @media (min-width: 900px) { .ac-izq { display: flex; } }
-.ac-izq img.ac-mascota { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 28%; opacity: 0.9; }
+.ac-izq .ac-mascota { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 28%; opacity: 0.9; }
 .ac-izq::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(6,6,8,0.95) 6%, transparent 55%), radial-gradient(500px 300px at 70% 20%, rgba(255,31,61,0.16), transparent 70%); }
 .ac-frase { position: relative; z-index: 1; display: grid; gap: 6px; max-width: 46ch; }
 .ac-frase-t { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; line-height: 0.95; font-size: clamp(1.7rem, 3vw, 2.6rem); animation: a5-entra 480ms var(--ease); }

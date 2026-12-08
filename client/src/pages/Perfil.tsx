@@ -569,6 +569,37 @@ function PerfilPublicoForm() {
   );
 }
 
+/** Vídeo del águila en bucle (sin sonido) para el panel de acceso. Con «reducir movimiento» o en pantallas
+ *  estrechas (donde el panel no se ve) se queda la imagen fija y no se descarga el vídeo. */
+function MascotaAnimada() {
+  const [video, setVideo] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const ancho = window.matchMedia("(min-width: 900px)");
+    const quieto = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const ver = () => setVideo(ancho.matches && !quieto.matches);
+    ver();
+    ancho.addEventListener?.("change", ver);
+    quieto.addEventListener?.("change", ver);
+    return () => { ancho.removeEventListener?.("change", ver); quieto.removeEventListener?.("change", ver); };
+  }, []);
+  if (!video) return <img className="ac-mascota" src={pub("img/mascota.webp")} alt="" aria-hidden loading="lazy" />;
+  return (
+    <video
+      className="ac-mascota"
+      src={pub("video/aguila-login.mp4")}
+      poster={pub("video/aguila-login.webp")}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="auto"
+      aria-hidden
+      data-testid="acceso-video-aguila"
+    />
+  );
+}
+
 type Vinculo = { plataforma: string; usuario: string; avatar: string | null; verificada: boolean; desde: string | null };
 const ERR_LINK: Record<string, string> = {
   state_invalido: "La autorización caducó o no es válida. Inténtalo de nuevo.",
@@ -924,7 +955,7 @@ export function Acceso({ modo }: { modo: "entrar" | "registro" | "recuperar" }) 
     <section className="ac-login" data-testid={"acceso-" + modo}>
       {/* Marquesina izquierda con la mascota (solo pantallas anchas) */}
       <div className="ac-izq">
-        <img className="ac-mascota" src={pub("img/mascota.webp")} alt="" aria-hidden loading="lazy" />
+        <MascotaAnimada />
         <div style={{ display: "contents" }}>
           <FraseRotativa />
         </div>
