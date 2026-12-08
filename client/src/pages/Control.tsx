@@ -5,6 +5,7 @@ import { useApi } from "@/lib/useApi";
 import { useAuth } from "@/lib/auth";
 import { useRol } from "@/pages/Vants";
 import { PageHead, Empty, Skel } from "@/components/ui-vants";
+import { avisoValotracker, type EstadoValotracker } from "@/lib/valotrackerEstado";
 
 /**
  * VANTS Control: consola de IA (Hugging Face) para desarrollar y operar la web.
@@ -103,6 +104,25 @@ function Salud() {
         </ul>
       )}
       {datos && <p className="small muted">Última comprobación: {new Date(datos.comprobado).toLocaleTimeString("es")}</p>}
+    </section>
+  );
+}
+
+/** Rango de VALORANT: estado de la sincronización con los roles de ValoTracker en Discord. */
+function SincroValorant() {
+  const q = useApi<EstadoValotracker>("/int/valorant/estado", { refetchMs: 120_000 });
+  const a = q.data ? avisoValotracker(q.data) : null;
+  const color = a?.nivel === "error" ? "#ff5468" : a?.nivel === "aviso" ? "var(--aviso)" : undefined;
+  return (
+    <section className="panel panel-pad grid gap-2" data-testid="control-valotracker">
+      <div className="flex items-center justify-between gap-2">
+        <div className="eyebrow">VALORANT · ValoTracker</div>
+        {a && <span className={"tag " + (a.nivel === "ok" ? "tag-ok" : a.nivel === "error" ? "tag-rojo" : "tag-aviso")}>{a.titulo}</span>}
+      </div>
+      {q.isLoading ? <Skel h={20} n={2} /> : q.error ? <p className="small" style={{ color: "#ff5468" }}>No se pudo leer el estado.</p> : a && (
+        <p className="small" style={color ? { color } : undefined} data-testid="control-valotracker-detalle">{a.detalle}</p>
+      )}
+      {q.data?.ultima && <p className="small muted">Último intento: {new Date(q.data.ultima.at).toLocaleTimeString("es")}</p>}
     </section>
   );
 }
@@ -278,6 +298,7 @@ export default function Control() {
         <Chat estado={estado.data} />
         <div className="grid gap-5">
           <Salud />
+          <SincroValorant />
           <Conexiones estado={estado.data} />
         </div>
       </div>
