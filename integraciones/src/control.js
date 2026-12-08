@@ -101,10 +101,17 @@ export const HERRAMIENTAS = [
 ];
 
 // ---------------------------------------------------------------- herramientas de lectura
-async function comprobar(s, fetchImpl) {
+async function comprobar(s, fetchImpl, env) {
   const t0 = Date.now();
+  // Este Worker ES vants-integraciones: evitar bucle / 522 llamándose a sí mismo por vants.cc.
+  if (s.id === 'integraciones' && env && env.VANTS && fetchImpl === fetch) {
+    return { id: s.id, nombre: s.nombre, url: s.url, codigo: 200, ok: true, ms: 0 };
+  }
   try {
-    const r = await fetchImpl(s.url, { method: 'GET', headers: { 'user-agent': 'vants-control' }, redirect: 'manual', signal: AbortSignal.timeout(8000) });
+    const usarBindingVants = Boolean(env && env.VANTS && fetchImpl === fetch && (s.url.startsWith('https://vants.cc/') || s.id === 'bot'));
+    const destino = usarBindingVants && s.id === 'bot' ? 'https://vants.cc/bot/salud' : s.url;
+    const ejecutar = usarBindingVants ? (u, init) => env.VANTS.fetch(u, init) : fetchImpl;
+    const r = await ejecutar(destino, { method: 'GET', headers: { 'user-agent': 'vants-control' }, redirect: 'manual', signal: AbortSignal.timeout(8000) });
     const ms = Date.now() - t0;
     return { id: s.id, nombre: s.nombre, url: s.url, codigo: r.status, ok: r.status < 500, ms };
   } catch (e) {
@@ -112,15 +119,19 @@ async function comprobar(s, fetchImpl) {
   }
 }
 
-export async function estadoServicios(fetchImpl = fetch) {
-  const servicios = await Promise.all(SERVICIOS.map((s) => comprobar(s, fetchImpl)));
+export async function estadoServicios(fetchImpl = fetch, env = null) {
+  const servicios = await Promise.all(SERVICIOS.map((s) => comprobar(s, fetchImpl, env)));
   return { comprobado: new Date().toISOString(), caidos: servicios.filter((s) => !s.ok).length, servicios };
 }
 
-function gh(env, ruta, fetchImpl, init = {}) {
-  const headers = { accept: 'application/vnd.github+json', 'user-agent': 'vants-control', 'x-github-api-version': '2022-11-28', ...(init.headers || {}) };
-  if (env.GITHUB_TOKEN) headers.authorization = 'Bearer ' + env.GITHUB_TOKEN;
-  return fetchImpl('https://api.github.com' + ruta, { ...init, headers, signal: AbortSignal.timeout(9000) });
+async function gh(env, ruta, fetchImpl, init = {}) {
+  const baseHeaders = { accept: 'application/vnd.github+json', 'user-agent': 'vants-control', 'x-github-api-version': '2022-11-28', ...(init.headers || {}) };
+  const headers = env.GITHUB_TOKEN ? { ...baseHeaders, authorization: 'Bearer ' + env.GITHUB_TOKEN } : baseHeaders;
+  const r = await fetchImpl('https://api.github.com' + ruta, { ...init, headers, signal: AbortSignal.timeout(9000) });
+  if (r.status === 401 && env.GITHUB_TOKEN && (!init.method || init.method === 'GET')) {
+    return fetchImpl('https://api.github.com' + ruta, { ...init, headers: baseHeaders, signal: AbortSignal.timeout(9000) });
+  }
+  return r;
 }
 
 export function repoPermitido(env, repo) {
@@ -198,7 +209,7 @@ export function validarPropuesta(env, tipo, datos) {
 const PROPUESTA_DE = { proponer_issue: 'issue', proponer_aviso_discord: 'discord', proponer_alerta_pagerduty: 'pagerduty', ...PROPUESTAS_CONECTORES };
 
 export async function ejecutarHerramienta(env, nombre, args, propuestas, fetchImpl = fetch) {
-  if (nombre === 'estado_servicios') return estadoServicios(fetchImpl);
+  if (nombre === 'estado_servicios') return estadoServicios(fetchImpl, env);
   if (nombre === 'actividad_github') return actividadGithub(env, args.repo, fetchImpl);
   if (nombre === 'issues_abiertos') return issuesAbiertos(env, args.repo, fetchImpl);
   if (nombre === 'monitores_uptime') return monitoresUptime(env, fetchImpl);
@@ -308,7 +319,10 @@ export async function rutasControl(req, env, url, p, m, H) {
       herramientas: HERRAMIENTAS.map((h) => h.function.name),
     });
   }
-  if (p === '/control/salud' && m === 'POST') return H.json({ ok: true, ...(await estadoServicios()) });
+  if (p === '/control/salud' && m === 'POST') {
+    await req.text().catch(() => '');
+    return H.json({ ok: true, ...(await estadoServicios(fetch, env)) });
+  }
   if (p === '/control/chat' && m === 'POST') {
     if (!env.HF_TOKEN) return H.json({ ok: false, error: 'falta_HF_TOKEN' }, 503);
     const b = await req.json().catch(() => ({}));

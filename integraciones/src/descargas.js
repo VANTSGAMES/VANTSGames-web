@@ -28,9 +28,13 @@ export function elegirRelease(releases, prefijo, patronAsset, patronSha) {
 }
 
 async function releases(repo, fetchImpl, token) {
-  const headers = { accept: 'application/vnd.github+json', 'user-agent': 'vants-descargas' };
-  if (token) headers.authorization = 'Bearer ' + token;
-  const r = await fetchImpl(GH + repo + '/releases?per_page=30', { headers, signal: AbortSignal.timeout(8000) });
+  const baseHeaders = { accept: 'application/vnd.github+json', 'user-agent': 'vants-descargas' };
+  const headers = token ? { ...baseHeaders, authorization: 'Bearer ' + token } : baseHeaders;
+  let r = await fetchImpl(GH + repo + '/releases?per_page=30', { headers, signal: AbortSignal.timeout(8000) });
+  // Si GITHUB_TOKEN caducó o fue revocado, reintenta sin cabecera para repos públicos.
+  if (r.status === 401 && token) {
+    r = await fetchImpl(GH + repo + '/releases?per_page=30', { headers: baseHeaders, signal: AbortSignal.timeout(8000) });
+  }
   if (!r.ok) throw new Error('github_' + r.status);
   return r.json();
 }
