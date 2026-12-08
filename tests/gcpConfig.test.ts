@@ -24,16 +24,16 @@ test("GCP project defaults point to semiotic-ion-508913-r1 and project number 23
   assert.notEqual(DEFAULT_GCP_PROJECT_ID, "gen-lang-client-0825603513");
 });
 
-test("Cloudflare Workers origins default to official vants.cc subdomains", () => {
+test("Cloudflare Workers origins default to the official vants.cc domain", () => {
   assert.equal(DEFAULT_SITE_URL, "https://vants.cc");
-  assert.equal(DEFAULT_INT_ORIGIN, "https://int.vants.cc");
+  assert.equal(DEFAULT_INT_ORIGIN, "https://vants.cc/int");
   assert.equal(DEFAULT_FN_ORIGIN, "https://fn.vants.cc");
   assert.equal(resolveIntegrationsOrigin("https://int.vants.cc///"), "https://int.vants.cc");
-  assert.equal(resolveIntegrationsOrigin(undefined), "https://int.vants.cc");
+  assert.equal(resolveIntegrationsOrigin(undefined), "https://vants.cc/int");
 });
 
-test("resolveProApiUrl routes to int.vants.cc in production and stays relative in dev", () => {
-  assert.equal(resolveProApiUrl("/api/pro/me", true), "https://int.vants.cc/pro/me");
+test("resolveProApiUrl routes to vants.cc/int in production and stays relative in dev", () => {
+  assert.equal(resolveProApiUrl("/api/pro/me", true), "https://vants.cc/int/pro/me");
   assert.equal(
     resolveProApiUrl("/api/pro/notes", true, "https://int.vants.cc/"),
     "https://int.vants.cc/pro/notes",
@@ -42,7 +42,7 @@ test("resolveProApiUrl routes to int.vants.cc in production and stays relative i
   assert.equal(resolveProApiUrl("/api/other", true), "/api/other");
 });
 
-test("resolveCommunityApiUrl routes all 5 community phases to int.vants.cc in production", () => {
+test("resolveCommunityApiUrl routes all 5 community phases to vants.cc/int in production", () => {
   const routes = [
     "/api/community/lfg?game=valorant",
     "/api/community/forum",
@@ -53,7 +53,7 @@ test("resolveCommunityApiUrl routes all 5 community phases to int.vants.cc in pr
     "/api/community/events",
   ];
   for (const r of routes) {
-    assert.equal(resolveCommunityApiUrl(r, true), `https://int.vants.cc${r.slice(4)}`);
+    assert.equal(resolveCommunityApiUrl(r, true), `https://vants.cc/int${r.slice(4)}`);
     assert.equal(resolveCommunityApiUrl(r, false), r);
   }
   assert.equal(resolveCommunityApiUrl("/api/runtime/config", true), "/api/runtime/config");

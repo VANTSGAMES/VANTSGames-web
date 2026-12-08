@@ -3,12 +3,14 @@
  * Sirve la web de una rama claude/* sin tocar producción:
  *   - estáticos de la rama (binding ASSETS, SPA fallback)
  *   - /api/*, /auth/*, /.well-known/*  → https://vants.cc (API real, solo lectura en la práctica)
- *   - /__int/*                         → https://int.vants.cc (servidor a servidor: sin CORS)
+ *   - /int/* (y el antiguo /__int/*)   → vants-integraciones, como vants.cc/int/* en producción
+ *   - /fn/*                            → vants-functions, como vants.cc/fn/* en producción
  *   - imágenes o rutas que la rama no trae → https://vants.cc
  * No guarda datos ni credenciales. La sesión de Google vuelve siempre a vants.cc.
  */
 const PROD = "https://vants.cc";
 const INT = "https://int.vants.cc";
+const FN = "https://fn.vants.cc";
 
 /**
  * Dentro de la zona vants.cc un Worker no puede pedir vants.cc ni int.vants.cc por URL
@@ -31,7 +33,9 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const p = url.pathname;
+    if (p.startsWith("/int/")) return proxy(req, INT + p.slice(4) + url.search, env.VANTS_INT);
     if (p.startsWith("/__int/")) return proxy(req, INT + p.slice(6) + url.search, env.VANTS_INT);
+    if (p.startsWith("/fn/")) return proxy(req, FN + p + url.search, env.VANTS_FN);
     if (p.startsWith("/api/") || p.startsWith("/auth/") || p.startsWith("/.well-known/")) return proxy(req, PROD + p + url.search, env.VANTS);
     const res = await env.ASSETS.fetch(req);
     // Lo que la rama no trae (p. ej. imágenes de producción) se pide a vants.cc.

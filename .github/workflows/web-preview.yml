@@ -44,7 +44,7 @@ jobs:
           VITE_AUTH_ENABLED: "1"
           VITE_ASSET_ORIGIN: ""
           VITE_FN_ORIGIN: https://fn.vants.cc
-          VITE_INT_ORIGIN: ${{ env.PREVIEW }}/__int
+          VITE_INT_ORIGIN: ${{ env.PREVIEW }}/int
           VITE_SITE_URL: https://vants.cc
           VITE_GOOGLE_CLOUD_PROJECT_ID: semiotic-ion-508913-r1
           VITE_GOOGLE_CLOUD_PROJECT_NUMBER: "238603325169"
@@ -61,7 +61,7 @@ jobs:
             "compatibility_date": "2026-09-22",
             "workers_dev": false,
             "routes": [{ "pattern": "preview.vants.cc", "custom_domain": true }],
-            "services": [{ "binding": "VANTS", "service": "vants" }, { "binding": "VANTS_INT", "service": "vants-integraciones" }],
+            "services": [{ "binding": "VANTS", "service": "vants" }, { "binding": "VANTS_INT", "service": "vants-integraciones" }, { "binding": "VANTS_FN", "service": "vants-functions" }],
             "assets": { "directory": "../dist-preview", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": true },
             "observability": { "enabled": true }
           }
@@ -84,6 +84,7 @@ jobs:
           done
           [ "$c" = 200 ] || { echo "/ -> $c"; exit 1; }
           curl -s -o /dev/null -w '/apps -> %{http_code}\n' "$PREVIEW/apps"
-          c=$(curl -s -o /dev/null -w '%{http_code}' "$PREVIEW/__int/salud"); echo "/__int/salud -> $c"; [ "$c" = 200 ] || { echo "Los datos de Integraciones no llegan a la vista previa"; exit 1; }
+          c=$(curl -s -o /dev/null -w '%{http_code}' "$PREVIEW/int/salud"); echo "/int/salud -> $c"; [ "$c" = 200 ] || { echo "Los datos de Integraciones no llegan a la vista previa"; exit 1; }
+          c=$(curl -s -o /dev/null -w '%{http_code}' "$PREVIEW/fn/linker/"); echo "/fn/linker/ -> $c"; [ "$c" = 200 ] || { echo "Las funciones no llegan a la vista previa"; exit 1; }
           c=$(curl -s -o /dev/null -w '%{http_code}' "$PREVIEW/api/tournaments"); echo "/api/tournaments -> $c"; [ "$c" = 200 ] || { echo "La API no llega a la vista previa"; exit 1; }
           echo "Vista previa: $PREVIEW  (rama ${GITHUB_REF_NAME})" >> "$GITHUB_STEP_SUMMARY"

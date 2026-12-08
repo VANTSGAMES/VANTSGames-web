@@ -283,7 +283,7 @@ export async function signOutGoogleWorkspace(): Promise<void> {
   }
 }
 
-/** Helper para llamar a /api/pro/* (int.vants.cc/pro/* en Cloudflare Workers o Express local en preview) usando el token de acceso de Google OAuth 2.0. */
+/** Helper para llamar a /api/pro/* (vants.cc/int/pro/* en Cloudflare Workers o Express local en preview) usando el token de acceso de Google OAuth 2.0. */
 export async function proApi<T>(
   path: string,
   opts: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown } = {},
