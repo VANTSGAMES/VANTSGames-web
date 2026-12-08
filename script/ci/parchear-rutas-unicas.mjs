@@ -96,7 +96,7 @@ export function parchear(codigo) {
 
 // CSP del Worker: Google Tag Manager. Si /lxic no sirve la etiqueta, el cargador que inyecta Cloudflare
 // recurre a www.googletagmanager.com/gtm.js, y la CSP lo bloqueaba: así no se medía nada.
-export const CSP_ANCLA = "script-src 'self' 'unsafe-inline' https://analytics.ahrefs.com";
+export const CSP_ANCLA = "script-src 'self' 'unsafe-inline' https://analytics.ahrefs.com https://unpkg.com";
 export const GTM = "https://www.googletagmanager.com";
 export function parchearCsp(codigo) {
   const linea = codigo.split("\n").find((l) => l.includes(CSP_ANCLA));
