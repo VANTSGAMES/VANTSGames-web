@@ -44,7 +44,7 @@ export default function JuegoPagina() {
 
   const buscar = (e: FormEvent) => {
     e.preventDefault();
-    navegar("/ranked" + (q.trim() ? "?q=" + encodeURIComponent(q.trim()) : ""));
+    navegar("/rankeds" + (q.trim() ? "?q=" + encodeURIComponent(q.trim()) : ""));
   };
 
   return (
@@ -54,7 +54,7 @@ export default function JuegoPagina() {
           {[["Inicio", "#inicio"], ["Torneos", "#torneos"], ["Clips", "#clips"], ["Lo último", "#ultimo"]].map(([t, h]) => (
             <a key={h} href={h}>{t}</a>
           ))}
-          <Link href="/ranked">Ranking</Link>
+          <Link href="/rankeds">Ranking</Link>
         </div>
       </nav>
 
@@ -97,7 +97,7 @@ export default function JuegoPagina() {
                       <span className="jp-podio-rango">Puesto libre</span>
                     </>
                   )}
-                  <Link href="/ranked" className="jp-podio-pie">Ranking</Link>
+                  <Link href="/rankeds" className="jp-podio-pie">Ranking</Link>
                 </div>
               );
             })}

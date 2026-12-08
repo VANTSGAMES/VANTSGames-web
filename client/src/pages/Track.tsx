@@ -65,7 +65,7 @@ function Buscador({ j }: { j?: DefJuego }) {
   const [q, setQ] = useState("");
   const buscar = (e: FormEvent) => {
     e.preventDefault();
-    navegar("/ranked" + (q.trim() ? "?q=" + encodeURIComponent(q.trim()) : ""));
+    navegar("/rankeds" + (q.trim() ? "?q=" + encodeURIComponent(q.trim()) : ""));
   };
   return (
     <form className="jp-buscar tk-buscar" role="search" onSubmit={buscar}>
@@ -188,7 +188,7 @@ function TrackerJuego({ j }: { j: DefJuego }) {
                     <span className="jp-podio-rango">{cargando ? "Cargando…" : "Puesto libre"}</span>
                   </>
                 )}
-                <Link href={p?.pid ? `/u/${p.pid}` : "/ranked"} className="jp-podio-pie">Clasificación</Link>
+                <Link href={p?.pid ? `/u/${p.pid}` : "/rankeds"} className="jp-podio-pie">Clasificación</Link>
               </div>
             ))}
           </div>
@@ -218,7 +218,7 @@ function TrackerJuego({ j }: { j: DefJuego }) {
           ) : (
             <p className="jp-vacio">{cargando ? "Cargando clasificación…" : `Aún no hay jugadores de ${j.nombre} en la clasificación.`}</p>
           )}
-          <Link href="/ranked" className="jp-panel-pie">Ver clasificación completa</Link>
+          <Link href="/rankeds" className="jp-panel-pie">Ver clasificación completa</Link>
         </div>
 
         <div id="clips" className="jp-panel">
@@ -269,7 +269,7 @@ function TrackerJuego({ j }: { j: DefJuego }) {
 
 /* Funciones + vista de perfil (sección «Unleash your winning potential» del diseño). */
 const FUNCIONES: [string, string][] = [
-  ["Página de perfil", "/track/mis-estadisticas"], ["Clasificación", "/ranked"], ["Estadísticas en vivo", "/track/mis-estadisticas"],
+  ["Página de perfil", "/track/mis-estadisticas"], ["Clasificación", "/rankeds"], ["Estadísticas en vivo", "/track/mis-estadisticas"],
   ["Cuentas vinculadas", "/perfil/cuentas"], ["Torneos", "/torneos"], ["Clips e Instant Replay", "/clipper"],
   ["Rankeds", "/rankeds"], ["Launcher VANTS PC", "/apps"], ["Verificación anti-cheat", "/apps"],
 ];

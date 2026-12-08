@@ -223,6 +223,8 @@ jobs:
           c=$(curl -s -A ci -o /dev/null -w '%{http_code}' $U/clipper/salud); [ "$c" = 200 ] || { echo "/clipper/salud -> $c"; ok=0; }
           c=$(curl -s -A ci -o bot.json -w '%{http_code}' $U/bot/salud); [ "$c" = 200 ] || { echo "/bot/salud -> $c"; ok=0; }
           c=$(curl -s -A ci -o /dev/null -w '%{http_code} %{redirect_url}' $U/ai); [ "$c" = "301 https://vants.cc/ai/" ] || { echo "/ai -> $c"; ok=0; }
+          # Google Analytics (Google tag gateway en /lxic): solo aviso, no revierte el despliegue si Google falla.
+          g=$(curl -s -A ci "$U/lxic/healthy"); [ "$g" = ok ] && echo "/lxic/healthy ok" || echo "::warning::/lxic/healthy -> ${g:0:80}"
           if [ $ok = 1 ]; then
             for W in vants-riot-verify vants-google-verify vants-sitemap vants-kick; do
               echo "Eliminando Worker obsoleto $W"

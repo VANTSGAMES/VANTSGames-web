@@ -25,7 +25,6 @@ const Equipos = lazy(() => import("./pages/Sala").then((m) => ({ default: m.Equi
 const EquipoDetalle = lazy(() => import("./pages/Sala").then((m) => ({ default: m.EquipoDetalle })));
 const EquipoVants = lazy(() => import("./pages/Sala").then((m) => ({ default: m.EquipoVants })));
 const JugadorDetalle = lazy(() => import("./pages/Sala").then((m) => ({ default: m.JugadorDetalle })));
-const Ranked = lazy(() => import("./pages/Sala").then((m) => ({ default: m.Ranked })));
 const ClipsPrivado = lazy(() => import("./pages/Comunidad").then((m) => ({ default: m.ClipsPrivado })));
 const Noticias = lazy(() => import("./pages/Comunidad").then((m) => ({ default: m.Noticias })));
 const NoticiaDetalle = lazy(() => import("./pages/Comunidad").then((m) => ({ default: m.NoticiaDetalle })));
@@ -91,8 +90,9 @@ function Rutas() {
           <Route path="/equipos/:slug" component={EquipoDetalle} />
           <Route path="/equipo-vants" component={EquipoVants} />
           <Route path="/jugadores/:slug" component={JugadorDetalle} />
-          <Route path="/ranking">{() => <Redirect to="/ranked" replace />}</Route>
-          <Route path="/ranked" component={Ranked} />
+          {/* /ranked y /ranking se unieron con /rankeds (rangos + podio + clasificación); se conserva ?q= */}
+          <Route path="/ranking">{() => <Redirect to={"/rankeds" + window.location.search} replace />}</Route>
+          <Route path="/ranked">{() => <Redirect to={"/rankeds" + window.location.search} replace />}</Route>
           <Route path="/torneos">{() => <Privado what="los torneos"><TorneosLista /></Privado>}</Route>
           <Route path="/torneos/competir">{() => <Privado what="los torneos"><TorneosLista competir /></Privado>}</Route>
           <Route path="/torneos/crear">{() => <Privado what="la creación de torneos"><CrearTorneo /></Privado>}</Route>

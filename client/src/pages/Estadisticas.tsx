@@ -151,7 +151,7 @@ export function EstadisticasCircuito() {
       <ParrillaJuegos />
 
       {/* CS2 · FACEIT */}
-      <Section id="juego-cs2" eyebrow="Counter-Strike 2 · FACEIT" title={<>CS2 con <span style={{ color: "var(--rojo)" }}>FACEIT</span></>} more={{ to: "/ranked", label: "Ranking del circuito" }}>
+      <Section id="juego-cs2" eyebrow="Counter-Strike 2 · FACEIT" title={<>CS2 con <span style={{ color: "var(--rojo)" }}>FACEIT</span></>} more={{ to: "/rankeds", label: "Ranking del circuito" }}>
         <div className="grid gap-4">
           <PanelFaceit />
           {e && e.recientes.length > 0 && (
@@ -188,7 +188,7 @@ export function EstadisticasCircuito() {
             </div>
             <div className="grid gap-3">
               <Link href="/perfil/cuentas" className="btn btn-rojo w-full">Vincular cuentas</Link>
-              <Link href="/ranked" className="btn w-full">Ver ranking</Link>
+              <Link href="/rankeds" className="btn w-full">Ver ranking</Link>
             </div>
           </div>
         </div>

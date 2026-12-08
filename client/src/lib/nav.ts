@@ -22,7 +22,7 @@ export const NAV: NavGroup[] = [
     ],
   },
   { label: "Social", base: "/comunidad", links: [] },
-  { label: "Ranking", base: "/ranked", links: [] },
+  { label: "Ranking", base: "/rankeds", links: [] },
   { label: "Miembros", base: "/sala", links: [] },
   { label: "Patrocinantes", base: "/patrocinadores", links: [] },
 ];

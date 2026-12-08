@@ -181,7 +181,8 @@ export function RankingVants({ embedded = false }: { embedded?: boolean }) {
   const cuentasQ = useApi<{ jugadores: { pid: string; nick: string; avatar: string | null; sello?: string | null; fundador?: boolean }[] }>("/int/jugadores");
   const perfilPropio = useApi<{ nickname: string | null }>("/api/account/perfil", { auth: true, enabled: status === "autenticado" });
   const [tab, setTab] = useState<"faceit" | "xp">("faceit");
-  const [busqueda, setBusqueda] = useState("");
+  // El buscador de VANTS Track y de cada juego llega con ?q=nombre.
+  const [busqueda, setBusqueda] = useState(() => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("q") || ""));
   const [teamFilter, setTeamFilter] = useState<TeamPresenceFilter>("todos");
   const [sort, setSort] = useState<RankingSort>("elo");
 
