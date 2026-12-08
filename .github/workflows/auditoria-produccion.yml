@@ -20,7 +20,7 @@ jobs:
       - run: node produccion.mjs
         working-directory: script/auditoria
         env:
-          BASE: https://preview.vants.cc
+          BASE: https://vants.cc
           RUTAS: /track,/track/mis-estadisticas,/perfil,/perfil/cuentas,/perfil/estadisticas,/torneos,/entrar
       - name: Informe
         if: always()
