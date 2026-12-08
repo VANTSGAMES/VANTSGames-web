@@ -133,7 +133,7 @@ const SUB = [["Inicio", "#inicio"], ["Torneos", "#torneos"], ["Ranking", "/ranki
       ))}
       {ultimos.length === 0 && [0, 1, 2].map((i) => (
         <a href={i === 0 ? `/torneos?juego=${j.slug}` : i === 1 ? "/ranking" : "https://clipper.vants.cc"} class="group relative block aspect-[4/5] overflow-hidden rounded-2xl border border-linea no-underline" data-aparece data-inclina style={`--retraso:${i * 80}ms`}>
-          <img src={i === 0 ? `/img/juegos/${j.slug}.webp` : i === 1 ? "/img/arena.webp" : "/img/setup.webp"} alt="" class="absolute inset-0 size-full object-cover opacity-70 transition duration-500 group-hover:scale-105" loading="lazy" />
+          <img src={i === 0 ? `/img/juegos/${j.slug}.webp` : "/img/setup.webp"} alt="" class="absolute inset-0 size-full object-cover opacity-70 transition duration-500 group-hover:scale-105" loading="lazy" />
           <span class="absolute inset-0 bg-gradient-to-t from-negro to-transparent"></span>
           <span class="absolute inset-x-5 bottom-5 font-display text-[26px] font-extrabold text-white uppercase">{["Torneos de " + j.corto, "Sube en el ranking", "Sube tus clips"][i]}</span>
         </a>
