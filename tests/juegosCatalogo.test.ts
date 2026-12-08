@@ -85,9 +85,18 @@ test("La portada incluye la franja VANTS Shield y el catálogo «Todos los juego
     "torneosPorJuego(",
     "estado=ongoing",
     "estado=upcoming",
-    "buildTorneosPath(j.slug)",
+    "href={`/juegos/${j.slug}`}",
     "Torneos activos",
   ]) {
     assert.ok(home.includes(texto), `Home.tsx debe incluir ${texto}`);
   }
+});
+
+test("Cada juego tiene su página dentro de vants.cc (/juegos/:slug), traída de nueva.vants.cc", () => {
+  const app = fs.readFileSync(path.resolve("client/src/App.tsx"), "utf8");
+  assert.ok(app.includes('path="/juegos/:slug"'), "Falta la ruta /juegos/:slug");
+  assert.ok(app.includes('path="/app"'), "/app (enlace de nueva.vants.cc) debe llevar a /apps");
+  const pag = fs.readFileSync(path.resolve("client/src/pages/JuegoPagina.tsx"), "utf8");
+  for (const t of ['data-testid="juego-hero"', 'data-testid="juego-podio"', 'id="torneos"', 'id="clips"', 'id="ultimo"']) assert.ok(pag.includes(t), `JuegoPagina debe incluir ${t}`);
+  assert.equal(/https?:\/\/[a-z.]*vants\.cc/.test(pag), false, "La página de juego no debe enlazar a otras webs");
 });

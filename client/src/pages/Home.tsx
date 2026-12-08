@@ -7,7 +7,6 @@ import { compacto } from "@/lib/portada";
 import { rangoDeXp } from "@/lib/rangos";
 import { useAuth } from "@/lib/auth";
 import { JUEGOS, ordenarJuegos, torneosPorJuego, type OrdenJuegos } from "@/lib/juegos";
-import { buildTorneosPath } from "@/lib/urlFilters";
 
 /* ============================================================
    Portada VANTS · v5 (estilo "arena de país")
@@ -288,7 +287,7 @@ function Catalogo({ activos }: { activos: Record<string, number> }) {
           const n = activos[j.slug] || 0;
           return (
             <li key={j.slug}>
-              <Link href={buildTorneosPath(j.slug)} className="a5-cat-enlace" data-juego={j.slug}>
+              <Link href={`/juegos/${j.slug}`} className="a5-cat-enlace" data-juego={j.slug}>
                 <span className="a5-portada">
                   <img src={pub(j.img || "")} alt="" loading="lazy" />
                   {n > 0 && <span className="a5-cat-activos"><i aria-hidden />{n} {n === 1 ? "torneo" : "torneos"}</span>}
