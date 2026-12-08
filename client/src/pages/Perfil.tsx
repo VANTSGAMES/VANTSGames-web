@@ -7,11 +7,11 @@ import { Sello3D, SelloAvatar } from "@/components/Insignia3D";
 import { useVitrinaGuardada } from "@/components/VitrinaInsignias";
 import { TarjetaEpic } from "@/components/Fortnite";
 import { ValorantValoTracker, DISCORD_VANTS } from "./Juegos";
-import { Link, useParams } from "wouter";
+import { Link, useLocation, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
 import { api, pub } from "@/lib/api";
-import { useAuth, AUTH0_DOMAIN, AUTH0_CLIENT_ID, AUTH_CORREO_DISPONIBLE } from "@/lib/auth";
+import { useAuth, AUTH0_DOMAIN, AUTH0_CLIENT_ID } from "@/lib/auth";
 import { buildDiscordStartUrl } from "@/lib/vantsIdentity";
 import { useMembresia } from "@/lib/useMembresia";
 import { rangoDeXp } from "@/lib/rangos";
@@ -930,12 +930,71 @@ function FraseRotativa() {
   );
 }
 
+const ERR_OTP: Record<string, string> = {
+  email_invalido: "Escribe un correo electrónico válido.",
+  demasiados_intentos: "Demasiados intentos. Espera unos minutos antes de pedir otro código.",
+  codigo_invalido: "El código no coincide. Revísalo e inténtalo de nuevo.",
+  codigo_expirado: "El código caducó. Solicita uno nuevo.",
+  sin_resend: "El envío de correos está temporalmente desactivado. Entra con Discord o Google.",
+};
+
 export function Acceso({ modo }: { modo: "entrar" | "registro" | "recuperar" }) {
-  const { status, user, login, signingIn, authError } = useAuth();
+  const [, navegar] = useLocation();
+  const { status, user, login, refreshSession, signingIn, authError } = useAuth();
   const [email, setEmail] = useState("");
+  const [otpEmail, setOtpEmail] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [otpStep, setOtpStep] = useState<"email" | "code">("email");
+  const [otpSt, setOtpSt] = useState<{ k: "idle" | "busy" | "error"; m?: string }>({ k: "idle" });
   const [st, setSt] = useState<{ k: "idle" | "enviando" | "ok" | "error"; m?: string }>({ k: "idle" });
   const titulos = { entrar: "Entra a VANTS", registro: "Únete a VANTS", recuperar: "Recuperar contraseña" };
-  const correoListo = AUTH_CORREO_DISPONIBLE && status !== "cargando";
+  const enviarOtp = async (e: FormEvent) => {
+    e.preventDefault();
+    const clean = otpEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+      setOtpSt({ k: "error", m: ERR_OTP.email_invalido });
+      return;
+    }
+    setOtpSt({ k: "busy" });
+    try {
+      const r = await fetch("/auth/email/start", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ email: clean }),
+      });
+      const d = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!r.ok || !d.ok) throw new Error(d.error || `http_${r.status}`);
+      setOtpStep("code");
+      setOtpSt({ k: "idle" });
+    } catch (err: any) {
+      setOtpSt({ k: "error", m: ERR_OTP[err?.message] || "No se pudo enviar el código (" + (err?.message || "error") + ")." });
+    }
+  };
+  const verificarOtp = async (e: FormEvent) => {
+    e.preventDefault();
+    const cleanCode = otpCode.replace(/\s+/g, "");
+    if (cleanCode.length < 4) {
+      setOtpSt({ k: "error", m: "Introduce el código de 6 dígitos que llegó a tu correo." });
+      return;
+    }
+    setOtpSt({ k: "busy" });
+    try {
+      const r = await fetch("/auth/email/verify", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ email: otpEmail.trim().toLowerCase(), code: cleanCode }),
+      });
+      const d = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!r.ok || !d.ok) throw new Error(d.error || `http_${r.status}`);
+      const ok = await refreshSession();
+      if (ok) navegar("/perfil");
+      else window.location.assign("/perfil");
+    } catch (err: any) {
+      setOtpSt({ k: "error", m: ERR_OTP[err?.message] || "No se pudo verificar el código (" + (err?.message || "error") + ")." });
+    }
+  };
   const recuperar = async (e: FormEvent) => {
     e.preventDefault();
     setSt({ k: "enviando" });
@@ -1015,23 +1074,67 @@ export function Acceso({ modo }: { modo: "entrar" | "registro" | "recuperar" }) 
               </button>
             </div>
 
-            <div className="ac-sep">O con tu correo</div>
+            <div className="ac-sep">O con código a tu correo</div>
 
-            {correoListo ? (
-              <div className="ac-par">
-                <button type="button" className="ac-btn ac-correo-par" onClick={() => login({ correo: true, returnTo: "/perfil" })} data-testid="button-acceso-correo">
-                  Entrar
+            {otpStep === "email" ? (
+              <form onSubmit={enviarOtp} className="grid gap-2.5" data-testid="form-acceso-otp-email">
+                <input
+                  type="email"
+                  className="input"
+                  required
+                  value={otpEmail}
+                  onChange={(e) => setOtpEmail(e.target.value)}
+                  placeholder="tu@correo.com"
+                  autoComplete="email"
+                  aria-label="Correo electrónico"
+                  data-testid="input-otp-email"
+                />
+                <button
+                  type="submit"
+                  className="ac-btn ac-correo-par w-full justify-center"
+                  disabled={otpSt.k === "busy"}
+                  data-testid="button-acceso-correo"
+                >
+                  {otpSt.k === "busy" ? "Enviando código…" : modo === "registro" ? "Crear cuenta con correo" : "Enviar código de acceso"}
                 </button>
-                <button type="button" className="ac-btn ac-correo-par" onClick={() => login({ correo: true, signup: true, returnTo: "/perfil" })} data-testid="button-registro-correo">
-                  Crear cuenta
-                </button>
-              </div>
+              </form>
             ) : (
-              <p className="ac-aviso muted">El acceso con correo llega pronto; por ahora entra con Google.</p>
+              <form onSubmit={verificarOtp} className="grid gap-2.5" data-testid="form-acceso-otp-code">
+                <p className="small muted" style={{ textAlign: "center" }}>
+                  Enviamos un código de 6 dígitos a <b style={{ color: "var(--gris-1)" }}>{otpEmail.trim()}</b>
+                </p>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9 ]*"
+                  maxLength={8}
+                  className="input num"
+                  style={{ textAlign: "center", letterSpacing: "0.24em", fontSize: "1.1rem" }}
+                  required
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value)}
+                  placeholder="000000"
+                  autoComplete="one-time-code"
+                  aria-label="Código de verificación"
+                  data-testid="input-otp-code"
+                />
+                <div className="ac-par">
+                  <button type="submit" className="btn btn-rojo justify-center" disabled={otpSt.k === "busy"} data-testid="button-verificar-otp">
+                    {otpSt.k === "busy" ? "Verificando…" : "Entrar"}
+                  </button>
+                  <button
+                    type="button"
+                    className="ac-btn ac-correo-par"
+                    onClick={() => { setOtpStep("email"); setOtpCode(""); setOtpSt({ k: "idle" }); }}
+                  >
+                    Cambiar correo
+                  </button>
+                </div>
+              </form>
             )}
 
+            {otpSt.k === "error" && <p className="ac-aviso" data-tipo="error" role="alert">{otpSt.m}</p>}
             {authError && <p className="ac-aviso" data-tipo="error" role="alert">{authError}</p>}
-            <Link href="/recuperar" className="ac-pie">¿Olvidaste tu contraseña?</Link>
           </div>
         )}
 

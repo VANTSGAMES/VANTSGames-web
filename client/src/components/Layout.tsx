@@ -120,11 +120,12 @@ function EnlacePublicar() {
 function SaldoChip() {
   const q = useApi<{ saldo: number; ilimitado?: boolean }>("/int/creditos", { auth: true });
   const saldo = q.data?.saldo;
-  if (saldo == null) return null;
+  if (saldo == null && !q.data?.ilimitado) return null;
+  const ilimitado = Boolean(q.data?.ilimitado);
   return (
-    <Link href="/perfil/creditos" className="btn btn-sm btn-ghost" title="Créditos VANTS · ver saldo y bono diario" data-testid="chip-saldo">
+    <Link href="/perfil/creditos" className="btn btn-sm btn-ghost" title={ilimitado ? "Créditos ilimitados (organización)" : "Créditos VANTS · ver saldo y bono diario"} data-testid="chip-saldo">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 8v8M9.5 10.5h5M9.5 13.5h5" /></svg>
-      <span className="num">{compacto(saldo)}</span>
+      <span className="num">{ilimitado ? "∞" : compacto(saldo ?? 0)}</span>
     </Link>
   );
 }

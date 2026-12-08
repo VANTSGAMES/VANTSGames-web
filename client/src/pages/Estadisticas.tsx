@@ -15,6 +15,7 @@ import { Section } from "@/components/ui-vants";
 import { PanelFaceit, useYo, type Partida } from "./PerfilFaceit";
 import { PanelValorantPerfil } from "./Juegos";
 import { PanelFortnite, useCuentaEpic } from "@/components/Fortnite";
+import { useApi } from "@/lib/useApi";
 import { JUEGOS } from "@/lib/juegos";
 import { pub } from "@/lib/api";
 
@@ -113,15 +114,28 @@ function HistorialPartidas({ partidas }: { partidas: Partida[] }) {
 export function EstadisticasCircuito() {
   const yo = useYo();
   const epic = useCuentaEpic();
+  const riot = useApi<{ valorant?: { tier?: string | null; region?: string | null } | null }>("/int/riot", { auth: true });
   const faceit = yo.data?.faceit ?? null;
-  const vinculado = yo.data?.faceit_vinculado ?? false;
+  const valo = riot.data?.valorant ?? null;
+  const faceitVinculado = yo.data?.faceit_vinculado ?? false;
+  const valoVinculado = Boolean(valo?.tier);
+  const epicVinculado = Boolean(epic.data?.vinculada);
+  const vinculado = faceitVinculado || valoVinculado || epicVinculado;
   const e = faceit?.estadisticas ?? null;
-  const cifras: [ReactNode, string][] = [
-    [<>{fmt(e?.partidas)}</>, "Partidas de CS2 · FACEIT"],
-    [<>{fmt(e?.winrate, " %")}</>, "Victorias en CS2"],
-    [<>{fmt(e?.kd)}</>, "K/D medio en CS2"],
-    [<>{fmt(e?.racha)}</>, "Racha actual"],
-  ];
+  const fn = epic.data?.stats ?? null;
+  const cifras: [ReactNode, string][] = faceitVinculado
+    ? [
+        [<>{fmt(e?.partidas)}</>, "Partidas de CS2 · FACEIT"],
+        [<>{fmt(e?.winrate, " %")}</>, "Victorias en CS2"],
+        [<>{fmt(e?.kd)}</>, "K/D medio en CS2"],
+        [<>{valo?.tier ? valo.tier : fmt(e?.racha)}</>, valo?.tier ? "Rango VALORANT" : "Racha actual"],
+      ]
+    : [
+        [<>{valo?.tier || "—"}</>, valo?.region ? `VALORANT · ${valo.region.toUpperCase()}` : "Rango VALORANT"],
+        [<>{fmt(fn?.victorias)}</>, "Victorias Fortnite"],
+        [<>{fmt(e?.partidas)}</>, "Partidas CS2 · FACEIT"],
+        [<>{fmt(e?.kd)}</>, "K/D medio CS2"],
+      ];
   return (
     <div>
       {/* Cabecera estilo tracker */}
@@ -143,8 +157,8 @@ export function EstadisticasCircuito() {
             <div key={i} className="a4-cifra"><div className="a4-cifra-n">{v}</div><div className="small muted">{l}</div></div>
           ))}
         </div>
-        {!vinculado && !yo.isLoading && (
-          <p className="small muted mt-3">Sin cuentas vinculadas mostramos guiones. Conecta FACEIT, Riot y Epic en <Link href="/perfil/cuentas" className="link-arrow">Cuentas vinculadas</Link> y tus estadísticas aparecen aquí.</p>
+        {!vinculado && !yo.isLoading && !riot.isLoading && (
+          <p className="small muted mt-3">Sin cuentas vinculadas mostramos guiones. Conecta FACEIT, Discord/ValoTracker y Epic en <Link href="/perfil/cuentas" className="link-arrow">Cuentas vinculadas</Link> y tus estadísticas aparecen aquí.</p>
         )}
       </div>
 

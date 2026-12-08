@@ -50,12 +50,20 @@ async function asegurar(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS integ_foto (pid TEXT PRIMARY KEY, mime TEXT, datos TEXT, url TEXT, actualizado TEXT NOT NULL DEFAULT (datetime('now')))"),
   ]);
 }
+async function asegurarColumna(db, tabla, columna, tipo) {
+  const info = await db.prepare(`PRAGMA table_info(${tabla})`).all().catch(() => ({ results: [] }));
+  const cols = (info.results || []).map((r) => String(r.name || '').toLowerCase());
+  if (cols.length && !cols.includes(columna.toLowerCase())) {
+    await db.prepare(`ALTER TABLE ${tabla} ADD COLUMN ${columna} ${tipo}`).run().catch(() => null);
+  }
+}
+
 let listo = false;
 async function preparar(env) {
   if (listo) return;
   await asegurar(env.DB);
-  await env.DB.prepare('ALTER TABLE integ_clips ADD COLUMN video TEXT').run().catch(() => null); // ya existe
-  await env.DB.prepare('ALTER TABLE perfiles_publicos ADD COLUMN banner TEXT').run().catch(() => null); // ya existe
+  await asegurarColumna(env.DB, 'integ_clips', 'video', 'TEXT');
+  await asegurarColumna(env.DB, 'perfiles_publicos', 'banner', 'TEXT');
   listo = true;
 }
 

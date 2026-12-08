@@ -140,6 +140,8 @@ export async function discordIdsDe(db, subs) {
   const q = lista.map(() => '?').join(',');
   const links = await db.prepare(`SELECT platform_user_id FROM vants_links WHERE platform = 'discord' AND platform_user_id IS NOT NULL AND auth0_sub IN (${q})`).bind(...lista).all().catch(() => ({ results: [] }));
   for (const l of links.results || []) ids.add(String(l.platform_user_id));
+  const idents = await db.prepare(`SELECT provider_sub FROM integ_auth_identities WHERE provider = 'discord' AND provider_sub IS NOT NULL AND canonical_sub IN (${q})`).bind(...lista).all().catch(() => ({ results: [] }));
+  for (const i of idents.results || []) if (/^\d{5,25}$/.test(String(i.provider_sub))) ids.add(String(i.provider_sub));
   const pl = await db.prepare(`SELECT discord_user_id, auth_user_id FROM players WHERE auth0_sub IN (${q})`).bind(...lista).all().catch(() => ({ results: [] }));
   for (const p of pl.results || []) {
     if (p.discord_user_id) ids.add(String(p.discord_user_id));

@@ -29,7 +29,11 @@ let comunidadLista = false;
 async function prepararComunidad(db) {
   if (comunidadLista) return;
   await asegurarEmail(db);
-  await db.prepare('ALTER TABLE pt_torneos ADD COLUMN creador_sub TEXT').run().catch(() => null); // ya existe
+  const info = await db.prepare('PRAGMA table_info(pt_torneos)').all().catch(() => ({ results: [] }));
+  const cols = (info.results || []).map((r) => String(r.name || '').toLowerCase());
+  if (cols.length && !cols.includes('creador_sub')) {
+    await db.prepare('ALTER TABLE pt_torneos ADD COLUMN creador_sub TEXT').run().catch(() => null);
+  }
   comunidadLista = true;
 }
 

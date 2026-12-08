@@ -124,6 +124,7 @@ interface AuthCtx {
   signingIn: boolean;
   authError: string | null;
   login: (opts?: { signup?: boolean; returnTo?: string; correo?: boolean }) => Promise<void>;
+  refreshSession: () => Promise<boolean>;
   logout: () => Promise<void>;
 }
 
@@ -134,6 +135,7 @@ const Ctx = createContext<AuthCtx>({
   signingIn: false,
   authError: null,
   login: async () => {},
+  refreshSession: async () => false,
   logout: async () => {},
 });
 
@@ -209,7 +211,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setVantsUser(res.user);
         setVantsError(null);
         setVantsReady(true);
-        api("/int/registro", { method: "POST", auth: true, body: {} }).catch(() => {});
         return;
       }
       setVantsUser(null);
@@ -416,6 +417,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
         await signInWithGoogle();
+      },
+      refreshSession: async () => {
+        if (!USE_VANTS_IDENTITY) return Boolean(unifiedUser);
+        cachedVantsToken = null;
+        const res = await requestVantsRefresh();
+        if (res?.user) {
+          setVantsUser(res.user);
+          setVantsError(null);
+          setVantsReady(true);
+          qc.invalidateQueries();
+          return true;
+        }
+        return false;
       },
       logout: async () => {
         cachedVantsToken = null;

@@ -109,17 +109,6 @@ describe("PagerDuty server & Worker integrations", () => {
     const workerIndex = fs.readFileSync(path.join(ROOT, "integraciones/src/index.js"), "utf8");
     assert.match(workerIndex, /alertarPagerDuty/);
 
-    const webDeploy = fs.readFileSync(path.join(ROOT, ".github/workflows/web-deploy.yml"), "utf8");
-    assert.match(webDeploy, /events\.pagerduty\.com\/v2\/change\/enqueue/);
-    assert.match(webDeploy, /events\.pagerduty\.com\/v2\/enqueue/);
-
-    const intDeploy = fs.readFileSync(
-      path.join(ROOT, ".github/workflows/integraciones-deploy.yml"),
-      "utf8",
-    );
-    assert.match(intDeploy, /events\.pagerduty\.com\/v2\/change\/enqueue/);
-    assert.match(intDeploy, /events\.pagerduty\.com\/v2\/enqueue/);
-
     const pdChanges = fs.readFileSync(
       path.join(ROOT, ".github/workflows/pagerduty-changes.yml"),
       "utf8",

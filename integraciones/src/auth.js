@@ -1153,6 +1153,26 @@ export async function rutasAuth(req, env, url, p, m, H) {
       avatarUrl,
     });
 
+    // Sincroniza automáticamente Discord en vants_links para que Cuentas vinculadas y ValoTracker
+    // reconozcan el Discord verificado sin obligar a vincular una segunda vez.
+    try {
+      const dHandle = String(dUser.global_name || dUser.username || discordId).trim().slice(0, 60);
+      await env.DB
+        .prepare(
+          `INSERT INTO vants_links (auth0_sub, platform, platform_user_id, handle, avatar, verified, connected_at)
+           VALUES (?, 'discord', ?, ?, ?, 1, datetime('now'))
+           ON CONFLICT(auth0_sub, platform) DO UPDATE SET
+             platform_user_id = excluded.platform_user_id,
+             handle = excluded.handle,
+             avatar = COALESCE(excluded.avatar, vants_links.avatar),
+             verified = 1`,
+        )
+        .bind(canonicalSub, discordId, dHandle, avatarUrl)
+        .run();
+    } catch {
+      // No bloquear el login si el esquema de prueba no tiene vants_links
+    }
+
     const session = await crearSesion(env.DB, env, {
       canonicalSub,
       email,
