@@ -12,12 +12,21 @@
 //   VANTS_AUTH_ISSUER           "https://vants.cc"
 //   GOOGLE_OAUTH_CLIENT_ID      "238603325169-k1kv9sd18gj09skun2570etpdnnkqj5b.apps.googleusercontent.com"
 //   GOOGLE_OAUTH_REDIRECT_URI   "https://vants.cc/auth/google/callback"
+//
+// Inicio de sesión con Discord (opcional; sin estos secretos /auth/discord/start vuelve a /entrar con aviso):
+//   DISCORD_CLIENT_ID           id de la aplicación de Discord (secreto o variable)
+//   DISCORD_CLIENT_SECRET       secreto OAuth2 de la aplicación de Discord
+//   DISCORD_REDIRECT_URI        (opcional) por defecto SITE_URL + "/auth/discord/callback"
 
 import { asegurarEmail, enviarEmail, guardarEmailSub, plantillaEmail } from './email.js';
 
 const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
+const DISCORD_AUTH_URL = 'https://discord.com/oauth2/authorize';
+const DISCORD_TOKEN_URL = 'https://discord.com/api/oauth2/token';
+const DISCORD_USER_URL = 'https://discord.com/api/users/@me';
+const DISCORD_SCOPES = ['identify', 'email'];
 
 const ACCESS_TTL_SEC = 3600;             // 1 hora
 const REFRESH_TTL_SEC = 30 * 24 * 3600;  // 30 días
@@ -540,7 +549,18 @@ export async function resolverSubCanonico(db, { provider, providerSub, email, na
   }
 
   let canonicalSub;
-  if (provider === 'google') {
+  if (provider === 'discord') {
+    // Si ese Discord ya estaba vinculado (OAuth del linker) a una cuenta de VANTS, entra en esa cuenta.
+    const vinculado = await db
+      .prepare("SELECT auth0_sub FROM vants_links WHERE platform = 'discord' AND platform_user_id = ? ORDER BY verified DESC, connected_at DESC LIMIT 1")
+      .bind(pSub)
+      .first()
+      .catch(() => null);
+    if (vinculado && vinculado.auth0_sub) canonicalSub = String(vinculado.auth0_sub);
+  }
+  if (canonicalSub) {
+    // ya resuelto por un vínculo previo
+  } else if (provider === 'google') {
     // Coincide 1:1 con el auth0_sub histórico de los usuarios de Google en vants-db.
     canonicalSub = 'google-oauth2|' + pSub;
   } else {
@@ -1024,6 +1044,138 @@ export async function rutasAuth(req, env, url, p, m, H) {
     headers.append('set-cookie', formatCookie(COOKIE_OIDC, '', cookieOpts(env, 0)));
     headers.append('set-cookie', formatCookie(COOKIE_RT, session.refreshToken, cookieOpts(env, REFRESH_TTL_SEC)));
 
+    return new Response(null, { status: 302, headers });
+  }
+
+  if (p === '/auth/discord/start' && m === 'GET') {
+    const clientId = env.DISCORD_CLIENT_ID;
+    const siteBase = (env.SITE_URL || 'https://vants.cc').replace(/\/$/, '');
+    if (!clientId || !env.DISCORD_CLIENT_SECRET || !env.VANTS_AUTH_PRIVATE_JWK) {
+      // Vuelve a /entrar con un aviso legible en lugar de mostrar un error en bruto.
+      return new Response(null, {
+        status: 302,
+        headers: { location: `${siteBase}/entrar?auth_error=discord_no_configurado`, 'cache-control': 'no-store' },
+      });
+    }
+    const redirectUri = env.DISCORD_REDIRECT_URI || (siteBase + '/auth/discord/callback');
+    const state = randomB64u(24);
+    const signedState = await firmarEstadoOidc(
+      {
+        state,
+        proveedor: 'discord',
+        returnTo: safeReturnTo(url.searchParams.get('returnTo')),
+        native: url.searchParams.get('native') === '1',
+        exp: Date.now() + OIDC_STATE_TTL_SEC * 1000,
+      },
+      env,
+    );
+    const dUrl = new URL(DISCORD_AUTH_URL);
+    dUrl.searchParams.set('client_id', clientId);
+    dUrl.searchParams.set('redirect_uri', redirectUri);
+    dUrl.searchParams.set('response_type', 'code');
+    dUrl.searchParams.set('scope', DISCORD_SCOPES.join(' '));
+    dUrl.searchParams.set('state', state);
+    dUrl.searchParams.set('prompt', 'none');
+    return new Response(null, {
+      status: 302,
+      headers: {
+        location: dUrl.toString(),
+        'set-cookie': formatCookie(COOKIE_OIDC, signedState, cookieOpts(env, OIDC_STATE_TTL_SEC)),
+        'cache-control': 'no-store',
+      },
+    });
+  }
+
+  if (p === '/auth/discord/callback' && m === 'GET') {
+    const siteBase = (env.SITE_URL || 'https://vants.cc').replace(/\/$/, '');
+    const failRedirect = (reason) => new Response(null, {
+      status: 302,
+      headers: {
+        location: `${siteBase}/entrar?auth_error=${encodeURIComponent(reason)}`,
+        'set-cookie': formatCookie(COOKIE_OIDC, '', cookieOpts(env, 0)),
+        'cache-control': 'no-store',
+      },
+    });
+
+    const errParam = url.searchParams.get('error');
+    if (errParam) return failRedirect(errParam === 'access_denied' ? 'discord_cancelado' : 'discord_error');
+    if (!env.DISCORD_CLIENT_ID || !env.DISCORD_CLIENT_SECRET) return failRedirect('discord_no_configurado');
+
+    const code = url.searchParams.get('code');
+    const stateParam = url.searchParams.get('state');
+    const cookies = parseCookies(req);
+    if (!code || !stateParam || !cookies[COOKIE_OIDC]) return failRedirect('estado_invalido');
+
+    let st;
+    try {
+      st = await verificarEstadoOidc(cookies[COOKIE_OIDC], env);
+    } catch {
+      return failRedirect('estado_invalido');
+    }
+    if (st.proveedor !== 'discord') return failRedirect('estado_invalido');
+    if (!timingSafeEqualStr(st.state, stateParam)) return failRedirect('estado_mismatch');
+
+    const redirectUri = env.DISCORD_REDIRECT_URI || (siteBase + '/auth/discord/callback');
+    const tokenRes = await fetch(DISCORD_TOKEN_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: redirectUri,
+        client_id: env.DISCORD_CLIENT_ID,
+        client_secret: env.DISCORD_CLIENT_SECRET,
+      }),
+    }).catch(() => null);
+    if (!tokenRes || !tokenRes.ok) return failRedirect('intercambio_discord');
+    const tokenJson = await tokenRes.json().catch(() => null);
+    if (!tokenJson || !tokenJson.access_token) return failRedirect('intercambio_discord');
+
+    const userRes = await fetch(DISCORD_USER_URL, {
+      headers: { authorization: `Bearer ${tokenJson.access_token}`, accept: 'application/json' },
+    }).catch(() => null);
+    const dUser = userRes && userRes.ok ? await userRes.json().catch(() => null) : null;
+    if (!dUser || !/^\d{5,25}$/.test(String(dUser.id || ''))) return failRedirect('discord_usuario');
+
+    const discordId = String(dUser.id);
+    // Solo se usa el correo si Discord lo marca como verificado (evita unir cuentas ajenas).
+    const email = dUser.verified === true && dUser.email ? String(dUser.email) : null;
+    const name = String(dUser.global_name || dUser.username || '').trim().slice(0, 40) || null;
+    const avatarUrl = dUser.avatar && /^[a-z0-9_]+$/i.test(String(dUser.avatar))
+      ? `https://cdn.discordapp.com/avatars/${discordId}/${dUser.avatar}.png?size=256`
+      : null;
+
+    const canonicalSub = await resolverSubCanonico(env.DB, {
+      provider: 'discord',
+      providerSub: discordId,
+      email,
+      name,
+      avatarUrl,
+    });
+
+    const session = await crearSesion(env.DB, env, {
+      canonicalSub,
+      email,
+      name,
+      avatarUrl,
+      userAgent: req.headers.get('user-agent') || '',
+      amr: ['discord_oauth'],
+    });
+
+    if (st.native) {
+      const appCallback =
+        'cc.vants.app://auth-callback?rt=' +
+        encodeURIComponent(session.refreshToken) +
+        '&returnTo=' +
+        encodeURIComponent(safeReturnTo(st.returnTo));
+      const nativeHeaders = new Headers({ location: appCallback, 'cache-control': 'no-store' });
+      nativeHeaders.append('set-cookie', formatCookie(COOKIE_OIDC, '', cookieOpts(env, 0)));
+      return new Response(null, { status: 302, headers: nativeHeaders });
+    }
+
+    const headers = new Headers({ location: siteBase + safeReturnTo(st.returnTo), 'cache-control': 'no-store' });
+    headers.append('set-cookie', formatCookie(COOKIE_OIDC, '', cookieOpts(env, 0)));
+    headers.append('set-cookie', formatCookie(COOKIE_RT, session.refreshToken, cookieOpts(env, REFRESH_TTL_SEC)));
     return new Response(null, { status: 302, headers });
   }
 

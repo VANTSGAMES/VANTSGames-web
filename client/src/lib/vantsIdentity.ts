@@ -48,10 +48,26 @@ export function buildGoogleStartUrl(returnTo?: string | null, authOrigin = ""): 
   return `${base}/auth/google/start?returnTo=${encodeURIComponent(next)}`;
 }
 
+/** Construye la URL first-party que inicia el inicio de sesión con Discord en VANTS Identity. */
+export function buildDiscordStartUrl(returnTo?: string | null, authOrigin = ""): string {
+  const base = String(authOrigin || "").trim().replace(/\/+$/, "");
+  const next = safeAuthReturnTo(returnTo);
+  return `${base}/auth/discord/start?returnTo=${encodeURIComponent(next)}`;
+}
+
 /** Traduce los códigos `?auth_error=` del callback /auth/google/callback a mensajes legibles. */
 export function formatVantsAuthError(code?: string | null): string | null {
   const c = String(code || "").trim();
   if (!c) return null;
+  if (c === "discord_cancelado") {
+    return "Se canceló el inicio de sesión con Discord antes de completarlo.";
+  }
+  if (c === "intercambio_discord" || c === "discord_usuario" || c === "discord_error") {
+    return "No se pudo validar tu cuenta con Discord. Inténtalo de nuevo en unos segundos.";
+  }
+  if (c === "discord_no_configurado") {
+    return "El inicio de sesión con Discord está temporalmente no disponible. Inténtalo más tarde.";
+  }
   if (c === "access_denied") {
     return "Se canceló el inicio de sesión con Google antes de completarlo.";
   }
