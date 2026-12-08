@@ -4,13 +4,14 @@ import { useApi } from "@/lib/useApi";
 /**
  * VANTS TRACK · página oficial del tracker (/track).
  * Presenta el tracker de 5 juegos (VALORANT, LoL, CS2, TFT y Apex) con una
- * vista demo etiquetada, y lleva al jugador al tracker real (track.vants.cc)
+ * vista demo etiquetada, y lleva al jugador a sus estadísticas reales dentro de vants.cc
  * y al launcher (VANTS PC, misma release oficial de /int/descargas).
- * El dashboard con datos reales vive en track.vants.cc; aquí no se inventan
+ * (/perfil/estadisticas, sin salir a otras webs); aquí no se inventan
  * estadísticas de nadie: la tabla es demo y dice "Vista demo".
  */
 
-const TRACK_URL = "https://track.vants.cc";
+/** Las estadísticas reales del jugador viven dentro de vants.cc. */
+const TRACK_URL = "/perfil/estadisticas";
 const RELEASES = "https://github.com/feispla/Vants-Releases/releases";
 /** Respaldo si la API no responde: alias estable del último instalador de VANTS PC. */
 const PC_RESPALDO = RELEASES + "/latest/download/VANTS-Install.exe";
@@ -25,7 +26,7 @@ function Ico({ d }: { d: string }) {
   );
 }
 
-/** Los 5 juegos que VANTS TRACK sigue, tal como los lista track.vants.cc. */
+/** Los 5 juegos que VANTS TRACK sigue. */
 const JUEGOS_TRACK: { n: string; s: string; d: string }[] = [
   { n: "VALORANT", s: "Rango, ACS, K/D y precisión de tiro", d: "M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" },
   { n: "League of Legends", s: "Rango, KDA y progreso de temporada", d: "M5 3l7 9-7 9h3l5-7 5 7h3l-7-9 7-9h-3l-5 7-5-7z" },
@@ -72,7 +73,7 @@ export default function Track() {
             VANTS TRACK sigue tus partidas reales de VALORANT, League of Legends, Counter-Strike 2, TFT y Apex Legends en un solo panel competitivo, verificado con tu Discord.
           </p>
           <div className="a5-ctas reveal anim-4">
-            <a href={TRACK_URL} target="_blank" rel="noopener noreferrer" className="btn btn-rojo" data-testid="track-abrir">Abrir VANTS TRACK</a>
+            <Link href={TRACK_URL} className="btn btn-rojo" data-testid="track-abrir">Ver mis estadísticas</Link>
             <a href="#launcher" className="btn">Ver el launcher</a>
           </div>
           <p className="a5-entrar reveal anim-5">
@@ -191,11 +192,11 @@ export default function Track() {
             <span className="a5-card-t">VANTS Clipper</span>
             <span className="a5-card-s">Instant Replay y subida a YouTube/TikTok</span>
           </Link>
-          <a href={TRACK_URL} target="_blank" rel="noopener noreferrer" className="a5-card" style={{ minHeight: 120 }}>
+          <Link href="/perfil/cuentas" className="a5-card" style={{ minHeight: 120 }}>
             <span className="a5-card-ico"><Ico d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4" /></span>
             <span className="a5-card-t">Verificación de perfil</span>
-            <span className="a5-card-s">Tarjeta verificada con tu Discord en TRACK</span>
-          </a>
+            <span className="a5-card-s">Vincula tus cuentas y verifica tu perfil en VANTS</span>
+          </Link>
         </div>
       </section>
 
@@ -207,7 +208,7 @@ export default function Track() {
           <p className="muted" style={{ maxWidth: "62ch" }}>Crea tu cuenta gratis en VANTS, vincula tus cuentas y deja que TRACK cuente cada partida.</p>
           <div className="a5-ctas mt-2">
             <Link href="/registro" className="btn btn-rojo">Crear cuenta gratis</Link>
-            <a href={TRACK_URL} target="_blank" rel="noopener noreferrer" className="btn">Abrir VANTS TRACK</a>
+            <Link href={TRACK_URL} className="btn">Ver mis estadísticas</Link>
           </div>
         </div>
       </section>
