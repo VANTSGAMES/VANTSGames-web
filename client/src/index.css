@@ -979,3 +979,46 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 .jp-ultimo-c:hover img { transform: scale(1.05); }
 .jp-ultimo-c::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, #05050a, transparent 60%); }
 .jp-ultimo-c span { position: absolute; z-index: 1; left: 20px; right: 20px; bottom: 20px; font-family: var(--f-display); font-weight: 800; font-size: 1.6rem; text-transform: uppercase; color: #fff; }
+/* ---------- Mi perfil (/perfil), con el estilo del perfil de VANTS TRACK ---------- */
+.pf-cab { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--linea-suave); }
+.pf-cab-fondo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; opacity: .45; }
+.pf-cab-fondo-def { background: radial-gradient(80% 120% at 70% 0%, rgba(255,13,46,.28), transparent 60%), linear-gradient(120deg, #1a0a10, #0b0b0f 60%); opacity: 1; }
+.pf-cab::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(8,8,11,.92) 30%, rgba(8,8,11,.55)), linear-gradient(0deg, #0b0b0f, transparent 70%); }
+.pf-cab-in { display: grid; gap: 1.5rem; align-items: center; padding-block: 2.5rem; }
+@media (min-width: 900px) { .pf-cab-in { grid-template-columns: auto 1fr auto; } }
+.pf-nombre { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-family: var(--f-display); font-weight: 800; font-size: clamp(2rem, 4vw, 2.8rem); line-height: 1; color: #fff; }
+.pf-nombre .tag { font-family: var(--f-body, inherit); }
+.pf-datos { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: .82rem; color: var(--gris-2); }
+.pf-datos b { color: #fff; font-weight: 600; }
+.pf-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.pf-tabs { position: sticky; top: 64px; z-index: 30; border-bottom: 1px solid var(--linea-suave); background: rgba(8,8,11,.9); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.pf-tabs-in { display: flex; align-items: center; gap: 4px; height: 50px; overflow-x: auto; scrollbar-width: none; }
+.pf-tab { flex-shrink: 0; position: relative; padding: 15px 12px; font-size: .84rem; font-weight: 600; color: var(--gris-2); }
+.pf-tab:hover { color: #fff; }
+.pf-tab.on { color: #fff; }
+.pf-tab.on::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; background: var(--rojo); }
+.pf-tabs-cta { margin-left: auto; flex-shrink: 0; }
+.pf-kpis { display: grid; gap: 14px; grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 900px) { .pf-kpis { grid-template-columns: repeat(4, 1fr); } }
+.pf-kpi { display: grid; gap: 6px; padding: 18px; border-radius: 8px; border: 1px solid var(--linea-suave); background: #121217; transition: border-color var(--t-fast); }
+.pf-kpi:hover { border-color: var(--linea); }
+.pf-kpi small { font-family: var(--f-mono); font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--gris-3); }
+.pf-kpi b { font-family: var(--f-display); font-size: 1.7rem; color: #fff; line-height: 1.1; }
+.pf-kpi > span { font-size: .75rem; color: var(--ok); }
+.pf-kpi b .num { font-family: var(--f-display); }
+.pf-cuerpo { display: grid; gap: 20px; }
+@media (min-width: 900px) { .pf-cuerpo { grid-template-columns: 320px 1fr; } }
+.pf-caja { padding: 18px; border-radius: 8px; border: 1px solid var(--linea-suave); background: #121217; }
+.pf-caja-t { display: block; margin-bottom: 12px; font-family: var(--f-mono); font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--gris-3); }
+.pf-h2 { font-family: var(--f-display); font-weight: 800; font-size: 1.35rem; color: #fff; }
+.pf-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pf-mini a { display: grid; gap: 2px; padding: 10px; border-radius: 6px; border: 1px solid var(--linea-suave); background: #0d0d11; }
+.pf-mini a:hover { border-color: var(--linea); }
+.pf-mini small { font-family: var(--f-mono); font-size: .6rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ok); }
+.pf-mini b { font-size: .85rem; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-accesos { display: grid; gap: 10px; margin-top: 16px; }
+@media (min-width: 640px) { .pf-accesos { grid-template-columns: 1fr 1fr; } }
+.pf-acceso { display: grid; gap: 4px; padding: 14px 16px; border-radius: 6px; border: 1px solid var(--linea-suave); background: #0d0d11; transition: border-color var(--t-fast), background var(--t-fast); }
+.pf-acceso:hover { border-color: var(--rojo); background: #15151b; }
+.pf-acceso b { color: #fff; font-size: .9rem; }
+.pf-acceso span { font-size: .78rem; color: var(--gris-2); }

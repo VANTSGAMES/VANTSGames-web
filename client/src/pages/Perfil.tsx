@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { PanelCreditos, BarraCreditos } from "@/components/Creditos";
 import { PanelFaceit, CanalesForm } from "./PerfilFaceit";
 import { EstadisticasCircuito } from "./Estadisticas";
@@ -14,8 +14,8 @@ import { useApi } from "@/lib/useApi";
 import { api, pub } from "@/lib/api";
 import { useAuth, AUTH0_DOMAIN, AUTH0_CLIENT_ID, AUTH_CORREO_DISPONIBLE } from "@/lib/auth";
 import { useMembresia } from "@/lib/useMembresia";
-import { PERFIL_LINKS } from "@/lib/nav";
-import { PageHead, Empty, AuthGate, Initials, AvatarImg, Mark } from "@/components/ui-vants";
+import { rangoDeXp } from "@/lib/rangos";
+import { Empty, AuthGate, Initials, AvatarImg, Mark } from "@/components/ui-vants";
 import { GoogleIcon } from "@/components/LoginGateOverlay";
 import { BanderaPais } from "@/components/BanderaPais";
 import {
@@ -53,16 +53,6 @@ const ESTADO_UI: Record<Estado, { l: string; c: string }> = {
 /** Estado público del servicio de vinculación (qué proveedores tienen OAuth configurado). No requiere sesión. */
 export function useLinker() {
   return useApi<{ plataformas: Record<string, string> }>("/fn/linker/");
-}
-
-function PerfilNav() {
-  return (
-    <nav className="wrap mb-8" aria-label="Secciones del perfil">
-      <div className="tabs">
-        {PERFIL_LINKS.map((l) => <Link key={l.to} href={l.to} className="tab" data-testid={"perfil-tab-" + l.to.split("/").pop()}>{l.label}</Link>)}
-      </div>
-    </nav>
-  );
 }
 
 /** Foto del perfil principal: la que se ve en la ficha pública, el ranking, la sala y los equipos. */
@@ -139,11 +129,39 @@ function FotoPerfil({ nombre, picture, size = 112, sello }: { nombre: string; pi
   );
 }
 
-function Resumen() {
+/** Pestañas del perfil, como en el perfil de VANTS TRACK: todas las secciones a un clic. */
+const PESTANAS_PERFIL: { to: string; label: string }[] = [
+  { to: "/perfil", label: "Mi perfil" },
+  { to: "/perfil/estadisticas", label: "Estadísticas" },
+  { to: "/perfil/cuentas", label: "Cuentas" },
+  { to: "/perfil/membresia", label: "Planes" },
+  { to: "/perfil/creditos", label: "Créditos" },
+  { to: "/perfil/logros", label: "Insignias y logros" },
+  { to: "/perfil/ajustes", label: "Configuración" },
+  { to: "/perfil/soporte", label: "Soporte" },
+];
+
+function PerfilNav({ activo }: { activo: string }) {
+  return (
+    <nav className="pf-tabs" aria-label="Secciones del perfil">
+      <div className="wrap pf-tabs-in">
+        {PESTANAS_PERFIL.map((l) => {
+          const on = l.to === "/perfil" + (activo ? "/" + activo : "");
+          return <Link key={l.to} href={l.to} className={"pf-tab" + (on ? " on" : "")} aria-current={on ? "page" : undefined} data-testid={"perfil-tab-" + l.to.split("/").pop()}>{l.label}</Link>;
+        })}
+        <Link href="/track" className="btn btn-sm pf-tabs-cta">Abrir Tracker</Link>
+      </div>
+    </nav>
+  );
+}
+
+type DatosPerfil = { nickname: string | null; pais?: string | null; desde?: string | null; created_at?: string | null; xp?: number | null; redes: Record<string, any> };
+
+/** Datos compartidos por la cabecera y el resumen. */
+function usePerfilBase() {
   const { user, joinedAt } = useAuth();
   const rol = useRol();
-  const q = useApi<{ nickname: string | null; pais?: string | null; desde?: string | null; created_at?: string | null; xp?: number | null; redes: Record<string, any> }>("/api/account/perfil", { auth: true });
-  const nombre = q.data?.nickname || user?.nickname || user?.name || null;
+  const q = useApi<DatosPerfil>("/api/account/perfil", { auth: true });
   const ins = useMisInsignias();
   const vitrina = useVitrinaGuardada(user?.sub);
   const esFundador = !!rol.data?.owner;
@@ -154,106 +172,144 @@ function Resumen() {
     conseguidas: getGrantedBadges({ apiBadges: ins.data?.conseguidas, fundador: esFundador, sello: ins.data?.sello, registered: true }),
     registered: true,
   });
-  const [pais, setPais] = useState<string>(() =>
-    resolvePlayerCountry({ uid: user?.sub, apiCountry: q.data?.pais }),
-  );
+  const joinedIso = resolvePlayerJoinedAt({ uid: user?.sub, authCreatedAt: joinedAt, apiJoinedAt: q.data?.desde || q.data?.created_at || null });
+  return { user, q, ins, esFundador, selloAvatar, fechaIngreso: formatJoinDateEs(joinedIso), nombre: q.data?.nickname || user?.nickname || user?.name || null };
+}
 
-  useEffect(() => {
-    setPais(resolvePlayerCountry({ uid: user?.sub, apiCountry: q.data?.pais }));
-  }, [user?.sub, q.data?.pais]);
+type ValoCuenta = { valorant: { tier: string | null; tier_id: number | null; region?: string | null } | null };
 
-  const joinedIso = resolvePlayerJoinedAt({
-    uid: user?.sub,
-    authCreatedAt: joinedAt,
-    apiJoinedAt: q.data?.desde || q.data?.created_at || null,
-  });
-  const fechaIngreso = formatJoinDateEs(joinedIso);
+/** Cabecera del perfil (estilo VANTS TRACK): banner de fondo, foto, nombre y acciones. */
+function CabeceraPerfil() {
+  const { user, q, esFundador, selloAvatar, fechaIngreso, nombre } = usePerfilBase();
+  const pais = resolvePlayerCountry({ uid: user?.sub, apiCountry: q.data?.pais });
   const countryInfo = getCountryInfo(pais);
   const publicoQ = useApi<{ banner: string | null }>("/int/perfil/publico", { auth: true });
-  const bannerLocal = getSavedPlayerBanner(user?.sub);
-  const bannerPerfil = bannerLocal || publicoQ.data?.banner || null;
-
-  const handlePaisChange = (nextCode: string) => {
-    const saved = savePlayerCountry(user?.sub, nextCode);
-    setPais(saved);
+  const foto = useApi<{ pid: string | null }>("/int/perfil/foto", { auth: true });
+  const valo = useApi<ValoCuenta>("/int/riot", { auth: true });
+  const banner = getSavedPlayerBanner(user?.sub) || publicoQ.data?.banner || null;
+  const pid = foto.data?.pid || null;
+  const [copiado, setCopiado] = useState(false);
+  const compartir = async () => {
+    if (!pid) return;
+    try { await navigator.clipboard.writeText(location.origin + "/u/" + pid); setCopiado(true); setTimeout(() => setCopiado(false), 2000); } catch { /* sin portapapeles */ }
   };
-
+  const xp = typeof q.data?.xp === "number" ? q.data.xp : null;
+  const v = valo.data?.valorant;
   return (
-    <div className="wrap grid gap-6">
-      <div className="panel overflow-hidden">
-        {bannerPerfil && (
-          <div className="relative w-full" style={{ height: 148 }}>
-            <img src={bannerPerfil} alt="Banner del perfil" className="w-full h-full object-cover block" data-testid="perfil-banner-img" />
-            <div className="absolute inset-0" style={{ background: "linear-gradient(0deg, var(--grafito-1) 0%, rgba(17,17,19,.25) 60%, rgba(17,17,19,0) 100%)" }} />
-          </div>
-        )}
-        <div className="panel-pad flex flex-wrap items-center justify-between gap-6">
-        <div className="flex flex-wrap items-center gap-6 min-w-0">
-          <FotoPerfil nombre={nombre || "?"} picture={user?.picture || null} size={112} sello={selloAvatar} />
-          <div className="min-w-0">
-            <div className="eyebrow mb-1">{esFundador ? "Fundador de VANTS" : "Jugador VANTS"}</div>
-            {q.isLoading && !nombre ? <div className="sk" style={{ height: 36, width: 220 }} /> : nombre ? (
-              <>
-                <h2 className="d-1 flex flex-wrap items-center gap-3" data-testid="perfil-nombre-bandera">
-                  <span>{nombre}</span>
-                  <BanderaPais code={pais} size={30} />
-                  <Sello3D s={selloAvatar} size={26} />
-                </h2>
-                <div className="flex flex-wrap items-center gap-1.5 mt-3 small muted">
-                  {esFundador && <span className="tag tag-rojo">Fundador</span>}
-                  {typeof q.data?.xp === "number" && <span className="tag">{q.data.xp} XP</span>}
-                  {countryInfo && <span className="tag" data-testid="perfil-pais-nombre">{countryInfo.name}</span>}
-                  {fechaIngreso && (
-                    <span className="tag" data-testid="perfil-fecha-union">
-                      Se unió a VANTS el {fechaIngreso}
-                    </span>
-                  )}
-                </div>
-              </>
-            ) : (
-              <div><p className="d-3">Sin nombre público</p><Link href="/perfil/ajustes" className="link-arrow mt-1">Elegir nombre →</Link></div>
-            )}
+    <section className="pf-cab" data-testid="perfil-cabecera">
+      {banner ? <img className="pf-cab-fondo" src={banner} alt="Banner del perfil" data-testid="perfil-banner-img" /> : <span className="pf-cab-fondo pf-cab-fondo-def" aria-hidden />}
+      <div className="wrap pf-cab-in">
+        <FotoPerfil nombre={nombre || "?"} picture={user?.picture || null} size={104} sello={selloAvatar} />
+        <div className="min-w-0 grid gap-2">
+          {q.isLoading && !nombre ? <div className="sk" style={{ height: 36, width: 220 }} /> : nombre ? (
+            <h1 className="pf-nombre" data-testid="perfil-nombre-bandera">
+              <span>{nombre}</span>
+              <BanderaPais code={pais} size={26} />
+              <Sello3D s={selloAvatar} size={24} />
+              <span className={"tag " + (esFundador ? "tag-rojo" : "")}>{esFundador ? "Fundador" : "Jugador VANTS"}</span>
+            </h1>
+          ) : (
+            <div><h1 className="pf-nombre">Sin nombre público</h1><Link href="/perfil/ajustes" className="link-arrow mt-1">Elegir nombre →</Link></div>
+          )}
+          <div className="pf-datos">
+            <span>País: <b data-testid="perfil-pais-nombre">{countryInfo?.name || "Sin definir"}</b></span>
+            <span>Rango VALORANT: <b>{v?.tier ? v.tier + (v.region ? " · " + v.region.toUpperCase() : "") : "Sin clasificar"}</b></span>
+            <span>XP: <b className="num">{xp ?? "—"}</b></span>
+            {fechaIngreso && <span data-testid="perfil-fecha-union">Se unió a VANTS el <b>{fechaIngreso}</b></span>}
           </div>
         </div>
-        <div className="field min-w-[190px]">
-          <label htmlFor="perfil-pais-select">País</label>
-          <select
-            id="perfil-pais-select"
-            className="input"
-            value={pais}
-            onChange={(e) => handlePaisChange(e.target.value)}
-            data-testid="select-pais-perfil"
-          >
-            {COUNTRIES.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.name} ({c.code})
-              </option>
-            ))}
-          </select>
-        </div>
+        <div className="pf-acciones">
+          <Link href="/perfil/ajustes" className="btn btn-rojo btn-sm">Editar perfil</Link>
+          {pid && <Link href={"/u/" + pid} className="btn btn-sm">Ver perfil público</Link>}
+          {pid && <button type="button" className="btn btn-sm" onClick={compartir} data-testid="perfil-compartir">{copiado ? "Enlace copiado" : "Compartir"}</button>}
         </div>
       </div>
-      <div className="grid gap-6 md:grid-cols-3" data-testid="perfil-accesos">
-        <TarjetaCreditos />
-        <Link href="/perfil/membresia" className="panel panel-pad hover:bg-[var(--grafito-2)] transition-colors" data-testid="perfil-card-planes"><div className="eyebrow mb-2">Planes</div><p className="small muted">Estado de tu plan y mejoras disponibles.</p></Link>
-        <Link href="/perfil/estadisticas" className="panel panel-pad hover:bg-[var(--grafito-2)] transition-colors" data-testid="perfil-card-estadisticas"><div className="eyebrow mb-2">Estadísticas</div><p className="small muted">Tu rendimiento en FACEIT, VALORANT y Fortnite.</p></Link>
-        <Link href="/perfil/cuentas" className="panel panel-pad hover:bg-[var(--grafito-2)] transition-colors" data-testid="perfil-card-cuentas"><div className="eyebrow mb-2">Cuentas vinculadas</div><p className="small muted">Conecta FACEIT, Riot, Discord, Steam, Twitch y Epic.</p></Link>
-        <Link href="/nube" className="panel panel-pad hover:bg-[var(--grafito-2)] transition-colors" data-testid="perfil-card-cloud"><div className="eyebrow mb-2">VANTS Cloud</div><p className="small muted">Tus preferencias competitivas, notas tácticas y torneos en seguimiento.</p></Link>
-        <Link href="/perfil/ajustes" className="panel panel-pad hover:bg-[var(--grafito-2)] transition-colors" data-testid="perfil-card-configuracion"><div className="eyebrow mb-2">Configuración</div><p className="small muted">Nombre público, canales de directo, banner y redes sociales.</p></Link>
-        <Link href="/perfil/soporte" className="panel panel-pad hover:bg-[var(--grafito-2)] transition-colors" data-testid="perfil-card-soporte"><div className="eyebrow mb-2">Soporte</div><p className="small muted">Ayuda directa con tu cuenta, torneos, vínculos o pagos.</p></Link>
-      </div>
-    </div>
+    </section>
   );
 }
 
-/** Acceso rápido a Créditos con la barra de progreso en el resumen del perfil. */
-function TarjetaCreditos() {
-  const q = useApi<{ saldo: number; tope: number; ilimitado: boolean; bono_hoy: boolean }>("/int/creditos", { auth: true });
+function Kpi({ t, v, s, to }: { t: string; v: ReactNode; s: string; to: string }) {
   return (
-    <Link href="/perfil/creditos" className="panel panel-pad hover:bg-[var(--grafito-2)] transition-colors grid gap-2" data-testid="perfil-card-creditos">
-      <div className="eyebrow">Créditos</div>
-      {q.data ? (q.data.ilimitado ? <p className="small muted">Ilimitados (organización).</p> : <><BarraCreditos saldo={q.data.saldo} tope={q.data.tope} compacta /><p className="small muted num">{q.data.saldo} / {q.data.tope}{q.data.bono_hoy ? "" : " · bono diario disponible"}</p></>) : <p className="small muted">Saldo, bono diario y publicación en YouTube.</p>}
+    <Link href={to} className="pf-kpi">
+      <small>{t}</small>
+      <b>{v}</b>
+      <span>{s}</span>
     </Link>
+  );
+}
+
+function Resumen() {
+  const { user, q, ins } = usePerfilBase();
+  const cred = useApi<{ saldo: number; tope: number; ilimitado: boolean; bono_hoy: boolean }>("/int/creditos", { auth: true });
+  const valo = useApi<ValoCuenta>("/int/riot", { auth: true });
+  const memb = useMembresia();
+  const [pais, setPais] = useState<string>(() => resolvePlayerCountry({ uid: user?.sub, apiCountry: q.data?.pais }));
+  useEffect(() => { setPais(resolvePlayerCountry({ uid: user?.sub, apiCountry: q.data?.pais })); }, [user?.sub, q.data?.pais]);
+  const xp = typeof q.data?.xp === "number" ? q.data.xp : null;
+  const rango = xp != null ? rangoDeXp(xp) : null;
+  const v = valo.data?.valorant;
+  const nIns = ins.data?.conseguidas?.length ?? null;
+  const plan = memb.data?.activo ? memb.data.nombre || memb.data.plan || "Activo" : memb.isOwner ? "Fundador" : "Gratis";
+
+  return (
+    <div className="wrap grid gap-6 pb-16">
+      <div className="pf-kpis" data-testid="perfil-kpis">
+        <Kpi t="XP · Rango VANTS" v={<span className="num">{xp ?? "—"}</span>} s={rango ? rango.actual.nombre + (rango.siguiente ? ` · faltan ${rango.faltan} XP` : "") : "Juega para sumar XP"} to="/perfil/logros" />
+        <Kpi t="Rango VALORANT" v={v?.tier || "—"} s={v?.tier ? "Sincronizado con ValoTracker" : "Conecta tu Discord y ValoTracker"} to="/perfil/cuentas" />
+        <Kpi t="Créditos" v={<span className="num">{cred.data ? (cred.data.ilimitado ? "∞" : cred.data.saldo) : "—"}</span>} s={cred.data ? (cred.data.ilimitado ? "Ilimitados (organización)" : `de ${cred.data.tope}${cred.data.bono_hoy ? "" : " · bono diario disponible"}`) : "Saldo y bono diario"} to="/perfil/creditos" />
+        <Kpi t="Insignias" v={<span className="num">{nIns ?? "—"}</span>} s="Conseguidas en VANTS" to="/perfil/logros" />
+      </div>
+
+      <div className="pf-cuerpo">
+        <div className="grid gap-4 content-start">
+          <div className="pf-caja">
+            <div className="pf-caja-t">Rango VALORANT</div>
+            <ValorantValoTracker compacto />
+          </div>
+          <div className="pf-caja">
+            <div className="pf-caja-t">Resumen de cuenta</div>
+            <div className="pf-mini">
+              <Link href="/perfil/membresia" data-testid="perfil-card-planes"><small>Plan</small><b>{plan}</b></Link>
+              <Link href="/perfil/creditos" data-testid="perfil-card-creditos"><small>Créditos</small><b className="num">{cred.data ? (cred.data.ilimitado ? "∞" : `${cred.data.saldo}/${cred.data.tope}`) : "—"}</b></Link>
+              <Link href="/perfil/logros"><small>Insignias</small><b className="num">{nIns ?? "—"}</b></Link>
+              <Link href="/perfil/cuentas"><small>VALORANT</small><b>{v?.tier || "Sin rango"}</b></Link>
+            </div>
+            {cred.data && !cred.data.ilimitado && <div className="mt-3"><BarraCreditos saldo={cred.data.saldo} tope={cred.data.tope} compacta /></div>}
+          </div>
+          <div className="pf-caja field">
+            <label htmlFor="perfil-pais-select" className="pf-caja-t">País</label>
+            <select id="perfil-pais-select" className="input" value={pais} onChange={(e) => setPais(savePlayerCountry(user?.sub, e.target.value))} data-testid="select-pais-perfil">
+              {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name} ({c.code})</option>)}
+            </select>
+          </div>
+        </div>
+
+        <div className="grid gap-4 content-start">
+          <div className="pf-caja">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="pf-h2">Tu panel</h2>
+                <p className="small muted">Todo lo de tu cuenta de VANTS en un solo lugar.</p>
+              </div>
+              <Link href="/perfil/estadisticas" className="btn btn-rojo btn-sm">Ver estadísticas</Link>
+            </div>
+            <div className="pf-accesos" data-testid="perfil-accesos">
+              <Link href="/perfil/estadisticas" className="pf-acceso" data-testid="perfil-card-estadisticas"><b>Estadísticas</b><span>Tu rendimiento en FACEIT, VALORANT y Fortnite.</span></Link>
+              <Link href="/perfil/cuentas" className="pf-acceso" data-testid="perfil-card-cuentas"><b>Cuentas vinculadas</b><span>Conecta FACEIT, Riot, Discord, Steam, Twitch y Epic.</span></Link>
+              <Link href="/nube" className="pf-acceso" data-testid="perfil-card-cloud"><b>VANTS Cloud</b><span>Tus preferencias competitivas, notas tácticas y torneos en seguimiento.</span></Link>
+              <Link href="/perfil/ajustes" className="pf-acceso" data-testid="perfil-card-configuracion"><b>Configuración</b><span>Nombre público, canales de directo, banner y redes sociales.</span></Link>
+              <Link href="/perfil/soporte" className="pf-acceso" data-testid="perfil-card-soporte"><b>Soporte</b><span>Ayuda directa con tu cuenta, torneos, vínculos o pagos.</span></Link>
+              <Link href="/perfil/logros" className="pf-acceso"><b>Insignias y logros</b><span>Tu vitrina de insignias y los logros del circuito.</span></Link>
+            </div>
+          </div>
+          <div className="pf-caja">
+            <h2 className="pf-h2">Estadísticas del circuito</h2>
+            <p className="small muted mb-3">Tus partidas reales de FACEIT (CS2), VALORANT y Fortnite.</p>
+            <Link href="/perfil/estadisticas" className="pf-acceso"><b>Abrir mis estadísticas →</b><span>Historial, K/D, ELO y rango por juego.</span></Link>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -803,13 +859,12 @@ export default function Perfil() {
   const sub = SUB[params.sub || ""] ? params.sub || "" : "";
   const S = SUB[sub];
   return (
-    <>
-      <PageHead eyebrow="Mi perfil" title={S.t} />
-      <AuthGate what="tu perfil">
-        <PerfilNav />
-        <S.el />
-      </AuthGate>
-    </>
+    <AuthGate what="tu perfil">
+      <CabeceraPerfil />
+      <PerfilNav activo={sub} />
+      {sub && <div className="wrap pt-8 pb-2"><div className="eyebrow">Mi perfil</div><h2 className="d-2 mt-2">{S.t}</h2></div>}
+      <div className={sub ? "pb-16" : "pt-8"}><S.el /></div>
+    </AuthGate>
   );
 }
 
