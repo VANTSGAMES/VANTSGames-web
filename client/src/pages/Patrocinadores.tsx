@@ -103,7 +103,6 @@ export default function Patrocinadores() {
   return (
     <>
       <section className="v4-pat-hero">
-        <img src={pub("img/arena.webp")} alt="" aria-hidden className="v4-pat-img" />
         <div className="wrap relative py-16 md:py-24">
           <div className="eyebrow">Patrocinadores</div>
           <h1 className="d-hero mt-4" style={{ fontSize: "clamp(2.6rem, 7vw, 5.5rem)" }}>Crece con la escena<br /><span className="texto-degradado">competitiva</span></h1>
