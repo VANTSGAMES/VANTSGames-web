@@ -290,6 +290,13 @@ test("Header muestra solo el icono de Android (sin 'Instalar app') y créditos/d
       assert.ok(txt.includes(correo), `${archivo} debe incluir el correo oficial ${correo}`);
     }
   }
+  for (const legalDoc of ["client/src/content/privacidad.html", "client/src/content/terminos.html"]) {
+    const txt = fs.readFileSync(path.resolve(legalDoc), "utf8");
+    assert.ok(txt.includes("VANTS Identity"), `${legalDoc} debe mencionar VANTS Identity`);
+    for (const obsoleto of ["Auth0", "Okta", "Neon", "vlr.gg", "GitHub Pages"]) {
+      assert.equal(txt.includes(obsoleto), false, `${legalDoc} no debe mencionar proveedor obsoleto: ${obsoleto}`);
+    }
+  }
 
   for (const red of [
     "https://www.twitch.tv/vantsgg",
