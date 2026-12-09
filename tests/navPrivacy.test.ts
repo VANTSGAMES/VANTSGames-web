@@ -275,6 +275,11 @@ test("Header muestra solo el icono de Android (sin 'Instalar app') y créditos/d
     ["/servicios", "Servicios"],
     ["/entrar", "Iniciar sesión"],
     ["/registro", "Crear cuenta"],
+    ["/guia", "Guía del jugador"],
   ]);
+  const bloquePlataforma = layout.slice(layout.indexOf('data-testid="footer-plataforma"'), layout.indexOf("</ul>", layout.indexOf('data-testid="footer-plataforma"')));
+  assert.ok(bloquePlataforma.includes('NAV.filter((g) => g.base !== "/")'), "Plataforma en Footer debe listar Jugar, Social, Ranking, Miembros y Patrocinantes");
+  assert.equal(bloquePlataforma.includes("/guia"), false, "Plataforma no debe duplicar Guía del jugador");
+  assert.equal(bloquePlataforma.includes("/servicios"), false, "Plataforma no debe duplicar Servicios");
 });
 

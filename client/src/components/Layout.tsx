@@ -266,10 +266,8 @@ export function Footer() {
         </div>
         <div>
           <div className="eyebrow mb-3">Plataforma</div>
-          <ul className="grid gap-1.5 small">
-            {NAV.map((g) => <li key={g.base}><Link href={g.base} className="muted hover:text-white">{g.label}</Link></li>)}
-            <li><Link href="/guia" className="muted hover:text-white">Guía del jugador</Link></li>
-            <li><Link href="/servicios" className="muted hover:text-white">Servicios</Link></li>
+          <ul className="grid gap-1.5 small" data-testid="footer-plataforma">
+            {NAV.filter((g) => g.base !== "/").map((g) => <li key={g.base}><Link href={g.base} className="muted hover:text-white">{g.label}</Link></li>)}
           </ul>
         </div>
         <div>
@@ -286,6 +284,7 @@ export function Footer() {
             <li><Link href="/servicios" className="muted hover:text-white">Servicios</Link></li>
             <li><Link href="/entrar" className="muted hover:text-white">Iniciar sesión</Link></li>
             <li><Link href="/registro" className="muted hover:text-white">Crear cuenta</Link></li>
+            <li><Link href="/guia" className="muted hover:text-white">Guía del jugador</Link></li>
           </ul>
         </div>
       </div>
