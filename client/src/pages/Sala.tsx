@@ -6,7 +6,7 @@ import { useQueries } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
 import { filtrosJuegos } from "@/lib/juegos";
 import { filterTeams } from "@/lib/discovery";
-import { api, assetUrl, type Team, type PtPlayer, type AccountPlayer, type Paged } from "@/lib/api";
+import { api, assetUrl, pub, type Team, type PtPlayer, type AccountPlayer, type Paged } from "@/lib/api";
 import { PageHead, Section, Empty, Skel, ErrorBox, GameTag, Initials } from "@/components/ui-vants";
 import { TeamTile, MatchRow } from "@/components/domain";
 import { fecha, gameLabel } from "@/lib/format";
@@ -53,12 +53,36 @@ export function SalaJugadores() {
     [players, pidPorNombre],
   );
   return (
-    <>
-      <PageHead eyebrow="Sala" title={<>Dominate<span style={{ color: "var(--rojo)" }}>.</span></>} lead="Cuentas registradas y jugadores activos en VANTS." />
-      <Section id="cuentas-registradas" title="Cuentas registradas" eyebrow="Plataforma" className="pt-2 md:pt-4">
+    <div className="v5-soc-page">
+      <section className="v5-soc-hero v5-mem-hero">
+        <img
+          src={pub("img/social-connect-hero.jpg")}
+          alt=""
+          className="v5-soc-hero-bg"
+          aria-hidden="true"
+        />
+        <div className="v5-soc-hero-scrim" aria-hidden="true" />
+        <div className="wrap v5-soc-hero-in">
+          <div className="v5-soc-hero-copy">
+            <div className="v5-rk-eyebrow">Red VANTS</div>
+            <h1 className="v5-soc-title">
+              DOMINAT<span style={{ color: "var(--rojo)" }}>E.</span>
+            </h1>
+            <p className="v5-soc-lead">
+              Conecta, organízate y juega con los mejores jugadores y cuentas registradas de VANTS.
+            </p>
+          </div>
+          <div className="v5-soc-callout" aria-hidden="true">
+            <span>SÉ PARTE</span>
+            <span className="rojo">DE ALGO GRANDE</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="cuentas-registradas" className="wrap py-8">
         <CuentasRegistradas extraJugadores={rosterPlayers} loadingExtra={teams.isLoading || loading} />
-      </Section>
-    </>
+      </section>
+    </div>
   );
 }
 

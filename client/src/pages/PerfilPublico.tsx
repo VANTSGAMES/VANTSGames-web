@@ -25,9 +25,11 @@ import { normalizeText } from "@/lib/discovery";
 import { BanderaPais } from "@/components/BanderaPais";
 import { AlertaLiveRoja, ReproductorEnVivo, useDirectosLive } from "@/components/DirectosLive";
 import { findPlayerLiveStreams, type LiveChannelItem } from "@/lib/liveStreams";
+import { DISCORD_VANTS } from "./Juegos";
 import {
   DEFAULT_COUNTRY_CODE,
   formatJoinDateEs,
+  getCountryInfo,
   getGrantedBadges,
   getSavedPlayerAvatar,
   mergeSalaAccounts,
@@ -76,13 +78,17 @@ function Avatar({ src, nombre, size }: { src: string | null; nombre: string; siz
 }
 
 /* ---------------- Sala → Cuentas registradas ---------------- */
+const MEM_PAGE_SIZE = 12;
+
 export function CuentasRegistradas({ extraJugadores = [], loadingExtra = false }: { extraJugadores?: SalaRawRosterPlayer[]; loadingExtra?: boolean }) {
   const { status, user } = useAuth();
   const q = useApi<{ jugadores: JugadorLista[] }>("/int/jugadores");
   const perfilPropio = useApi<{ nickname: string | null }>("/api/account/perfil", { auth: true, enabled: status === "autenticado" });
   const { liveChannels } = useDirectosLive();
   const [busqueda, setBusqueda] = useState("");
+  const [rolFiltro, setRolFiltro] = useState<"todos" | "fundadores" | "jugadores" | "elo">("todos");
   const [juego, setJuego] = useState("");
+  const [page, setPage] = useState(1);
   const savedAvatar = getSavedPlayerAvatar(user?.sub);
   const vitrina = useVitrinaGuardada(user?.sub);
   const myNick = (perfilPropio.data?.nickname || user?.nickname || user?.name || "").trim();
@@ -107,6 +113,9 @@ export function CuentasRegistradas({ extraJugadores = [], loadingExtra = false }
   const visibles = useMemo(() => {
     const query = normalizeText(busqueda);
     return xs.filter((c) => {
+      if (rolFiltro === "fundadores" && !c.fundador) return false;
+      if (rolFiltro === "jugadores" && c.fundador) return false;
+      if (rolFiltro === "elo" && c.elo == null) return false;
       if (juego && c.gameSlug !== juego) return false;
       if (!query) return true;
       const hay = normalizeText(
@@ -121,81 +130,189 @@ export function CuentasRegistradas({ extraJugadores = [], loadingExtra = false }
       );
       return hay.includes(query);
     });
-  }, [xs, busqueda, juego]);
+  }, [xs, busqueda, rolFiltro, juego]);
+
+  const totalPages = Math.max(1, Math.ceil(visibles.length / MEM_PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = visibles.slice((currentPage - 1) * MEM_PAGE_SIZE, currentPage * MEM_PAGE_SIZE);
 
   if (q.isLoading && loadingExtra && xs.length === 0) return <Skel n={2} />;
   if (q.error && xs.length === 0) return <ErrorBox error={q.error} what="las cuentas" onRetry={() => q.refetch()} />;
   if (!xs.length) return <Empty code="cuentas · 0" title="Sin cuentas públicas" />;
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
+    <div className="grid gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="v5-rk-eyebrow">Plataforma</div>
+          <h2 className="v5-mem-title">
+            CUENTAS <span style={{ color: "var(--rojo)" }}>REGISTRADAS</span>
+          </h2>
+          <p className="small muted mt-1">Explora y encuentra a todos los miembros de la comunidad VANTS.</p>
+        </div>
+        <div className="v5-mem-count">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+          </svg>
+          <div>
+            <div className="v5-mem-count-n num">{xs.length.toLocaleString("es-VE")}</div>
+            <div className="text-[11px] muted leading-none">Miembros</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="v5-mem-toolbar">
+        <div className="v5-mem-search-wrap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
+          </svg>
           <input
             type="search"
-            className="input h-10 w-full sm:w-72"
+            className="v5-mem-search"
             placeholder="Buscar jugador por nick, rol o ELO…"
             aria-label="Buscar cuenta registrada"
             value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
+            onChange={(e) => { setBusqueda(e.target.value); setPage(1); }}
             data-testid="input-buscar-cuenta"
           />
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por juego">
-            {filtrosJuegos().map((j) => (
-              <button
-                key={j.v}
-                type="button"
-                className={"btn btn-sm " + (juego === j.v ? "btn-rojo" : "btn-ghost")}
-                aria-pressed={juego === j.v}
-                onClick={() => setJuego(j.v)}
-              >
-                {j.l}
-              </button>
-            ))}
-          </div>
         </div>
-        <span className="small muted num">
-          {visibles.length === xs.length
-            ? `${xs.length} ${xs.length === 1 ? "jugador" : "jugadores"}`
-            : `${visibles.length} de ${xs.length} ${xs.length === 1 ? "jugador" : "jugadores"}`}
-        </span>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por categoría">
+          {([
+            ["todos", "Todos"],
+            ["fundadores", "Fundadores"],
+            ["jugadores", "Jugadores"],
+            ["elo", "Con ELO"],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={"v5-mem-pill" + (rolFiltro === id && !juego ? " activo" : "")}
+              aria-pressed={rolFiltro === id && !juego}
+              onClick={() => { setRolFiltro(id); setJuego(""); setPage(1); }}
+            >
+              {label}
+            </button>
+          ))}
+          {filtrosJuegos().filter((j) => j.v).slice(0, 4).map((j) => (
+            <button
+              key={j.v}
+              type="button"
+              className={"v5-mem-pill" + (juego === j.v ? " activo" : "")}
+              aria-pressed={juego === j.v}
+              onClick={() => { setJuego(juego === j.v ? "" : j.v); setRolFiltro("todos"); setPage(1); }}
+            >
+              {j.l}
+            </button>
+          ))}
+        </div>
       </div>
+
       {visibles.length === 0 ? (
         <Empty
           code="cuentas · filtro"
           title="Ningún jugador coincide con tu búsqueda"
-          action={<button type="button" className="btn btn-sm" onClick={() => { setBusqueda(""); setJuego(""); }}>Limpiar filtros</button>}
+          action={<button type="button" className="btn btn-sm" onClick={() => { setBusqueda(""); setRolFiltro("todos"); setJuego(""); setPage(1); }}>Limpiar filtros</button>}
         />
       ) : (
-        <div className="grid-auto grid sm:grid-cols-2 lg:grid-cols-4" data-testid="cuentas-registradas">
-          {visibles.map((c) => {
-            const metaParts: string[] = [];
-            if (c.fundador) metaParts.push("Fundador");
-            else if (c.rol) metaParts.push(c.rol);
-            else metaParts.push("Jugador");
-            if (c.pais) metaParts.push(c.pais);
-            if (c.elo != null) metaParts.push(c.elo + " ELO");
-            else if (c.gameName) metaParts.push(c.gameName);
+        <div className="v5-mem-grid" data-testid="cuentas-registradas">
+          {pageItems.map((c) => {
             const liveHit = findPlayerLiveStreams({ nick: c.nick }, liveChannels)[0];
+            const countryCode = normalizeCountryCode(c.pais) || DEFAULT_COUNTRY_CODE;
+            const countryName = getCountryInfo(countryCode)?.name || c.pais || "LATAM";
+            const rolLabel = c.fundador ? "Fundador" : c.rol || "Jugador";
             return (
-              <Link key={c.key} href={c.href} className="p-4 flex items-center gap-3.5 hover:bg-[var(--grafito-2)] transition-colors" data-testid={"cuenta-" + c.key}>
-                <AvatarConInsignia src={c.avatar} name={c.nick} size={44} badge={c.sello} badgeSize={22} />
-                <div className="min-w-0 grow">
-                  <div className="d-3 truncate flex items-center gap-2">
-                    <span className="truncate">{c.nick}</span>
-                    {liveHit && (
-                      <span className="tag tag-rojo shrink-0" style={{ fontSize: 10, height: 20, padding: "0 6px" }} data-testid={"sala-live-" + c.key}>
-                        <span className="dot-live" /> LIVE
-                      </span>
-                    )}
+              <Link
+                key={c.key}
+                href={c.href}
+                className={"v5-mem-card" + (liveHit ? " live" : "")}
+                data-testid={"cuenta-" + c.key}
+              >
+                <span
+                  className={"v5-mem-status" + (liveHit ? " live" : "")}
+                  title={liveHit ? "En vivo ahora" : "Miembro VANTS"}
+                  aria-hidden="true"
+                />
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <AvatarConInsignia src={c.avatar} name={c.nick} size={54} badge={c.sello} badgeSize={24} />
+                  <div className="min-w-0 grow">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="font-bold text-base truncate text-white">{c.nick}</span>
+                      {c.fundador && (
+                        <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-label="Verificado" className="shrink-0">
+                          <circle cx="10" cy="10" r="8.5" fill="#7c3aed" />
+                          <path d="M6.5 10.2L8.9 12.6L13.8 7.6" stroke="#fff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                      <span className={"v5-mem-role" + (c.fundador ? " fundador" : "")}>{rolLabel}</span>
+                      {liveHit && (
+                        <span className="tag tag-rojo shrink-0" style={{ fontSize: 10, height: 19, padding: "0 6px" }} data-testid={"sala-live-" + c.key}>
+                          <span className="dot-live" /> LIVE
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <div className="small muted truncate">{metaParts.join(" · ")}</div>
                 </div>
-                {c.nivel ? <NivelFaceit n={c.nivel} size={26} /> : null}
+
+                <div className="flex items-center gap-2 text-xs muted">
+                  <BanderaPais code={countryCode} size={18} />
+                  <span className="truncate">{countryName}</span>
+                  {c.gameName && <span className="opacity-60">· {c.gameName}</span>}
+                </div>
+
+                <div className="v5-mem-card-foot">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="v5-mem-stat">
+                      <strong className="num">{c.xp.toLocaleString("es-VE")}</strong>
+                      <span>XP</span>
+                    </div>
+                    {c.elo != null && (
+                      <div className="v5-mem-stat">
+                        <strong className="num">{c.elo.toLocaleString("es-VE")}</strong>
+                        <span>ELO</span>
+                      </div>
+                    )}
+                    {c.nivel ? <NivelFaceit n={c.nivel} size={22} /> : null}
+                  </div>
+                  <span className="v5-mem-ver">Ver perfil →</span>
+                </div>
               </Link>
             );
           })}
         </div>
       )}
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-end gap-1.5">
+          <button type="button" className="v5-page-btn" disabled={currentPage <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} aria-label="Anterior">‹</button>
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+            <button key={n} type="button" className={"v5-page-btn" + (n === currentPage ? " activo" : "")} onClick={() => setPage(n)}>{n}</button>
+          ))}
+          <button type="button" className="v5-page-btn" disabled={currentPage >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} aria-label="Siguiente">›</button>
+        </div>
+      )}
+
+      <div className="v5-mem-discord">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <img src={pub("brand/vants-mark.svg")} alt="" width={34} height={34} className="shrink-0" />
+          <div className="min-w-0">
+            <div className="v5-soc-bento-title">ÚNETE A NUESTRA COMUNIDAD</div>
+            <p className="text-xs muted">Conecta con jugadores, arma equipo y compite en VANTS.</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 shrink-0">
+          <span className="v5-mem-disc-badge" aria-hidden="true">
+            <img src={pub("brand/logo-discord-blanco.png")} alt="" width={20} height={20} />
+          </span>
+          <a href={DISCORD_VANTS} target="_blank" rel="noopener noreferrer" className="v5-soc-outline-btn">
+            <span>Entrar a Discord</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
     </div>
   );
 }

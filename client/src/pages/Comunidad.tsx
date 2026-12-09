@@ -250,11 +250,11 @@ function readInitialComunidadTab(search: string): ComunidadTab {
 }
 
 const STREAM_BACKDROPS = [
+  "img/patrocinadores-arena.jpg",
+  "img/juegos/valorant.jpg",
   "img/juegos/cs2.webp",
-  "img/juegos/valorant.webp",
   "img/juegos/fortnite.webp",
   "img/juegos/warzone.webp",
-  "img/juegos/lol.webp",
 ];
 
 function SocialVerified() {
@@ -333,7 +333,10 @@ export function Comunidad() {
 
         <div className="wrap v5-soc-hero-in">
           <div className="v5-soc-hero-copy">
-            <div className="v5-rk-eyebrow">Comunidad</div>
+            <div className="flex items-center gap-3">
+              <div className="v5-rk-eyebrow">Comunidad</div>
+              <img src={pub("brand/vants-logo-claro.png")} alt="VANTS" className="h-4 w-auto opacity-90" />
+            </div>
             <h1 className="v5-soc-title">
               CONNECT<span style={{ color: "var(--rojo)" }}>.</span>
             </h1>
