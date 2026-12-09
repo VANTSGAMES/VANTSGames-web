@@ -246,7 +246,7 @@ export function TabBar() {
 }
 
 const REDES: [string, string, string][] = [
-  ["Twitch", "https://www.twitch.tv/feisreal", "/brand/logo-twitch.svg"],
+  ["Twitch", "https://www.twitch.tv/vantsgg", "/brand/logo-twitch.svg"],
   ["YouTube", "https://www.youtube.com/@vantsgg", "/brand/logo-youtube.svg"],
   ["Instagram", "https://www.instagram.com/vantsgames", "/brand/logo-instagram.svg"],
   ["X (Twitter)", "https://x.com/vantsgg", "/brand/logo-x.svg"],
