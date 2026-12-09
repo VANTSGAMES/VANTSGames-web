@@ -275,7 +275,7 @@ export function VantsAiAssistant() {
             )}
 
             {messages.length <= 1 && !busy && (
-              <div className="grid gap-2 pt-2" data-testid="vants-ai-suggestions">
+              <div className="grid gap-2 pt-2 min-w-0" style={{ gridTemplateColumns: "minmax(0, 1fr)" }} data-testid="vants-ai-suggestions">
                 <div className="v5-ai-sugg-head">
                   <Zap size={13} fill="#ff2142" color="#ff2142" aria-hidden="true" />
                   <span>PREGUNTAS RÁPIDAS</span>
