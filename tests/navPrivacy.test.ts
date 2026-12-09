@@ -266,5 +266,14 @@ test("Header muestra solo el icono de Android (sin 'Instalar app') y créditos/d
   assert.ok(home.includes('data-testid="home-tienda-grid"'), "Home.tsx debe mostrar el preview real de Tienda VANTS");
   assert.equal(home.includes("Diamantes, UC, CP"), false, "Home.tsx no debe mostrar el preview antiguo de recargas");
   assert.equal(home.includes("clashroyale"), false, "Home.tsx no debe mostrar Clash Royale en el preview de tienda");
+
+  const bloqueCuenta = layout.slice(layout.indexOf('data-testid="footer-cuenta-jugador"'), layout.indexOf("</ul>", layout.indexOf('data-testid="footer-cuenta-jugador"')));
+  const ordenFooter = [...bloqueCuenta.matchAll(/<Link href="([^"]+)"[^>]*>([^<]+)<\/Link>/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(ordenFooter, [
+    ["/perfil", "Mi perfil"],
+    ["/", "Explorar"],
+    ["/entrar", "Iniciar sesión"],
+    ["/registro", "Crear cuenta"],
+  ]);
 });
 

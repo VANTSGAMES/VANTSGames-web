@@ -251,7 +251,6 @@ const REDES: [string, string, string][] = [
 ];
 
 export function Footer() {
-  const { status } = useAuth();
   return (
     <footer className="mt-20 border-t" style={{ borderColor: "var(--linea-suave)", background: "linear-gradient(180deg, var(--grafito-1), var(--negro))" }}>
       <div className="wrap py-14 grid gap-10 md:grid-cols-[1.6fr_1fr_1fr_1fr]">
@@ -281,22 +280,11 @@ export function Footer() {
         </div>
         <div>
           <div className="eyebrow mb-3">Cuenta de jugador</div>
-          <ul className="grid gap-1.5 small">
-            {status === "autenticado" ? (
-              <>
-                <li><Link href="/perfil" className="muted hover:text-white">Mi perfil</Link></li>
-                <li><Link href="/rankeds" className="muted hover:text-white">Rangos VANTS</Link></li>
-                <li><Link href="/track" className="muted hover:text-white">VANTS Track</Link></li>
-              </>
-            ) : (
-              <>
-                <li><Link href="/entrar" className="muted hover:text-white">Iniciar sesión</Link></li>
-                <li><Link href="/registro" className="muted hover:text-white">Crear cuenta</Link></li>
-                <li><Link href="/perfil" className="muted hover:text-white">Mi perfil</Link></li>
-                <li><Link href="/rankeds" className="muted hover:text-white">Rangos VANTS</Link></li>
-                <li><Link href="/track" className="muted hover:text-white">VANTS Track</Link></li>
-              </>
-            )}
+          <ul className="grid gap-1.5 small" data-testid="footer-cuenta-jugador">
+            <li><Link href="/perfil" className="muted hover:text-white">Mi perfil</Link></li>
+            <li><Link href="/" className="muted hover:text-white">Explorar</Link></li>
+            <li><Link href="/entrar" className="muted hover:text-white">Iniciar sesión</Link></li>
+            <li><Link href="/registro" className="muted hover:text-white">Crear cuenta</Link></li>
           </ul>
         </div>
       </div>
