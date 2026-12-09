@@ -259,8 +259,8 @@ const REDES: [string, string, string][] = [
 export function Footer() {
   return (
     <footer className="mt-20 border-t" style={{ borderColor: "var(--linea-suave)", background: "linear-gradient(180deg, var(--grafito-1), var(--negro))" }}>
-      <div className="wrap py-14 grid gap-10 md:grid-cols-[1.6fr_1fr_1fr_1fr]">
-        <div className="grid gap-4 content-start">
+      <div className="wrap py-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_0.85fr_1fr]">
+        <div className="grid gap-4 content-start sm:col-span-2 lg:col-span-1">
           <Wordmark />
           <p className="d-3" style={{ letterSpacing: "0.12em" }}>Compete. Connect. <span style={{ color: "var(--rojo)" }}>Dominate.</span></p>
           <p className="muted small" style={{ maxWidth: "40ch" }}>Plataforma competitiva de esports desde Venezuela para Latinoamérica.</p>
@@ -274,6 +274,16 @@ export function Footer() {
           <div className="eyebrow mb-3">Plataforma</div>
           <ul className="grid gap-1.5 small" data-testid="footer-plataforma">
             {NAV.filter((g) => g.base !== "/").map((g) => <li key={g.base}><Link href={g.base} className="muted hover:text-white">{g.label}</Link></li>)}
+          </ul>
+        </div>
+        <div>
+          <div className="eyebrow mb-3">Juegos</div>
+          <ul className="grid gap-1.5 small" data-testid="footer-juegos">
+            <li><Link href="/track/valorant" className="muted hover:text-white">VALORANT</Link></li>
+            <li><Link href="/track/cs2" className="muted hover:text-white">CS2</Link></li>
+            <li><Link href="/track/fortnite" className="muted hover:text-white">Fortnite</Link></li>
+            <li><Link href="/track/fc27" className="muted hover:text-white">EA SPORTS FC 27</Link></li>
+            <li><Link href="/track#juegos" className="muted hover:text-white">y muchos más...</Link></li>
           </ul>
         </div>
         <div>

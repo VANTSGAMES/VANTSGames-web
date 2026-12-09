@@ -318,5 +318,15 @@ test("Header muestra solo el icono de Android (sin 'Instalar app') y créditos/d
   assert.ok(fs.existsSync(path.resolve("client/public/brand/logo-github.svg")), "Debe existir logo-github.svg");
   assert.ok(layout.includes("VANTS Group Limited. Todos los derechos reservados."), "Footer debe mostrar el copyright de VANTS Group Limited");
   assert.equal(layout.includes("son marcas de Riot Games"), false, "Footer no debe repetir el bloque de marcas que ya está en Términos");
+
+  const bloqueJuegos = layout.slice(layout.indexOf('data-testid="footer-juegos"'), layout.indexOf("</ul>", layout.indexOf('data-testid="footer-juegos"')));
+  const ordenJuegosFooter = [...bloqueJuegos.matchAll(/<Link href="([^"]+)"[^>]*>([^<]+)<\/Link>/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(ordenJuegosFooter, [
+    ["/track/valorant", "VALORANT"],
+    ["/track/cs2", "CS2"],
+    ["/track/fortnite", "Fortnite"],
+    ["/track/fc27", "EA SPORTS FC 27"],
+    ["/track#juegos", "y muchos más..."],
+  ]);
 });
 
