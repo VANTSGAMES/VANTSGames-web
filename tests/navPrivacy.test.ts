@@ -57,11 +57,13 @@ test("PERFIL_LINKS mantiene solo Mi perfil, Estadísticas, Planes, Créditos e I
   }
   const perfil = fs.readFileSync(path.resolve("client/src/pages/Perfil.tsx"), "utf8");
   assert.ok(perfil.includes('data-testid="perfil-card-planes"'), "Mi perfil debe tener acceso a Planes");
-  assert.ok(perfil.includes('data-testid="perfil-card-estadisticas"'), "Mi perfil debe tener acceso a Estadísticas");
-  assert.ok(perfil.includes('data-testid="perfil-card-cuentas"'), "Mi perfil debe tener acceso a Cuentas vinculadas");
-  assert.ok(perfil.includes('data-testid="perfil-card-cloud"') && perfil.includes("VANTS Cloud"), "Mi perfil debe tener acceso a VANTS Cloud");
-  assert.ok(perfil.includes('data-testid="perfil-card-configuracion"'), "Mi perfil debe tener acceso a Configuración");
-  assert.ok(perfil.includes('data-testid="perfil-card-soporte"') && perfil.includes('href="/perfil/soporte"'), "Mi perfil debe tener acceso a Soporte");
+  assert.ok(perfil.includes('{ to: "/track/mis-estadisticas", label: "Estadísticas" }'), "La barra de perfil debe incluir Estadísticas");
+  assert.ok(perfil.includes('{ to: "/perfil/cuentas", label: "Cuentas" }'), "La barra de perfil debe incluir Cuentas");
+  assert.ok(perfil.includes('{ to: "/nube", label: "VANTS Cloud" }'), "La barra de perfil debe incluir VANTS Cloud (/nube)");
+  assert.ok(perfil.includes('{ to: "/perfil/ajustes", label: "Configuración" }'), "La barra de perfil debe incluir Configuración");
+  assert.ok(perfil.includes('{ to: "/perfil/soporte", label: "Soporte" }'), "La barra de perfil debe incluir Soporte");
+  assert.equal(perfil.includes('data-testid="perfil-accesos"'), false, "Mi perfil no debe repetir el panel duplicado de accesos (Tu panel)");
+  assert.equal(perfil.includes("Tu panel"), false, "Mi perfil no debe mostrar el bloque Tu panel");
   assert.ok(perfil.includes('data-testid="ajustes-perfil-preview"'), "Nombre público debe mostrar vista previa del perfil con insignia");
   assert.ok(perfil.includes("<SelloAvatar s={sello} size={40} />") && perfil.includes("<SelloAvatar s={selloAvatar} size={36} />"), "La insignia debe ir en la esquina del avatar en Mi perfil y Nombre público");
   const nube = fs.readFileSync(path.resolve("client/src/pages/NubeFirebase.tsx"), "utf8");

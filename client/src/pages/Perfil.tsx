@@ -138,6 +138,7 @@ const PESTANAS_PERFIL: { to: string; label: string }[] = [
   { to: "/perfil/membresia", label: "Planes" },
   { to: "/perfil/creditos", label: "Créditos" },
   { to: "/perfil/logros", label: "Insignias y logros" },
+  { to: "/nube", label: "VANTS Cloud" },
   { to: "/perfil/ajustes", label: "Configuración" },
   { to: "/perfil/soporte", label: "Soporte" },
 ];
@@ -260,53 +261,26 @@ function Resumen() {
         <Kpi t="Insignias" v={<span className="num">{nIns ?? "—"}</span>} s="Conseguidas en VANTS" to="/perfil/logros" />
       </div>
 
-      <div className="pf-cuerpo">
-        <div className="grid gap-4 content-start">
-          <div className="pf-caja">
-            <div className="pf-caja-t">Rango VALORANT</div>
-            <ValorantValoTracker compacto />
-          </div>
-          <div className="pf-caja">
-            <div className="pf-caja-t">Resumen de cuenta</div>
-            <div className="pf-mini">
-              <Link href="/perfil/membresia" data-testid="perfil-card-planes"><small>Plan</small><b>{plan}</b></Link>
-              <Link href="/perfil/creditos" data-testid="perfil-card-creditos"><small>Créditos</small><b className="num">{cred.data ? (cred.data.ilimitado ? "∞" : `${cred.data.saldo}/${cred.data.tope}`) : "—"}</b></Link>
-              <Link href="/perfil/logros"><small>Insignias</small><b className="num">{nIns ?? "—"}</b></Link>
-              <Link href="/perfil/cuentas"><small>VALORANT</small><b>{v?.tier || "Sin rango"}</b></Link>
-            </div>
-            {cred.data && !cred.data.ilimitado && <div className="mt-3"><BarraCreditos saldo={cred.data.saldo} tope={cred.data.tope} compacta /></div>}
-          </div>
-          <div className="pf-caja field">
-            <label htmlFor="perfil-pais-select" className="pf-caja-t">País</label>
-            <select id="perfil-pais-select" className="input" value={pais} onChange={(e) => setPais(savePlayerCountry(user?.sub, e.target.value))} data-testid="select-pais-perfil">
-              {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name} ({c.code})</option>)}
-            </select>
-          </div>
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 items-start">
+        <div className="pf-caja">
+          <div className="pf-caja-t">Rango VALORANT</div>
+          <ValorantValoTracker compacto />
         </div>
-
-        <div className="grid gap-4 content-start">
-          <div className="pf-caja">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="pf-h2">Tu panel</h2>
-                <p className="small muted">Todo lo de tu cuenta de VANTS en un solo lugar.</p>
-              </div>
-              <Link href="/track/mis-estadisticas" className="btn btn-rojo btn-sm">Ver estadísticas</Link>
-            </div>
-            <div className="pf-accesos" data-testid="perfil-accesos">
-              <Link href="/track/mis-estadisticas" className="pf-acceso" data-testid="perfil-card-estadisticas"><b>Estadísticas</b><span>Tu rendimiento en FACEIT, VALORANT y Fortnite.</span></Link>
-              <Link href="/perfil/cuentas" className="pf-acceso" data-testid="perfil-card-cuentas"><b>Cuentas vinculadas</b><span>Conecta FACEIT, Riot, Discord, Steam, Twitch, Kick y Epic.</span></Link>
-              <Link href="/nube" className="pf-acceso" data-testid="perfil-card-cloud"><b>VANTS Cloud</b><span>Tus preferencias competitivas, notas tácticas y torneos en seguimiento.</span></Link>
-              <Link href="/perfil/ajustes" className="pf-acceso" data-testid="perfil-card-configuracion"><b>Configuración</b><span>Nombre público, canales de directo, banner y redes sociales.</span></Link>
-              <Link href="/perfil/soporte" className="pf-acceso" data-testid="perfil-card-soporte"><b>Soporte</b><span>Ayuda directa con tu cuenta, torneos, vínculos o pagos.</span></Link>
-              <Link href="/perfil/logros" className="pf-acceso"><b>Insignias y logros</b><span>Tu vitrina de insignias y los logros del circuito.</span></Link>
-            </div>
+        <div className="pf-caja">
+          <div className="pf-caja-t">Resumen de cuenta</div>
+          <div className="pf-mini">
+            <Link href="/perfil/membresia" data-testid="perfil-card-planes"><small>Plan</small><b>{plan}</b></Link>
+            <Link href="/perfil/creditos" data-testid="perfil-card-creditos"><small>Créditos</small><b className="num">{cred.data ? (cred.data.ilimitado ? "∞" : `${cred.data.saldo}/${cred.data.tope}`) : "—"}</b></Link>
+            <Link href="/perfil/logros"><small>Insignias</small><b className="num">{nIns ?? "—"}</b></Link>
+            <Link href="/perfil/cuentas"><small>VALORANT</small><b>{v?.tier || "Sin rango"}</b></Link>
           </div>
-          <div className="pf-caja">
-            <h2 className="pf-h2">Estadísticas del circuito</h2>
-            <p className="small muted mb-3">Tus partidas reales de FACEIT (CS2), VALORANT y Fortnite.</p>
-            <Link href="/track/mis-estadisticas" className="pf-acceso"><b>Abrir mis estadísticas →</b><span>Historial, K/D, ELO y rango por juego.</span></Link>
-          </div>
+          {cred.data && !cred.data.ilimitado && <div className="mt-3"><BarraCreditos saldo={cred.data.saldo} tope={cred.data.tope} compacta /></div>}
+        </div>
+        <div className="pf-caja field">
+          <label htmlFor="perfil-pais-select" className="pf-caja-t">País</label>
+          <select id="perfil-pais-select" className="input" value={pais} onChange={(e) => setPais(savePlayerCountry(user?.sub, e.target.value))} data-testid="select-pais-perfil">
+            {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name} ({c.code})</option>)}
+          </select>
         </div>
       </div>
     </div>
