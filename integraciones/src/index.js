@@ -17,6 +17,7 @@
 //   CANALES_TWITCH, CANALES_KICK (canales oficiales, separados por coma)
 
 import { rutasComunidad, refrescarRanking, guardarRanking, esOwner } from './comunidad.js';
+import { rutasLfg } from './lfg.js';
 import { rutasJuegos, equipoFaceit } from './juegos.js';
 import { rutasValotracker, cronValotracker } from './valotracker.js';
 import { avisarClipsNuevos } from './avisosDiscord.js';
@@ -46,7 +47,7 @@ function cors(env, req) {
   return {
     'Access-Control-Allow-Origin': ok && origin ? origin : permitidos[0] || '*',
     'Access-Control-Allow-Headers': 'authorization, content-type, x-firebase-appcheck',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -444,6 +445,10 @@ async function rutas(req, env, url) {
   // Ranking, equipos, eventos, logros, inscripciones y publicación (owner)
   const rc = await rutasComunidad(req, env, url, p, m, { json, cacheado, usuario, usuarioClaims, perfilFaceit, notificar, discord });
   if (rc) return rc;
+
+  // Buscador de Equipo y Scrims (/community/lfg)
+  const rlfg = await rutasLfg(req, env, url, p, m, { json, usuario, notificar });
+  if (rlfg) return rlfg;
 
   // VANTS Identity: Google OIDC, Email OTP, JWKS y rotación de sesiones (/auth/*).
   const ra = await rutasAuth(req, env, url, p, m, { json, usuario, usuarioClaims });

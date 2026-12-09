@@ -572,13 +572,13 @@ export default function BuscadorEquipo() {
   return (
     <>
       <PageHead
-        eyebrow="Comunidad · Fase 1"
+        eyebrow="Comunidad · LFG & Scrims"
         title={
           <>
             Buscador de <span style={{ color: "var(--rojo)" }}>Equipo y Scrims</span>
           </>
         }
-        lead="Encuentra roster competitivo (LFT), completa tu equipo (LFG) o pacta scrims en cualquiera de los 11 videojuegos del circuito VANTS. Los anuncios expiran automáticamente a los 7 días."
+        lead="Encuentra roster competitivo (LFT), completa tu equipo (LFG) o pacta scrims en cualquiera de los 9 videojuegos del circuito VANTS. Los anuncios expiran automáticamente a los 7 días."
         actions={
           <button
             type="button"
@@ -920,9 +920,10 @@ export default function BuscadorEquipo() {
               ))}
             </div>
 
-            <div className="grid sm:grid-cols-[180px_minmax(0,260px)] gap-2 w-full lg:w-auto">
+            <div className="grid sm:grid-cols-[190px_minmax(0,260px)] items-center gap-2 w-full lg:w-auto">
               <select
-                className="input w-full"
+                className="input h-10 w-full"
+                style={{ paddingBlock: 0 }}
                 aria-label="Filtrar por región"
                 value={regionFilter}
                 onChange={(e) => setRegionFilter(e.target.value)}
@@ -938,7 +939,7 @@ export default function BuscadorEquipo() {
 
               <input
                 type="search"
-                className="input w-full"
+                className="input h-10 w-full"
                 aria-label="Buscar por rol, rango, equipo o horario"
                 placeholder="Buscar rol, rango, equipo..."
                 value={search}
