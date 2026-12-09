@@ -37,7 +37,7 @@ export default function JuegoPagina() {
   if (!j) {
     return (
       <section className="wrap py-20">
-        <Empty code="juego · 404" title="Ese juego no está en el circuito" text="Mira los 9 juegos de VANTS en la portada." action={<Link href="/#juegos" className="btn btn-rojo">Ver juegos</Link>} />
+        <Empty code="juego · 404" title="Ese juego no está en el circuito" text="Mira los 9 juegos de VANTS en VANTS Track." action={<Link href="/track#juegos" className="btn btn-rojo">Ver juegos</Link>} />
       </section>
     );
   }

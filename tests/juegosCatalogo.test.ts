@@ -58,10 +58,9 @@ test("El catálogo de la portada tiene los mismos juegos y géneros que nueva.va
   assert.deepEqual(JUEGOS.map((j) => [j.slug, j.genero]), filas);
 });
 
-test("La portada incluye la franja VANTS Shield y el catálogo «Todos los juegos» ordenable", () => {
+test("La portada incluye VANTS Shield y el catálogo «Todos los juegos» ordenable vive en Track", () => {
   const home = fs.readFileSync(path.resolve("client/src/pages/Home.tsx"), "utf8");
   // Franja de juego limpio: los 4 anti-cheats que detecta VANTS Shield y la descarga de VANTS PC.
-  // El CTA va a /apps (allí está la descarga real): un fragmento como /apps#pc rompe con el router por hash del dev.
   for (const texto of [
     'data-testid="home-shield"',
     "Juego limpio · VANTS Shield",
@@ -71,13 +70,20 @@ test("La portada incluye la franja VANTS Shield y el catálogo «Todos los juego
     '"BattlEye"',
     '<Link href="/clipper" className="btn btn-sm a5-shield-cta">',
     "Descargar VANTS PC",
+    "Torneos activos",
   ]) {
     assert.ok(home.includes(texto), `Home.tsx debe incluir ${texto}`);
   }
-  // Catálogo ordenable por popularidad, nombre y género; la popularidad sale de los torneos activos.
+  assert.equal(home.includes('data-testid="home-juegos"'), false, "Home.tsx no debe mostrar el catálogo Todos los juegos");
+  assert.equal(home.includes("<Catalogo"), false, "Home.tsx no debe renderizar Catalogo");
+
+  // Catálogo ordenable por popularidad, nombre y género ahora vive en /track.
+  const track = fs.readFileSync(path.resolve("client/src/pages/Track.tsx"), "utf8");
   for (const texto of [
-    'data-testid="home-juegos"',
-    'data-testid="home-juegos-orden"',
+    'id="juegos"',
+    'data-testid="track-juegos"',
+    'data-testid="track-juegos-orden"',
+    'data-testid="track-juegos-lista"',
     'v: "popularidad"',
     'v: "nombre"',
     'v: "genero"',
@@ -85,10 +91,9 @@ test("La portada incluye la franja VANTS Shield y el catálogo «Todos los juego
     "torneosPorJuego(",
     "estado=ongoing",
     "estado=upcoming",
-    "href={`/juegos/${j.slug}`}",
-    "Torneos activos",
+    "href={`/track/${j.slug}`}",
   ]) {
-    assert.ok(home.includes(texto), `Home.tsx debe incluir ${texto}`);
+    assert.ok(track.includes(texto), `Track.tsx debe incluir ${texto}`);
   }
 });
 

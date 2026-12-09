@@ -5,7 +5,7 @@ import { pub, type Tournament } from "@/lib/api";
 import { useDirectosLive } from "@/components/DirectosLive";
 import { compacto } from "@/lib/portada";
 import { useAuth } from "@/lib/auth";
-import { JUEGOS, ordenarJuegos, torneosPorJuego, type OrdenJuegos } from "@/lib/juegos";
+import { torneosPorJuego } from "@/lib/juegos";
 import { MARCAS_VANTS } from "@/lib/marcas";
 
 /* ============================================================
@@ -14,8 +14,7 @@ import { MARCAS_VANTS } from "@/lib/marcas";
    cómo empezar en 3 pasos, recargas (pronto) y patrocinantes.
    Con sesión: panel "HOLA, {nick}" con accesos rápidos y
    banners giratorios, encima de las mismas secciones.
-   En ambos: franja de juego limpio (VANTS Shield) y catálogo
-   «Todos los juegos» ordenable.
+   En ambos: franja de juego limpio (VANTS Shield).
    ============================================================ */
 
 const sinMovimiento = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -283,53 +282,6 @@ function Shield() {
   );
 }
 
-/* ---------- Sección: todos los juegos (ordenable) ---------- */
-const ORDENES: { v: OrdenJuegos; l: string }[] = [
-  { v: "popularidad", l: "Popularidad" },
-  { v: "nombre", l: "Nombre (A-Z)" },
-  { v: "genero", l: "Género" },
-];
-
-function Catalogo({ activos }: { activos: Record<string, number> }) {
-  const [orden, setOrden] = useState<OrdenJuegos>("popularidad");
-  const lista = useMemo(() => ordenarJuegos(JUEGOS, orden, activos), [orden, activos]);
-  return (
-    <section className="wrap py-14 md:py-20" id="juegos" data-testid="home-juegos">
-      <div className="a5-cat-barra">
-        <div className="grid gap-2">
-          <span className="a5-ceja" style={{ justifyContent: "flex-start" }}>Catálogo</span>
-          <h2 className="a5-titulo-seccion" style={{ textAlign: "left" }}>Todos <span className="roja">los juegos</span></h2>
-          <p className="small muted">{JUEGOS.length} juegos en el circuito. La popularidad se mide por torneos activos: en curso o con inscripción abierta.</p>
-        </div>
-        <label className="a5-ordenar">
-          Ordenar por
-          <select value={orden} onChange={(e) => setOrden(e.target.value as OrdenJuegos)} data-testid="home-juegos-orden">
-            {ORDENES.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
-          </select>
-        </label>
-      </div>
-      {/* Sin key por orden: React reordena las mismas tarjetas en vez de remontar la lista (remontar la hacía parpadear). */}
-      <ul className="a5-cat" data-testid="home-juegos-lista">
-        {lista.map((j) => {
-          const n = activos[j.slug] || 0;
-          return (
-            <li key={j.slug}>
-              <Link href={`/juegos/${j.slug}`} className="a5-cat-enlace" data-juego={j.slug}>
-                <span className="a5-portada">
-                  <img src={pub(j.img || "")} alt="" loading="lazy" />
-                  {n > 0 && <span className="a5-cat-activos"><i aria-hidden />{n} {n === 1 ? "torneo" : "torneos"}</span>}
-                </span>
-                <span className="a5-cat-n">{j.nombre}</span>
-                <span className="a5-cat-g">{j.genero} · {j.plataforma}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
 /* ---------- Hero y cifras (invitado) ---------- */
 function HeroInvitado({ equipos, jugadores, torneos, cargando, directos }: { equipos: number; jugadores: number; torneos: number; cargando: boolean; directos: number }) {
   const cifras: [number, string, boolean][] = [
@@ -448,7 +400,6 @@ export default function Home() {
       {autenticado ? <Dashboard /> : <HeroInvitado equipos={nEquipos} jugadores={nJugadores} torneos={nTorneos} cargando={teams.isLoading || jugadores.isLoading} directos={liveCount} />}
       <Shield />
       <Marquee items={marquee} />
-      <Catalogo activos={activos} />
       {autenticado ? null : <Pasos />}
       <Recarga />
       <Respaldan />

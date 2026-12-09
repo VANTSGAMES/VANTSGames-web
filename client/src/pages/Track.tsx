@@ -1,14 +1,14 @@
 import { lazy, Suspense, useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams } from "wouter";
 import { useApi } from "@/lib/useApi";
-import { pub } from "@/lib/api";
-import { JUEGOS, type DefJuego } from "@/lib/juegos";
+import { pub, type Tournament } from "@/lib/api";
+import { JUEGOS, ordenarJuegos, torneosPorJuego, type DefJuego, type OrdenJuegos } from "@/lib/juegos";
 import { rangoDeXp } from "@/lib/rangos";
 
 /**
  * VANTS TRACK (/track y /track/:juego), con el diseño del Figma «Game Tracker»
  * (TrackX, de Ayush Bhattarai) adaptado a la marca VANTS:
- *  - /track        → portada: titular, cifras, descarga y «Todos los juegos».
+ *  - /track        → portada: titular, cifras, descarga y catálogo «Todos los juegos» ordenable.
  *  - /track/mis-estadisticas → tus estadísticas (FACEIT, VALORANT, Fortnite), con sesión.
  *  - /track/:juego → tracker del juego: subnav, portada con buscador y podio,
  *                    tabla de clasificación + clips, «Lo último», funciones con
@@ -32,9 +32,12 @@ const CON_STATS: Record<string, string> = {
   cs2: "ELO y partidas de FACEIT",
   fortnite: "Estadísticas de Epic",
 };
-/** Orden de la barra: primero los que tienen estadísticas, como en el diseño. */
-const ORDEN: Record<string, number> = { valorant: 0, cs2: 1, lol: 2, fortnite: 3 };
-const JUEGOS_TRACK = [...JUEGOS].sort((a, b) => (ORDEN[a.slug] ?? 9) - (ORDEN[b.slug] ?? 9));
+
+const ORDENES: { v: OrdenJuegos; l: string }[] = [
+  { v: "popularidad", l: "Popularidad" },
+  { v: "nombre", l: "Nombre (A-Z)" },
+  { v: "genero", l: "Género" },
+];
 
 function useDescarga() {
   const q = useApi<Descargas>("/int/descargas");
@@ -81,13 +84,22 @@ function Buscador({ j }: { j?: DefJuego }) {
 function Portada() {
   const ranking = useApi<{ xp: FilaXp[] }>("/int/ranking");
   const valo = useApi<{ jugadores: FilaValo[] }>("/int/valorant/ranking");
+  const enCurso = useApi<{ data: { items: Pick<Tournament, "game" | "is_demo">[] } }>("/api/tournaments?estado=ongoing&pag=1&porPagina=50");
+  const proximos = useApi<{ data: { items: Pick<Tournament, "game" | "is_demo">[] } }>("/api/tournaments?estado=upcoming&pag=1&porPagina=50");
+  const [orden, setOrden] = useState<OrdenJuegos>("popularidad");
+
   const jugadores = (ranking.data?.xp || []).length;
   const conRango = (valo.data?.jugadores || []).length;
+  const activos = useMemo(
+    () => torneosPorJuego(enCurso.data?.data?.items, proximos.data?.data?.items),
+    [enCurso.data, proximos.data],
+  );
+  const lista = useMemo(() => ordenarJuegos(JUEGOS, orden, activos), [orden, activos]);
 
   return (
     <>
       <section className="tk-portada" data-testid="track-hero">
-        <div className="wrap grid gap-8 py-14 md:py-20">
+        <div className="wrap grid gap-10 py-14 md:py-20">
           <div className="tk-cab">
             <div className="grid gap-5">
               <span className="a5-ceja" style={{ justifyContent: "flex-start" }}>VANTS Track</span>
@@ -105,23 +117,38 @@ function Portada() {
             </div>
           </div>
 
-          <div className="grid gap-4" data-testid="track-juegos">
-            <div className="flex flex-wrap items-baseline gap-3">
-              <h2 className="tk-h2">Todos los juegos</h2>
-              <span className="small muted">Elige un juego para ver su tracker</span>
+          <div className="grid gap-5" id="juegos" data-testid="track-juegos">
+            <div className="a5-cat-barra">
+              <div className="grid gap-2">
+                <span className="a5-ceja" style={{ justifyContent: "flex-start" }}>Catálogo</span>
+                <h2 className="a5-titulo-seccion" style={{ textAlign: "left" }}>Todos <span className="roja">los juegos</span></h2>
+                <p className="small muted">{JUEGOS.length} juegos en el circuito. La popularidad se mide por torneos activos: en curso o con inscripción abierta.</p>
+              </div>
+              <label className="a5-ordenar">
+                Ordenar por
+                <select value={orden} onChange={(e) => setOrden(e.target.value as OrdenJuegos)} data-testid="track-juegos-orden">
+                  {ORDENES.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
+                </select>
+              </label>
             </div>
-            <div className="tk-parrilla">
-              {JUEGOS_TRACK.map((j) => (
-                <Link key={j.slug} href={`/track/${j.slug}`} className="tk-tarjeta" data-inclina>
-                  <span className="tk-portadilla">
-                    <img src={pub(j.img || "")} alt="" loading="lazy" />
-                    {CON_STATS[j.slug] ? <span className="tk-chip">Stats</span> : null}
-                  </span>
-                  <span className="tk-tarjeta-t">{j.nombre}</span>
-                  <span className="tk-tarjeta-s">{CON_STATS[j.slug] || "Ranking de XP de VANTS"}</span>
-                </Link>
-              ))}
-            </div>
+            {/* Sin key por orden: React reordena las mismas tarjetas en vez de remontar la lista (remontar la hacía parpadear). */}
+            <ul className="a5-cat" data-testid="track-juegos-lista">
+              {lista.map((j) => {
+                const n = activos[j.slug] || 0;
+                return (
+                  <li key={j.slug}>
+                    <Link href={`/track/${j.slug}`} className="a5-cat-enlace" data-juego={j.slug}>
+                      <span className="a5-portada">
+                        <img src={pub(j.img || "")} alt="" loading="lazy" />
+                        {n > 0 && <span className="a5-cat-activos"><i aria-hidden />{n} {n === 1 ? "torneo" : "torneos"}</span>}
+                      </span>
+                      <span className="a5-cat-n">{j.nombre}</span>
+                      <span className="a5-cat-g">{j.genero} · {j.plataforma}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </div>
       </section>

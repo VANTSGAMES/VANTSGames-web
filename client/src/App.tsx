@@ -101,7 +101,7 @@ function Rutas() {
           <Route path="/apps">{() => <Redirect to={"/clipper" + (window.location.hash === "#android" ? "#android" : "")} replace />}</Route>
           <Route path="/app">{() => <Redirect to="/clipper" replace />}</Route>
           <Route path="/juegos/:slug" component={JuegoPagina} />
-          <Route path="/juegos">{() => <Redirect to="/#juegos" replace />}</Route>
+          <Route path="/juegos">{() => <Redirect to="/track#juegos" replace />}</Route>
           <Route path="/clipper" component={Clipper} />
           <Route path="/track" component={Track} />
           <Route path="/track/mis-estadisticas">{() => <Privado what="tus estadísticas"><TrackMias /></Privado>}</Route>
