@@ -10,14 +10,11 @@ type ShopItem = {
   nombre: string;
   subtitulo: string;
   cat: Exclude<ShopCat, "">;
-  juego: string;
   badge: string;
   badgeColor: string;
-  img: string;
+  glow: string;
   precio: string;
-  antes?: string;
   orden: number;
-  precioNum: number;
   cta: string;
   href: string;
 };
@@ -35,13 +32,11 @@ const CATALOGO_VANTS: ShopItem[] = [
     nombre: "PASE S4 · Temporada",
     subtitulo: "Recompensas de temporada, beneficios exclusivos e insignia oficial.",
     cat: "pases",
-    juego: "valorant",
     badge: "MUY PRONTO",
     badgeColor: "#FF1F3D",
-    img: "img/juegos/valorant.jpg",
+    glow: "rgba(255, 31, 61, 0.28)",
     precio: "Muy pronto",
     orden: 1,
-    precioNum: 1,
     cta: "Muy pronto",
     href: "/perfil/membresia",
   },
@@ -50,13 +45,11 @@ const CATALOGO_VANTS: ShopItem[] = [
     nombre: "VANTS PRO",
     subtitulo: "Cola prioritaria, torneos propios y ventajas competitivas.",
     cat: "pases",
-    juego: "cs2",
     badge: "MUY PRONTO",
     badgeColor: "#8B5CF6",
-    img: "img/juegos/cs2.webp",
+    glow: "rgba(139, 92, 246, 0.26)",
     precio: "Muy pronto",
     orden: 2,
-    precioNum: 2,
     cta: "Muy pronto",
     href: "/perfil/membresia",
   },
@@ -65,13 +58,11 @@ const CATALOGO_VANTS: ShopItem[] = [
     nombre: "VANTS CREATOR",
     subtitulo: "Herramientas para creadores, clips IA y recompensas especiales.",
     cat: "pases",
-    juego: "fortnite",
     badge: "MUY PRONTO",
     badgeColor: "#22C55E",
-    img: "img/juegos/fortnite.webp",
+    glow: "rgba(34, 197, 94, 0.24)",
     precio: "Muy pronto",
     orden: 3,
-    precioNum: 3,
     cta: "Muy pronto",
     href: "/perfil/membresia",
   },
@@ -80,13 +71,11 @@ const CATALOGO_VANTS: ShopItem[] = [
     nombre: "SOCIO VANTS",
     subtitulo: "Beneficios máximos en todo el ecosistema competitivo VANTS.",
     cat: "pases",
-    juego: "multi",
     badge: "MUY PRONTO",
     badgeColor: "#3B82F6",
-    img: "img/patrocinadores-arena.jpg",
+    glow: "rgba(59, 130, 246, 0.24)",
     precio: "Muy pronto",
     orden: 4,
-    precioNum: 4,
     cta: "Muy pronto",
     href: "/perfil/membresia",
   },
@@ -95,13 +84,11 @@ const CATALOGO_VANTS: ShopItem[] = [
     nombre: "Packs de Créditos VANTS",
     subtitulo: "Créditos y recompensas digitales para tu cuenta de jugador.",
     cat: "recompensas",
-    juego: "multi",
     badge: "MUY PRONTO",
     badgeColor: "#F5C044",
-    img: "img/social-connect-hero.jpg",
+    glow: "rgba(245, 192, 68, 0.24)",
     precio: "Muy pronto",
     orden: 5,
-    precioNum: 0,
     cta: "Muy pronto",
     href: "/perfil/creditos",
   },
@@ -110,13 +97,11 @@ const CATALOGO_VANTS: ShopItem[] = [
     nombre: "Insignias 3D Exclusivas",
     subtitulo: "Sellos coleccionables y personalización para tu perfil VANTS.",
     cat: "recompensas",
-    juego: "multi",
     badge: "MUY PRONTO",
     badgeColor: "#A855F7",
-    img: "img/juegos/warzone.webp",
+    glow: "rgba(168, 85, 247, 0.26)",
     precio: "Muy pronto",
     orden: 6,
-    precioNum: 0,
     cta: "Muy pronto",
     href: "/insignias",
   },
@@ -164,7 +149,6 @@ function normalizeCat(raw?: string): ShopCat {
 export function TiendaContenido({ embedded = false, cat }: { embedded?: boolean; cat?: string }) {
   const [catLocal, setCatLocal] = useState<ShopCat>(() => normalizeCat(cat));
   const [busqueda, setBusqueda] = useState("");
-  const [juego, setJuego] = useState("");
   const [orden, setOrden] = useState<"pop" | "nombre">("pop");
   const activa: ShopCat = embedded ? catLocal : normalizeCat(cat) || catLocal;
 
@@ -172,13 +156,12 @@ export function TiendaContenido({ embedded = false, cat }: { embedded?: boolean;
     const q = busqueda.trim().toLowerCase();
     const list = CATALOGO_VANTS.filter((it) => {
       if (activa && it.cat !== activa) return false;
-      if (juego && it.juego !== juego) return false;
       if (!q) return true;
       return it.nombre.toLowerCase().includes(q) || it.subtitulo.toLowerCase().includes(q);
     });
     if (orden === "nombre") return [...list].sort((a, b) => a.nombre.localeCompare(b.nombre));
     return list;
-  }, [activa, busqueda, juego, orden]);
+  }, [activa, busqueda, orden]);
 
   return (
     <div id="catalogo-tienda" className={(embedded ? "" : "wrap ") + "grid gap-6 pb-12"} data-testid="tienda-contenido">
@@ -261,7 +244,7 @@ export function TiendaContenido({ embedded = false, cat }: { embedded?: boolean;
 
         {/* CATÁLOGO PRINCIPAL */}
         <div className="grid gap-5 content-start">
-          <div className="v5-shop-toolbar">
+          <div className="v5-shop-toolbar v5-shop-toolbar-2">
             <div className="v5-mem-search-wrap" style={{ maxWidth: "none" }}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" />
@@ -278,19 +261,7 @@ export function TiendaContenido({ embedded = false, cat }: { embedded?: boolean;
               />
             </div>
             <select
-              className="input h-10 w-full sm:w-44"
-              aria-label="Filtrar por juego"
-              value={juego}
-              onChange={(e) => setJuego(e.target.value)}
-            >
-              <option value="">Todos los juegos</option>
-              <option value="valorant">VALORANT</option>
-              <option value="cs2">CS2</option>
-              <option value="fortnite">Fortnite</option>
-              <option value="multi">Ecosistema VANTS</option>
-            </select>
-            <select
-              className="input h-10 w-full sm:w-44"
+              className="input h-10 w-full sm:w-48"
               aria-label="Ordenar productos"
               value={orden}
               onChange={(e) => setOrden(e.target.value as "pop" | "nombre")}
@@ -315,15 +286,22 @@ export function TiendaContenido({ embedded = false, cat }: { embedded?: boolean;
             <Empty
               code="tienda · filtro"
               title="Sin resultados para tu búsqueda"
-              action={<button type="button" className="btn btn-sm" onClick={() => { setBusqueda(""); setJuego(""); setCatLocal(""); }}>Limpiar filtros</button>}
+              action={<button type="button" className="btn btn-sm" onClick={() => { setBusqueda(""); setCatLocal(""); }}>Limpiar filtros</button>}
             />
           ) : (
             <div className="v5-shop-grid" data-testid="tienda-catalogo-grid">
               {items.map((item) => (
                 <article key={item.id} className="v5-shop-card is-soon" data-testid={"tienda-item-" + item.id}>
-                  <div className="v5-shop-thumb">
-                    <img src={pub(item.img)} alt={item.nombre} loading="lazy" />
-                    <div className="v5-shop-thumb-scrim" aria-hidden="true" />
+                  <div
+                    className="v5-shop-thumb v5-shop-thumb-brand"
+                    style={{ background: `radial-gradient(220px 130px at 50% 48%, ${item.glow}, #0a0a10 74%)` }}
+                  >
+                    <img
+                      src={pub(VANTS_LOGO_PNG)}
+                      alt={`VANTS · ${item.nombre}`}
+                      className="v5-shop-brand-logo"
+                      loading="lazy"
+                    />
                     <span className="v5-shop-badge" style={{ background: item.badgeColor }}>
                       ★ {item.badge}
                     </span>

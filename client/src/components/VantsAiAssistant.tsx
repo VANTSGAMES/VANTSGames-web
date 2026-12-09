@@ -1,7 +1,21 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
-import { Bot, Send, ShieldCheck, Sparkles, Trash2, X } from "lucide-react";
+import {
+  ChevronRight,
+  Clapperboard,
+  Cloud,
+  Minus,
+  Send,
+  Sparkles,
+  Trash2,
+  Trophy,
+  User,
+  X,
+  Zap,
+} from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { pub } from "@/lib/api";
+import { VANTS_LOGO_PNG } from "@/components/ui-vants";
 import {
   askVantsAssistant,
   getSuggestedQuestions,
@@ -28,8 +42,43 @@ function renderMessageWithRoutes(text: string, onNavigate: () => void) {
       );
     }
     ROUTE_TOKEN_RE.lastIndex = 0;
+    if (part.includes("VANTS AI")) {
+      const chunks = part.split(/(VANTS AI)/g);
+      return (
+        <span key={idx}>
+          {chunks.map((c, ci) =>
+            c === "VANTS AI" ? (
+              <strong key={ci} style={{ color: "#ff2946" }}>
+                VANTS AI
+              </strong>
+            ) : (
+              <span key={ci}>{c}</span>
+            ),
+          )}
+        </span>
+      );
+    }
     return <span key={idx}>{part}</span>;
   });
+}
+
+function SuggestionIcon({ text, index }: { text: string; index: number }) {
+  const low = text.toLowerCase();
+  if (low.includes("vinc") || low.includes("cuenta") || low.includes("faceit") || low.includes("riot") || low.includes("sesión")) {
+    return <User size={15} style={{ color: "#ff2946" }} aria-hidden="true" />;
+  }
+  if (low.includes("torneo") || low.includes("bracket") || low.includes("rank")) {
+    return <Trophy size={15} style={{ color: "#ff2946" }} aria-hidden="true" />;
+  }
+  if (low.includes("clip") || low.includes("insignia")) {
+    return <Clapperboard size={15} style={{ color: "#ff2946" }} aria-hidden="true" />;
+  }
+  if (low.includes("cloud") || low.includes("nube") || low.includes("perfil")) {
+    return <Cloud size={15} style={{ color: "#ff2946" }} aria-hidden="true" />;
+  }
+  const icons = [User, Trophy, Clapperboard, Cloud];
+  const Icon = icons[index % icons.length];
+  return <Icon size={15} style={{ color: "#ff2946" }} aria-hidden="true" />;
 }
 
 const WELCOME_MESSAGE: AssistantMessage = {
@@ -118,12 +167,12 @@ export function VantsAiAssistant() {
     setLastSource(null);
   };
 
-  const sourceLabel =
+  const subtitleLabel =
     lastSource === "firebase_ai_logic"
-      ? "Firebase AI Logic · App Check"
+      ? "Tu asistente inteligente · Firebase AI"
       : lastSource === "cloudflare_gemini"
-        ? "VANTS AI · App Check"
-        : "Protegido con App Check";
+        ? "Tu asistente inteligente · VANTS AI"
+        : "Tu asistente inteligente";
 
   return (
     <>
@@ -133,16 +182,12 @@ export function VantsAiAssistant() {
           onClick={() => setOpen(true)}
           aria-label="Abrir asistente IA de VANTS GAMES"
           data-testid="vants-ai-assistant-fab"
-          className="fixed bottom-20 right-4 z-[60] inline-flex items-center gap-2 px-4 h-11 chamfer border cursor-pointer transition-transform hover:scale-[1.03]"
-          style={{
-            background: "var(--grafito-1)",
-            borderColor: "var(--rojo)",
-            color: "#ffffff",
-            boxShadow: "0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 13, 46, 0.25)",
-          }}
+          className="v5-ai-fab"
         >
-          <Sparkles size={16} style={{ color: "var(--rojo)" }} aria-hidden="true" />
-          <span className="text-xs font-bold uppercase tracking-wider">Ayuda IA</span>
+          <span className="v5-ai-fab-orb" aria-hidden="true">
+            <img src={pub(VANTS_LOGO_PNG)} alt="" width={26} height={26} />
+          </span>
+          <span className="v5-ai-fab-pill">AYUDA IA</span>
         </button>
       )}
 
@@ -150,43 +195,42 @@ export function VantsAiAssistant() {
         <aside
           aria-label="Asistente IA de VANTS GAMES"
           data-testid="vants-ai-assistant-panel"
-          className="fixed bottom-20 right-4 z-[60] w-[min(390px,calc(100vw-2rem))] max-h-[min(560px,calc(100vh-7rem))] flex flex-col chamfer border overflow-hidden"
-          style={{
-            background: "var(--grafito-1)",
-            borderColor: "var(--linea)",
-            boxShadow: "0 24px 64px rgba(0, 0, 0, 0.78), inset 0 2px 0 var(--rojo)",
-          }}
+          className="v5-ai-panel"
         >
-          <div
-            className="px-4 py-3 border-b flex items-center justify-between gap-2"
-            style={{ borderColor: "var(--linea-suave)", background: "var(--grafito-2)" }}
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span
-                className="inline-grid place-items-center w-8 h-8 chamfer shrink-0"
-                style={{ background: "rgba(255, 13, 46, 0.16)", border: "1px solid rgba(255, 13, 46, 0.45)" }}
-              >
-                <Bot size={16} style={{ color: "var(--rojo)" }} aria-hidden="true" />
+          {/* HEADER */}
+          <div className="v5-ai-head">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="v5-ai-head-orb" aria-hidden="true">
+                <img src={pub(VANTS_LOGO_PNG)} alt="" width={22} height={22} />
               </span>
+              <span className="v5-ai-head-sep" aria-hidden="true" />
               <div className="min-w-0">
-                <div className="text-sm font-bold tracking-wide text-white leading-tight truncate">
-                  VANTS AI · Guía Web
+                <div className="v5-ai-head-title">
+                  VANTS <span style={{ color: "#ff2142" }}>AI</span>
                 </div>
-                <div className="flex items-center gap-1 text-[11px] muted truncate">
-                  <ShieldCheck size={12} style={{ color: "#22c55e" }} aria-hidden="true" />
-                  <span>{sourceLabel}</span>
-                </div>
+                <div className="text-[11px] muted truncate">{subtitleLabel}</div>
               </div>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 shrink-0">
+              {messages.length > 1 && (
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  title="Nueva conversación"
+                  aria-label="Reiniciar conversación"
+                  className="v5-ai-icon-btn"
+                >
+                  <Trash2 size={14} />
+                </button>
+              )}
               <button
                 type="button"
-                onClick={handleReset}
-                title="Nueva conversación"
-                aria-label="Reiniciar conversación"
-                className="p-1.5 rounded muted hover:text-white cursor-pointer"
+                onClick={() => setOpen(false)}
+                title="Minimizar asistente"
+                aria-label="Minimizar asistente IA"
+                className="v5-ai-icon-btn"
               >
-                <Trash2 size={14} />
+                <Minus size={16} />
               </button>
               <button
                 type="button"
@@ -194,40 +238,26 @@ export function VantsAiAssistant() {
                 title="Cerrar asistente"
                 aria-label="Cerrar asistente IA"
                 data-testid="vants-ai-assistant-close"
-                className="p-1.5 rounded muted hover:text-white cursor-pointer"
+                className="v5-ai-icon-btn"
               >
                 <X size={16} />
               </button>
             </div>
           </div>
 
-          <div
-            ref={scrollRef}
-            className="flex-1 overflow-y-auto p-3.5 grid gap-3 content-start"
-            style={{ minHeight: 220 }}
-          >
+          {/* CONVERSACIÓN */}
+          <div ref={scrollRef} className="v5-ai-body">
             {messages.map((m) => (
               <div
                 key={m.id}
-                className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
+                className={m.role === "user" ? "flex justify-end" : "flex items-start gap-2.5 justify-start"}
               >
-                <div
-                  className="px-3 py-2.5 text-xs leading-relaxed whitespace-pre-wrap max-w-[88%]"
-                  style={
-                    m.role === "user"
-                      ? {
-                          background: "var(--rojo)",
-                          color: "#ffffff",
-                          borderRadius: "6px 6px 2px 6px",
-                        }
-                      : {
-                          background: "var(--grafito-2)",
-                          color: "var(--gris-1)",
-                          border: "1px solid var(--linea-suave)",
-                          borderRadius: "6px 6px 6px 2px",
-                        }
-                  }
-                >
+                {m.role === "assistant" && (
+                  <span className="v5-ai-msg-orb" aria-hidden="true">
+                    <img src={pub(VANTS_LOGO_PNG)} alt="" width={16} height={16} />
+                  </span>
+                )}
+                <div className={m.role === "user" ? "v5-ai-bubble-user" : "v5-ai-bubble-bot"}>
                   {m.role === "assistant"
                     ? renderMessageWithRoutes(m.text, () => setOpen(false))
                     : m.text}
@@ -236,71 +266,64 @@ export function VantsAiAssistant() {
             ))}
 
             {busy && (
-              <div className="flex justify-start">
-                <div
-                  className="px-3 py-2 text-xs muted"
-                  style={{
-                    background: "var(--grafito-2)",
-                    border: "1px solid var(--linea-suave)",
-                    borderRadius: 6,
-                  }}
-                >
-                  Pensando respuesta…
-                </div>
+              <div className="flex items-start gap-2.5 justify-start">
+                <span className="v5-ai-msg-orb" aria-hidden="true">
+                  <img src={pub(VANTS_LOGO_PNG)} alt="" width={16} height={16} />
+                </span>
+                <div className="v5-ai-bubble-bot muted">Pensando respuesta…</div>
               </div>
             )}
 
             {messages.length <= 1 && !busy && (
-              <div className="grid gap-1.5 pt-1" data-testid="vants-ai-suggestions">
-                <div className="text-[11px] uppercase tracking-wider muted font-semibold">
-                  Preguntas rápidas
+              <div className="grid gap-2 pt-2" data-testid="vants-ai-suggestions">
+                <div className="v5-ai-sugg-head">
+                  <Zap size={13} fill="#ff2142" color="#ff2142" aria-hidden="true" />
+                  <span>PREGUNTAS RÁPIDAS</span>
+                  <span className="v5-ai-sugg-line" aria-hidden="true" />
                 </div>
-                {suggestions.map((q) => (
+                {suggestions.map((q, idx) => (
                   <button
                     key={q}
                     type="button"
                     onClick={() => void sendQuestion(q)}
-                    className="text-left text-xs px-2.5 py-2 border transition-colors cursor-pointer hover:text-white"
-                    style={{
-                      background: "rgba(255, 255, 255, 0.02)",
-                      borderColor: "var(--linea-suave)",
-                      color: "var(--gris-2)",
-                      borderRadius: 4,
-                    }}
+                    className="v5-ai-sugg-pill"
                   >
-                    {q}
+                    <span className="shrink-0">
+                      <SuggestionIcon text={q} index={idx} />
+                    </span>
+                    <span className="flex-1 text-left truncate">{q}</span>
+                    <ChevronRight size={14} className="shrink-0 opacity-60" aria-hidden="true" />
                   </button>
                 ))}
               </div>
             )}
           </div>
 
-          <form
-            onSubmit={handleSubmit}
-            className="p-2.5 border-t flex items-center gap-2"
-            style={{ borderColor: "var(--linea-suave)", background: "var(--grafito-2)" }}
-          >
-            <input
-              ref={inputRef}
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Escribe tu duda sobre VANTS…"
-              maxLength={600}
-              disabled={busy}
-              data-testid="vants-ai-assistant-input"
-              className="input flex-1 text-xs"
-              style={{ height: 36 }}
-            />
+          {/* INPUT INFERIOR */}
+          <form onSubmit={handleSubmit} className="v5-ai-foot">
+            <div className="v5-ai-input-pill">
+              <Sparkles size={14} style={{ color: "#ff2142" }} className="shrink-0" aria-hidden="true" />
+              <span className="v5-ai-input-sep" aria-hidden="true" />
+              <input
+                ref={inputRef}
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Escribe tu duda sobre VANTS..."
+                maxLength={600}
+                disabled={busy}
+                data-testid="vants-ai-assistant-input"
+                className="v5-ai-input"
+              />
+            </div>
             <button
               type="submit"
               disabled={busy || !input.trim()}
               aria-label="Enviar pregunta"
               data-testid="vants-ai-assistant-send"
-              className="btn btn-rojo inline-flex items-center justify-center shrink-0"
-              style={{ height: 36, width: 38, padding: 0 }}
+              className="v5-ai-send-btn"
             >
-              <Send size={14} />
+              <Send size={15} />
             </button>
           </form>
         </aside>
