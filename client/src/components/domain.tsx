@@ -3,7 +3,7 @@ import type { Match, Team, Tournament, PtPlayer, YtVideo, Stream } from "@/lib/a
 import { assetUrl, pub } from "@/lib/api";
 import { JUEGOS } from "@/lib/juegos";
 import { dinero, fecha, gameLabel, hace, hora } from "@/lib/format";
-import { AvatarImg, GameTag, Initials } from "./ui-vants";
+import { AvatarImg, GameTag, Initials, VANTS_LOGO_PNG } from "./ui-vants";
 
 /** Portada de cada juego del circuito para el banner de las tarjetas. */
 const JUEGO_IMG: Record<string, string> = Object.fromEntries(JUEGOS.filter((j) => j.img).map((j) => [j.slug, j.img as string]));
@@ -40,33 +40,89 @@ export function TournamentRow({ t }: { t: Tournament }) {
   );
 }
 
-/** Tarjeta de torneo (v4): banner del juego, datos clave, cupos y premio. */
+/** Tarjeta de torneo (v5): portada del juego, estadísticas con región/globo y botón Inscribirse. */
 export function TorneoCard({ t }: { t: Tournament }) {
   const e = ESTADO_T[t.estado] || { l: t.estado, c: "tag" };
   const premio = t.prize && t.prize.value > 0 ? dinero(t.prize.value, t.prize.currency) : null;
   const img = JUEGO_IMG[t.game?.slug || ""];
+  const finalizado = t.estado === "archive" || t.estado === "finished";
+  const regionLabel = (t.region || "LATAM").trim();
   return (
-    <Link href={"/torneos/" + t.slug} className={"v4-torneo" + (t.estado === "ongoing" || t.estado === "live" ? " vivo" : "")} data-testid={"row-torneo-" + t.slug}>
-      <div className="v4-torneo-banner">
-        {img && <img src={pub(img)} alt="" loading="lazy" />}
-        <div className="flex flex-wrap gap-1.5 relative">
+    <Link href={"/torneos/" + t.slug} className={"v5-torneo-card" + (t.estado === "ongoing" || t.estado === "live" ? " vivo" : "")} data-testid={"row-torneo-" + t.slug}>
+      <div className="v5-torneo-banner">
+        {img ? <img src={pub(img)} alt="" loading="lazy" /> : <img src={pub("img/patrocinadores-arena.jpg")} alt="" loading="lazy" />}
+        <div className="v5-torneo-scrim" aria-hidden="true" />
+        <div className="v5-torneo-badges">
           <GameTag g={t.game} />
           <span className={e.c}>{e.l}</span>
           {t.major && <span className="tag tag-rojo">Major</span>}
         </div>
-        {t.starts_at && <span className="v4-torneo-fecha num">{fecha(t.starts_at)}</span>}
+        {t.starts_at && (
+          <span className="v5-torneo-fecha num">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" strokeLinecap="round" />
+            </svg>
+            {fecha(t.starts_at)}
+          </span>
+        )}
       </div>
-      <div className="v4-torneo-cuerpo">
-        <div className="v4-torneo-logo">{t.logo_url ? <img src={assetUrl(t.logo_url)!} alt="" width={48} height={48} loading="lazy" /> : <Initials name={t.nombre} size={48} />}</div>
-        <div className="d-3 line-clamp-2">{t.nombre}</div>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 small muted">
-          <span>{t.formato || "Formato por definir"}</span>
-          {t.region && <span>{t.region}</span>}
-          {t.max_teams ? <span className="num">{t.max_teams} equipos</span> : null}
+
+      <div className="v5-torneo-body">
+        <div className="v5-torneo-logo">
+          {t.logo_url ? (
+            <img src={assetUrl(t.logo_url)!} alt="" width={42} height={42} loading="lazy" />
+          ) : (
+            <img src={pub(VANTS_LOGO_PNG)} alt="" width={28} height={28} style={{ width: 28, height: 28, objectFit: "contain" }} loading="lazy" />
+          )}
         </div>
-        <div className="flex items-center justify-between gap-3 mt-auto pt-3" style={{ borderTop: "1px solid var(--linea-suave)" }}>
-          <span className="v4-torneo-premio">🏆 {premio || "Por puntos de ranking"}</span>
-          <span className="small" style={{ color: t.fee > 0 ? "var(--aviso)" : "var(--ok)" }}>{t.fee > 0 ? dinero(t.fee, t.prize?.currency || "USD") : "Gratis"}</span>
+
+        <div className="v5-torneo-title line-clamp-2">{t.nombre}</div>
+        <div className="text-xs muted">{t.formato || "Eliminación simple · Circuito VANTS"}</div>
+
+        {/* Fila de 3 métricas: Equipos · Premio · Región (con icono globo) */}
+        <div className="v5-torneo-stats" data-testid={"torneo-stats-" + t.slug}>
+          <div className="v5-tstat">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" strokeWidth="1.9" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+            </svg>
+            <div>
+              <strong className="num">{t.max_teams || "—"}</strong>
+              <span>Equipos</span>
+            </div>
+          </div>
+
+          <div className="v5-tstat">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F5C044" strokeWidth="1.9" aria-hidden="true">
+              <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <div>
+              <strong className="num">{premio || "Ranking"}</strong>
+              <span>Premio</span>
+            </div>
+          </div>
+
+          <div className="v5-tstat" data-testid={"torneo-region-" + t.slug}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.9" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18" />
+            </svg>
+            <div>
+              <strong>{regionLabel}</strong>
+              <span>Región</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="v5-torneo-foot">
+          <span className="text-xs font-bold" style={{ color: t.fee > 0 ? "var(--aviso)" : "var(--ok)" }}>
+            {t.fee > 0 ? dinero(t.fee, t.prize?.currency || "USD") : "Gratis"}
+          </span>
+          <span className="v5-torneo-cta">
+            {finalizado ? "Ver resultados →" : "Inscribirse →"}
+          </span>
         </div>
       </div>
     </Link>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
 import { useApi } from "@/lib/useApi";
-import { api, assetUrl, type Paged, type Tournament, type Match } from "@/lib/api";
+import { api, assetUrl, pub, type Paged, type Tournament, type Match } from "@/lib/api";
 import { useAuth, AUTH_ENABLED } from "@/lib/auth";
 import { PageHead, Section, Empty, Skel, ErrorBox, AuthGate, GameTag } from "@/components/ui-vants";
 import { TournamentRow, TorneoCard, MatchRow } from "@/components/domain";
@@ -69,19 +69,54 @@ function Pager({ pag, total, por, onPage }: { pag: number; total: number; por: n
   );
 }
 
-const TABS_T = [{ v: "upcoming", l: "Próximos" }, { v: "ongoing", l: "En curso" }, { v: "archive", l: "Archivo" }];
+const TABS_T = [{ v: "upcoming", l: "Próximos" }, { v: "ongoing", l: "En curso" }, { v: "archive", l: "Finalizados" }];
+const REGIONES_BASE = ["LATAM", "Europa", "NA", "Global"] as const;
 
-/** Cifras del circuito: inscripción abierta, en curso y total (sin demos). */
-function ResumenTorneos() {
-  const prox = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=upcoming&pag=1&porPagina=100");
-  const curso = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=ongoing&pag=1&porPagina=100");
-  const arch = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=archive&pag=1&porPagina=100");
-  const n = (x: typeof prox) => (x.data?.data?.items || []).filter((t) => !t.is_demo).length;
-  const cargando = prox.isLoading || curso.isLoading;
-  const datos: [number, string, string][] = [[n(prox), "Inscripción abierta", "var(--rojo)"], [n(curso), "En curso", "var(--aviso)"], [n(prox) + n(curso) + n(arch), "Torneos totales", "#fff"]];
+/** Cifras del circuito (v5): Inscripción abierta · En curso · Torneos totales. */
+function ResumenTorneos({ proxN, cursoN, totalN, cargando }: { proxN: number; cursoN: number; totalN: number; cargando: boolean }) {
+  const cards = [
+    {
+      v: proxN,
+      l: "Inscripción abierta",
+      c: "var(--rojo)",
+      ico: (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--rojo)" strokeWidth="2" aria-hidden="true">
+          <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ),
+    },
+    {
+      v: cursoN,
+      l: "En curso",
+      c: "var(--aviso)",
+      ico: (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="var(--aviso)" aria-hidden="true">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+      ),
+    },
+    {
+      v: totalN,
+      l: "Torneos totales",
+      c: "#ffffff",
+      ico: (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" strokeWidth="2" aria-hidden="true">
+          <path d="M4 21V4m0 0h13l-2 4.5L17 13H4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ),
+    },
+  ];
   return (
-    <div className="a4-cifras" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }} data-testid="torneos-resumen">
-      {datos.map(([v, l, c]) => <div key={l} className="a4-cifra"><div className="a4-cifra-n num" style={{ color: c }}>{cargando ? "—" : v}</div><div className="small muted">{l}</div></div>)}
+    <div className="v5-tkpi-grid" data-testid="torneos-resumen">
+      {cards.map((item) => (
+        <div key={item.l} className="v5-tkpi-card">
+          <span className="v5-tkpi-ico">{item.ico}</span>
+          <div>
+            <div className="v5-tkpi-val num" style={{ color: item.c }}>{cargando ? "—" : item.v}</div>
+            <div className="text-xs muted">{item.l}</div>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -92,9 +127,18 @@ export function TorneosLista({ competir = false, embedded = false }: { competir?
   const readJuegoFromUrl = () => normalizeJuegoSlug(parseQueryParam("juego", searchStr || window.location.search, window.location.hash));
   const [estado, setEstado] = useState(competir ? "upcoming" : "upcoming");
   const [juego, setJuego] = useState<string>(readJuegoFromUrl);
+  const [region, setRegion] = useState<string>("");
   const [busqueda, setBusqueda] = useState("");
   const [orden, setOrden] = useState<TorneoOrden>("fecha");
   const [pag, setPag] = useState(1);
+
+  const proxQ = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=upcoming&pag=1&porPagina=100");
+  const cursoQ = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=ongoing&pag=1&porPagina=100");
+  const archQ = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=archive&pag=1&porPagina=100");
+  const proxN = (proxQ.data?.data?.items || []).filter((t) => !t.is_demo).length;
+  const cursoN = (cursoQ.data?.data?.items || []).filter((t) => !t.is_demo).length;
+  const archN = (archQ.data?.data?.items || []).filter((t) => !t.is_demo).length;
+  const tabCounts: Record<string, number> = { upcoming: proxN, ongoing: cursoN, archive: archN };
 
   useEffect(() => {
     const sync = () => {
@@ -142,10 +186,18 @@ export function TorneosLista({ competir = false, embedded = false }: { competir?
 
   const conteosPorJuego = useMemo(() => countTournamentsByGame(todosItems), [todosItems]);
 
-  const itemsVisibles = useMemo(
-    () => filterAndSortTournaments(todosItems, { juego, query: busqueda, sort: orden }),
-    [todosItems, juego, busqueda, orden],
-  );
+  const regionesDisponibles = useMemo(() => {
+    const set = new Set<string>(REGIONES_BASE);
+    for (const t of todosItems) if (t.region) set.add(t.region.trim());
+    return Array.from(set);
+  }, [todosItems]);
+
+  const itemsVisibles = useMemo(() => {
+    const base = filterAndSortTournaments(todosItems, { juego, query: busqueda, sort: orden });
+    if (!region) return base;
+    const target = region.toLowerCase();
+    return base.filter((t) => (t.region || "LATAM").trim().toLowerCase() === target);
+  }, [todosItems, juego, busqueda, orden, region]);
 
   const paginados = useMemo(
     () => itemsVisibles.slice((pag - 1) * POR_PAGINA, pag * POR_PAGINA),
@@ -157,40 +209,86 @@ export function TorneosLista({ competir = false, embedded = false }: { competir?
   return (
     <>
       {!embedded ? (
-        <PageHead
-          eyebrow={competir ? "Competir" : "Torneos"}
-          title={competir ? <>Inscribe a tu <span style={{ color: "var(--rojo)" }}>equipo</span></> : "Descubrir torneos"}
-          lead={competir ? "Torneos con inscripción próxima. Filtra por videojuego para ver exclusivamente sus competencias disponibles." : "Torneos de los 9 juegos del circuito publicados por la organización de VANTS y por la comunidad con plan."}
-          actions={<Link href={juego ? "/torneos/crear?juego=" + encodeURIComponent(juego) : "/torneos/crear"} className="btn" data-testid="cta-crear-torneo">Crear mi torneo</Link>}
-        />
-      ) : (
-        <div className="wrap flex flex-wrap items-center justify-between gap-4 mb-4">
-          <div>
-            <div className="eyebrow">Circuito VANTS</div>
-            <h2 className="d-2">Explorar torneos</h2>
+        <section className="v5-soc-hero v5-mem-hero mb-6">
+          <img src={pub("img/social-connect-hero.jpg")} alt="" className="v5-soc-hero-bg" aria-hidden="true" />
+          <div className="v5-soc-hero-scrim" aria-hidden="true" />
+          <div className="wrap v5-soc-hero-in">
+            <div className="v5-soc-hero-copy">
+              <div className="v5-rk-eyebrow">{competir ? "Competir" : "Circuito VANTS"}</div>
+              <h1 className="v5-soc-title">
+                {competir ? <>INSCRIBE A TU <span style={{ color: "var(--rojo)" }}>EQUIPO</span></> : <>TORNEOS <span style={{ color: "var(--rojo)" }}>VANTS</span></>}
+              </h1>
+              <p className="v5-soc-lead">
+                {competir
+                  ? "Torneos con inscripción abierta. Filtra por videojuego o región para encontrar tu próxima competencia."
+                  : "Compite, demuestra tu habilidad y gana premios en los torneos oficiales del circuito VANTS."}
+              </p>
+              <div className="mt-5">
+                <Link href={juego ? "/torneos/crear?juego=" + encodeURIComponent(juego) : "/torneos/crear"} className="btn btn-rojo" data-testid="cta-crear-torneo">
+                  Crear mi torneo →
+                </Link>
+              </div>
+            </div>
+            <div className="v5-soc-callout" aria-hidden="true">
+              <span>COMPITE Y</span>
+              <span className="rojo">DOMINA</span>
+            </div>
           </div>
-          <Link href={juego ? "/torneos/crear?juego=" + encodeURIComponent(juego) : "/torneos/crear"} className="btn btn-rojo btn-sm" data-testid="cta-crear-torneo">Crear mi torneo</Link>
+        </section>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+          <div>
+            <div className="v5-rk-eyebrow">Circuito VANTS</div>
+            <h2 className="v5-mem-title">EXPLORAR <span style={{ color: "var(--rojo)" }}>TORNEOS</span></h2>
+          </div>
+          <Link href={juego ? "/torneos/crear?juego=" + encodeURIComponent(juego) : "/torneos/crear"} className="btn btn-rojo btn-sm" data-testid="cta-crear-torneo">
+            Crear mi torneo →
+          </Link>
         </div>
       )}
-      <div className="wrap grid gap-4 pb-12">
+      <div className={(embedded ? "" : "wrap ") + "grid gap-4 pb-12"}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           {!competir ? (
-            <div className="tabs" role="tablist">
-              {TABS_T.map((t) => <button key={t.v} role="tab" className="tab" aria-selected={estado === t.v} onClick={() => { setEstado(t.v); setPag(1); }} data-testid={"tab-" + t.v}>{t.l}</button>)}
+            <div className="flex flex-wrap gap-1.5" role="tablist">
+              {TABS_T.map((t) => (
+                <button
+                  key={t.v}
+                  type="button"
+                  role="tab"
+                  className={"v5-mem-pill" + (estado === t.v ? " activo" : "")}
+                  aria-selected={estado === t.v}
+                  onClick={() => { setEstado(t.v); setPag(1); }}
+                  data-testid={"tab-" + t.v}
+                >
+                  {t.l} {tabCounts[t.v] > 0 ? `(${tabCounts[t.v]})` : ""}
+                </button>
+              ))}
             </div>
           ) : <span />}
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <input
               type="search"
-              className="input h-10 w-full sm:w-60"
-              placeholder={juegoActivo ? `Buscar torneo de ${juegoActivo.label}…` : "Buscar torneo, región o formato"}
+              className="input h-10 w-full sm:w-52"
+              placeholder={juegoActivo ? `Buscar en ${juegoActivo.label}…` : "Buscar torneo, región…"}
               aria-label="Buscar torneo"
               value={busqueda}
               onChange={(e) => { setBusqueda(e.target.value); setPag(1); }}
               data-testid="input-buscar-torneo"
             />
             <select
-              className="input h-10 w-full sm:w-48"
+              className="input h-10 w-full sm:w-40"
+              aria-label="Filtrar torneos por región"
+              value={region}
+              onChange={(e) => { setRegion(e.target.value); setPag(1); }}
+              data-testid="select-region-torneo"
+            >
+              <option value="">Región: Todas</option>
+              {regionesDisponibles.map((r) => (
+                <option key={r} value={r}>{r}</option>
+              ))}
+            </select>
+            <select
+              className="input h-10 w-full sm:w-44"
               aria-label="Filtrar torneos por juego"
               value={juego}
               onChange={(e) => handleJuegoChange(e.target.value)}
@@ -200,7 +298,7 @@ export function TorneosLista({ competir = false, embedded = false }: { competir?
                 const n = j.v ? conteosPorJuego[j.v] : todosItems.length;
                 return (
                   <option key={j.v || "todos"} value={j.v}>
-                    {j.v ? `${j.l}${n ? ` (${n})` : ""}` : `Juego: Todos${todosItems.length ? ` (${todosItems.length})` : ""}`}
+                    {j.v ? `${j.l}${n ? ` (${n})` : ""}` : `Juegos: Todos${todosItems.length ? ` (${todosItems.length})` : ""}`}
                   </option>
                 );
               })}
@@ -219,14 +317,7 @@ export function TorneosLista({ competir = false, embedded = false }: { competir?
           </div>
         </div>
 
-        <GameFilter
-          value={juego}
-          onChange={handleJuegoChange}
-          counts={conteosPorJuego}
-          totalTodos={todosItems.length}
-        />
-
-        <ResumenTorneos />
+        <ResumenTorneos proxN={proxN} cursoN={cursoN} totalN={proxN + cursoN + archN} cargando={proxQ.isLoading || cursoQ.isLoading} />
 
         <div className={itemsVisibles.length && !q.isLoading && !q.error ? "" : "panel"} data-testid="panel-lista-torneos">
           {q.isLoading ? (
@@ -278,10 +369,32 @@ export function TorneosLista({ competir = false, embedded = false }: { competir?
             />
           ) : (
             <>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{paginados.map((t) => <TorneoCard key={t.slug} t={t} />)}</div>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{paginados.map((t) => <TorneoCard key={t.slug} t={t} />)}</div>
               <Pager pag={pag} total={itemsVisibles.length} por={POR_PAGINA} onPage={setPag} />
             </>
           )}
+        </div>
+
+        <div className="v5-pat-final mt-4" data-testid="torneos-organizar-cta">
+          <img src={pub("img/patrocinadores-arena.jpg")} alt="" className="v5-pat-final-bg" aria-hidden="true" />
+          <div className="v5-pat-final-scrim" aria-hidden="true" />
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <span className="v5-pat-idea-ico" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--rojo)" strokeWidth="2">
+                  <path d="M3 17L5 7l5 5 2-6 2 6 5-5 2 10H3zm1 2h16v2H4v-2z" strokeLinejoin="round" />
+                </svg>
+              </span>
+              <div>
+                <h3 className="v5-pat-final-title">¿QUIERES ORGANIZAR UN <span style={{ color: "var(--rojo)" }}>TORNEO?</span></h3>
+                <p className="small muted">Crea tu propio torneo en VANTS y llega a toda la comunidad competitiva.</p>
+              </div>
+            </div>
+            <Link href={juego ? "/torneos/crear?juego=" + encodeURIComponent(juego) : "/torneos/crear"} className="v5-soc-discord-btn">
+              <span>Crear torneo ahora</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          </div>
         </div>
       </div>
     </>
