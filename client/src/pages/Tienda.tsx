@@ -180,16 +180,13 @@ export function TiendaContenido({ embedded = false, cat }: { embedded?: boolean;
             </h2>
             <p className="text-sm muted max-w-2xl">
               Estamos preparando el lanzamiento oficial de la tienda con pases, skins, accesorios gaming y merch de VANTS.
-              Mientras tanto puedes revisar tus planes activos y créditos desde tu perfil.
+              Mientras tanto puedes gestionar tu cuenta desde tu perfil de jugador.
             </p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2.5 shrink-0">
-          <Link href="/perfil/membresia" className="btn btn-rojo btn-sm">
-            Ver planes activos →
-          </Link>
-          <Link href="/perfil/creditos" className="v5-soc-outline-btn">
-            <span>Mis créditos</span>
+          <Link href="/perfil" className="btn btn-rojo btn-sm">
+            Ir a mi perfil →
           </Link>
         </div>
       </div>
@@ -371,11 +368,8 @@ export default function Tienda() {
                 <span className="v5-shop-soon-dot" aria-hidden="true" />
                 <span>MUY PRONTO</span>
               </span>
-              <Link href="/perfil/membresia" className="btn btn-rojo">
-                Ver planes activos →
-              </Link>
-              <Link href="/perfil/creditos" className="v5-pat-ghost-btn">
-                Ver créditos
+              <Link href="/perfil" className="btn btn-rojo">
+                Ir a mi perfil →
               </Link>
             </div>
           </div>

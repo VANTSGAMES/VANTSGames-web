@@ -4,7 +4,6 @@ import { useApi } from "@/lib/useApi";
 import { pub, type Tournament } from "@/lib/api";
 import { useDirectosLive } from "@/components/DirectosLive";
 import { compacto } from "@/lib/portada";
-import { rangoDeXp } from "@/lib/rangos";
 import { useAuth } from "@/lib/auth";
 import { JUEGOS, ordenarJuegos, torneosPorJuego, type OrdenJuegos } from "@/lib/juegos";
 import { MARCAS_VANTS } from "@/lib/marcas";
@@ -389,16 +388,11 @@ const TARJETAS = [
 function Dashboard() {
   const { user } = useAuth();
   const nick = (user?.nickname || "Jugador").toUpperCase();
-  const progreso = useApi<{ vants: { xp: number } }>("/int/progreso", { auth: true });
-  const creditos = useApi<{ saldo: number; ilimitado?: boolean }>("/int/creditos", { auth: true });
-  const xp = progreso.data?.vants?.xp ?? 0;
-  const rango = xp > 0 ? rangoDeXp(xp).actual : null;
-  const saldo = creditos.data?.saldo;
 
   const banners = [
     { titulo: <>Sube de <span className="roja">rango</span></>, texto: "Juega, suma XP y escala de Recluta a Leyenda VANTS en la escalera.", href: "/rankeds", img: "img/mascota.webp", figura: "img/mascota.webp", cta: "Rankeds" },
     { titulo: <>Crea tu <span className="roja">torneo</span> y transmítelo</>, texto: "Brackets automáticos, resultados en vivo y calendario de tu equipo.", href: "/torneos/crear", img: "img/setup.webp", cta: "Organiza" },
-    { titulo: <>VANTS PC + <span className="roja">Clipper</span></>, texto: "Instant Replay en GPU y subida directa a YouTube.", href: "/apps", img: "img/juegos/fortnite.webp", cta: "Descarga" },
+    { titulo: <>VANTS PC + <span className="roja">Clipper</span></>, texto: "Instant Replay en GPU y subida directa a YouTube.", href: "/clipper", img: "img/juegos/fortnite.webp", cta: "Descarga" },
   ];
 
   return (
@@ -407,15 +401,6 @@ function Dashboard() {
         <div>
           <div className="a5-fecha">{fechaHoy()}</div>
           <h1 className="a5-saludo">Hola, <span style={{ color: "var(--rojo)" }}>{nick}</span></h1>
-          <div className="flex flex-wrap items-center gap-2 mt-2">
-            {rango && <span className="tag tag-rojo">{rango.nombre}</span>}
-            {saldo != null && (
-              <Link href="/perfil/creditos" className="tag" title="Créditos VANTS">
-                {compacto(saldo)} créditos →
-              </Link>
-            )}
-            <Link href="/perfil/membresia" className="tag">Mi plan</Link>
-          </div>
         </div>
 
         <Banners slides={banners} />
@@ -428,27 +413,6 @@ function Dashboard() {
               <span className="a5-card-s">{c.s}</span>
             </Link>
           ))}
-          <Link href="/perfil/creditos" className="a5-card">
-            <span className="a5-card-ico" aria-hidden>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8" /><path d="M12 8v8M9.5 10.5h5M9.5 13.5h5" /></svg>
-            </span>
-            <span className="a5-card-t">Créditos</span>
-            <span className="a5-card-s">{creditos.isLoading ? "Cargando…" : saldo != null ? `${compacto(saldo)} disponibles` : "Tu saldo y bono diario"}</span>
-          </Link>
-          <Link href="/perfil/membresia" className="a5-card">
-            <span className="a5-card-ico" aria-hidden>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8l4 4 5-6 5 6 4-4-1.5 10h-15z" /></svg>
-            </span>
-            <span className="a5-card-t">Plan y pase</span>
-            <span className="a5-card-s">Membresías y beneficios</span>
-          </Link>
-          <Link href="/apps" className="a5-card">
-            <span className="a5-card-ico" aria-hidden>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>
-            </span>
-            <span className="a5-card-t">Instalar la app</span>
-            <span className="a5-card-s">VANTS PC + Clipper y Android</span>
-          </Link>
         </div>
       </div>
     </section>

@@ -228,3 +228,28 @@ test("NAV_INVITADO: barra simple sin sesión con Torneos, Rankeds, Tienda y Patr
   assert.ok(layout.includes("NAV_INVITADO.map"), "El Header debe pintar NAV_INVITADO sin sesión");
   assert.ok(/autenticado \?[\s\S]*nav-hud/.test(layout), "La barra completa (nav-hud) solo se pinta con sesión");
 });
+
+test("Header muestra solo el icono de Android (sin 'Instalar app') y créditos/datos del jugador viven solo en Perfil", () => {
+  const pwa = fs.readFileSync(path.resolve("client/src/components/PWAInstallButton.tsx"), "utf8");
+  assert.ok(pwa.includes('data-testid="button-app-android"'), "PWAInstallButton debe mantener el botón de Android");
+  assert.equal(pwa.includes("Instalar app"), false, "PWAInstallButton no debe mostrar el texto 'Instalar app'");
+
+  const layout = fs.readFileSync(path.resolve("client/src/components/Layout.tsx"), "utf8");
+  assert.equal(layout.includes("SaldoChip"), false, "Layout.tsx no debe mostrar SaldoChip de créditos en el Header");
+  assert.equal(layout.includes('data-testid="chip-saldo"'), false, "Layout.tsx no debe renderizar chip-saldo fuera del perfil");
+  assert.equal(layout.includes("/int/creditos"), false, "Layout.tsx no debe consultar /int/creditos");
+  assert.equal(layout.includes("/perfil/creditos"), false, "Layout.tsx no debe enlazar a /perfil/creditos fuera del perfil");
+  assert.equal(layout.includes("/perfil/membresia"), false, "Footer no debe duplicar enlace directo a /perfil/membresia");
+  assert.equal(layout.includes("/perfil/ajustes"), false, "Footer no debe duplicar enlace directo a /perfil/ajustes");
+
+  const home = fs.readFileSync(path.resolve("client/src/pages/Home.tsx"), "utf8");
+  assert.equal(home.includes("/int/creditos"), false, "Home.tsx no debe consultar ni mostrar créditos del jugador");
+  assert.equal(home.includes("/perfil/creditos"), false, "Home.tsx no debe duplicar accesos a créditos");
+  assert.equal(home.includes("/perfil/membresia"), false, "Home.tsx no debe duplicar accesos a planes del jugador");
+  assert.equal(home.includes("Instalar la app"), false, "Home.tsx no debe mostrar tarjeta 'Instalar la app'");
+
+  const perfil = fs.readFileSync(path.resolve("client/src/pages/Perfil.tsx"), "utf8");
+  assert.ok(perfil.includes('to: "/perfil/creditos"'), "Perfil.tsx debe mantener la pestaña de Créditos");
+  assert.ok(perfil.includes('data-testid="perfil-card-creditos"'), "Perfil.tsx debe mostrar el resumen de créditos dentro del perfil");
+});
+

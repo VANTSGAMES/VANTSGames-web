@@ -6,7 +6,6 @@ import { NAV, NAV_INVITADO } from "@/lib/nav";
 import { PREVIA_SIN_LOGIN } from "@/lib/previa";
 import { iniciarMovimiento, transicionPagina } from "@/lib/movimiento";
 import { useAuth } from "@/lib/auth";
-import { compacto } from "@/lib/portada";
 import { Wordmark, AvatarImg } from "./ui-vants";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
@@ -115,26 +114,11 @@ function EnlacePublicar() {
   return <Link href="/publicar" className="btn btn-sm btn-rojo hidden sm:inline-flex" data-testid="link-publicar">Publicar</Link>;
 }
 
-/** Saldo de créditos junto a la campana (solo con sesión). */
-function SaldoChip() {
-  const q = useApi<{ saldo: number; ilimitado?: boolean }>("/int/creditos", { auth: true });
-  const saldo = q.data?.saldo;
-  if (saldo == null && !q.data?.ilimitado) return null;
-  const ilimitado = Boolean(q.data?.ilimitado);
-  return (
-    <Link href="/perfil/creditos" className="btn btn-sm btn-ghost" title={ilimitado ? "Créditos ilimitados (organización)" : "Créditos VANTS · ver saldo y bono diario"} data-testid="chip-saldo">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 8v8M9.5 10.5h5M9.5 13.5h5" /></svg>
-      <span className="num">{ilimitado ? "∞" : compacto(saldo ?? 0)}</span>
-    </Link>
-  );
-}
-
 function AccountButton() {
   const { status, user, logout } = useAuth();
   if (status === "autenticado") {
     return (
       <div className="flex items-center gap-2">
-        <SaldoChip />
         <Campana />
         <EnlacePublicar />
         <Link href="/perfil" className="flex items-center gap-2 btn btn-sm" data-testid="link-perfil" title="Mi perfil">
@@ -300,11 +284,8 @@ export function Footer() {
             {status === "autenticado" ? (
               <>
                 <li><Link href="/perfil" className="muted hover:text-white">Mi perfil</Link></li>
-                <li><Link href="/perfil/membresia" className="muted hover:text-white">Planes</Link></li>
-                <li><Link href="/track/mis-estadisticas" className="muted hover:text-white">Estadísticas</Link></li>
                 <li><Link href="/rankeds" className="muted hover:text-white">Rangos VANTS</Link></li>
                 <li><Link href="/track" className="muted hover:text-white">VANTS Track</Link></li>
-                <li><Link href="/perfil/ajustes" className="muted hover:text-white">Configuración</Link></li>
               </>
             ) : (
               <>
