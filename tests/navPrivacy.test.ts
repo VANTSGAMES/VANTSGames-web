@@ -299,11 +299,11 @@ test("Header muestra solo el icono de Android (sin 'Instalar app') y créditos/d
     }
   }
   const terminosHtml = fs.readFileSync(path.resolve("client/src/content/terminos.html"), "utf8");
-  for (const clausula of ["Venezuela", "Latinoamérica", "Renovación automática", "30 días calendario", "VPN", "DMCA", "Separabilidad", "/eula"]) {
+  for (const clausula of ["Venezuela", "Latinoamérica", "España", "Estados Unidos", "Renovación automática", "30 días calendario", "VPN", "DMCA", "Separabilidad", "/eula"]) {
     assert.ok(terminosHtml.includes(clausula), `terminos.html debe cubrir: ${clausula}`);
   }
   const privacidadHtml = fs.readFileSync(path.resolve("client/src/content/privacidad.html"), "utf8");
-  for (const clausula of ["Venezuela", "Latinoamérica", "Ejecución de contrato", "Interés legítimo", "VANTS AI", "VANTS Shield", "vants_cookie_consent_v1", "autoridad de protección de datos", "/eula"]) {
+  for (const clausula of ["Venezuela", "Latinoamérica", "España", "Estados Unidos", "Ejecución de contrato", "Interés legítimo", "VANTS AI", "VANTS Shield", "vants_cookie_consent_v1", "autoridad de protección de datos", "/eula"]) {
     assert.ok(privacidadHtml.includes(clausula), `privacidad.html debe cubrir: ${clausula}`);
   }
   assert.ok(layout.includes('<Link href="/eula"'), "Footer debe enlazar a /eula");
