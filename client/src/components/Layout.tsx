@@ -14,6 +14,8 @@ import { PWAInstallButton, OfflineIndicator } from "./PWAInstallButton";
 import { LoginGateOverlay } from "./LoginGateOverlay";
 import { useDirectosLive } from "./DirectosLive";
 import { BonoDiarioAuto } from "./BonoDiario";
+import { CookieConsent } from "./CookieConsent";
+import { openCookieSettings } from "@/lib/cookieConsent";
 
 const VantsAiAssistant = lazy(() => import("./VantsAiAssistant"));
 
@@ -294,9 +296,10 @@ export function Footer() {
       </div>
       <div className="wrap py-5 flex flex-wrap gap-x-6 gap-y-2 justify-between small muted border-t" style={{ borderColor: "var(--linea-suave)" }}>
         <span>© {new Date().getFullYear()} VANTS Group Limited. Todos los derechos reservados.</span>
-        <span className="flex gap-4">
+        <span className="flex flex-wrap gap-4">
           <Link href="/privacidad" className="hover:text-white">Privacidad</Link>
           <Link href="/terminos" className="hover:text-white">Términos</Link>
+          <button type="button" onClick={openCookieSettings} className="hover:text-white cursor-pointer" data-testid="footer-cookies">Configuración de cookies</button>
         </span>
       </div>
     </footer>
@@ -322,6 +325,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <TabBar />
       <LoginGateOverlay />
       <BonoDiarioAuto />
+      <CookieConsent />
       <Suspense fallback={null}>
         <VantsAiAssistant />
       </Suspense>
