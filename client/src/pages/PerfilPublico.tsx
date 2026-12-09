@@ -17,7 +17,7 @@ import { NivelFaceit } from "./PerfilFaceit";
 import { TarjetaClip, type Clip } from "./MisClips";
 import { FotoEquipo, useRol, mensajeError } from "./Vants";
 import { fecha } from "@/lib/format";
-import { FilaInsignias, Sello3D, SelloAvatar, AvatarConInsignia, useCatalogoInsignias, Insignia3D } from "@/components/Insignia3D";
+import { FilaInsignias, SelloAvatar, AvatarConInsignia, useCatalogoInsignias, Insignia3D } from "@/components/Insignia3D";
 import { useVitrinaGuardada } from "@/components/VitrinaInsignias";
 import { JUEGOS, filtrosJuegos, nombreJuego, opcionesJuegos } from "@/lib/juegos";
 import { computeAchievementPercent } from "@/lib/competitive";
@@ -33,6 +33,7 @@ import {
   mergeSalaAccounts,
   normalizeCountryCode,
   resolveAvatarBadge,
+  splitProfileAccountsAndSocials,
   type SalaRawAccount,
   type SalaRawRosterPlayer,
 } from "@/lib/playerProfileMeta";
@@ -52,7 +53,7 @@ type Perfil = {
 
 /* Iconos de marcas (client/public/brand) para cuentas y redes. */
 const LOGO: Record<string, string> = {
-  twitch: "brand/logo-twitch.svg", youtube: "brand/logo-youtube.svg", x: "brand/logo-x.svg",
+  twitch: "brand/logo-twitch.svg", kick: "brand/logo-kick.svg", youtube: "brand/logo-youtube.svg", x: "brand/logo-x.svg",
   tiktok: "brand/logo-tiktok.svg", instagram: "brand/logo-instagram.svg", steam: "brand/logo-steam.svg",
   riot: "brand/logo-riot.svg", epic: "brand/logo-epic.svg",
   discord: "brand/logo-discord.png", faceit: "brand/logo-faceit.png",
@@ -64,7 +65,7 @@ const IconoMarca = ({ plataforma, size = 14 }: { plataforma: string; size?: numb
 const urlRed = (k: string, v: string): string | null => {
   if (/^https?:\/\//i.test(v)) return v;
   const bases: Record<string, string> = {
-    twitch: "https://www.twitch.tv/", youtube: "https://www.youtube.com/@", x: "https://x.com/",
+    twitch: "https://www.twitch.tv/", kick: "https://kick.com/", youtube: "https://www.youtube.com/@", x: "https://x.com/",
     tiktok: "https://www.tiktok.com/@", instagram: "https://www.instagram.com/",
   };
   return bases[k] ? bases[k] + v.replace(/^@/, "") : null;
@@ -267,8 +268,9 @@ export function PerfilPublicoPagina() {
     conseguidas: insigniasPublicas,
     registered: true,
   });
-  const minis = insigniasPublicas.slice(0, 6);
-  const redes = Object.entries(p.redes || {}).filter(([, val]) => !!val);
+  const insigniasExtra = insigniasPublicas.filter((c) => c !== selloAvatar);
+  const minis = insigniasExtra.slice(0, 6);
+  const { cuentasJuego, redesSociales } = splitProfileAccountsAndSocials(p.cuentas, p.redes);
   const logrosPct = computeAchievementPercent(p.logros.total, 1000);
   const winrateClamped = f?.winrate != null ? Math.max(0, Math.min(100, f.winrate)) : null;
 
@@ -320,7 +322,6 @@ export function PerfilPublicoPagina() {
             <h1 className="d-1 flex flex-wrap items-center gap-3" data-testid="perfil-publico-nick">
               <span>{p.nick}</span>
               <BanderaPais code={normalizeCountryCode(f?.pais) || DEFAULT_COUNTRY_CODE} size={30} />
-              <Sello3D s={selloAvatar} size={26} />
               {playerLive.length > 0 && (
                 <button
                   type="button"
@@ -338,7 +339,7 @@ export function PerfilPublicoPagina() {
                     const d = (cat.data?.catalogo || []).find((x) => x.code === code);
                     return d ? <Insignia3D key={code} d={d} size={20} titulo={d.nombre} /> : null;
                   })}
-                  {insigniasPublicas.length > minis.length && <span className="small muted num">+{insigniasPublicas.length - minis.length}</span>}
+                  {insigniasExtra.length > minis.length && <span className="small muted num">+{insigniasExtra.length - minis.length}</span>}
                 </span>
               )}
             </h1>
@@ -346,16 +347,16 @@ export function PerfilPublicoPagina() {
               {p.fundador && <span className="tag tag-rojo">Fundador</span>}
               <span className="tag">{p.xp} XP</span>
               {p.desde && <span className="tag" data-testid="perfil-publico-fecha-union">Se unió a VANTS el {formatJoinDateEs(p.desde) || fecha(p.desde)}</span>}
-              {p.cuentas.map((c) => { const r = RED[c.plataforma]; const u = r?.url?.(c.handle); return u ? <a key={c.plataforma} href={u} target="_blank" rel="noopener noreferrer" className="tag hover:text-[var(--rojo)]" style={{ gap: 6 }}><IconoMarca plataforma={c.plataforma} />{r.l} · {c.handle}</a> : <span key={c.plataforma} className="tag" style={{ gap: 6 }}><IconoMarca plataforma={c.plataforma} />{r?.l || c.plataforma}{c.plataforma === "steam" ? "" : " · " + c.handle}</span>; })}
+              {cuentasJuego.map((c) => { const r = RED[c.plataforma]; const u = r?.url?.(c.handle); return u ? <a key={c.plataforma} href={u} target="_blank" rel="noopener noreferrer" className="tag hover:text-[var(--rojo)]" style={{ gap: 6 }}><IconoMarca plataforma={c.plataforma} />{r.l} · {c.handle}</a> : <span key={c.plataforma} className="tag" style={{ gap: 6 }}><IconoMarca plataforma={c.plataforma} />{r?.l || c.plataforma}{c.plataforma === "steam" || !c.handle ? "" : " · " + c.handle}</span>; })}
             </div>
-            {redes.length > 0 && (
+            {redesSociales.length > 0 && (
               <div className="flex flex-wrap gap-2 mt-3" data-testid="perfil-redes">
-                {redes.map(([k, val]) => {
-                  const u = urlRed(k, val);
-                  const contenido = <><IconoMarca plataforma={k} size={16} /><span>{val}</span></>;
+                {redesSociales.map(({ plataforma, valor }) => {
+                  const u = urlRed(plataforma, valor);
+                  const contenido = <><IconoMarca plataforma={plataforma} size={16} /><span>{valor}</span></>;
                   return u
-                    ? <a key={k} href={u} target="_blank" rel="noopener noreferrer" className="tag hover:text-[var(--rojo)]" style={{ gap: 7, height: 26, paddingLeft: 10, paddingRight: 10 }}>{contenido}</a>
-                    : <span key={k} className="tag" style={{ gap: 7, height: 26, paddingLeft: 10, paddingRight: 10 }}>{contenido}</span>;
+                    ? <a key={plataforma} href={u} target="_blank" rel="noopener noreferrer" className="tag hover:text-[var(--rojo)]" style={{ gap: 7, height: 26, paddingLeft: 10, paddingRight: 10 }}>{contenido}</a>
+                    : <span key={plataforma} className="tag" style={{ gap: 7, height: 26, paddingLeft: 10, paddingRight: 10 }}>{contenido}</span>;
                 })}
               </div>
             )}

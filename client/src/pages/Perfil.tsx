@@ -3,7 +3,7 @@ import { PanelCreditos, BarraCreditos } from "@/components/Creditos";
 import { PanelFaceit, CanalesForm } from "./PerfilFaceit";
 import { imagenEquipo, mensajeError, useRol } from "./Vants";
 import { PlanesCatalogo, MisLogros, useMisInsignias } from "./Membresias";
-import { Sello3D, SelloAvatar } from "@/components/Insignia3D";
+import { SelloAvatar } from "@/components/Insignia3D";
 import { useVitrinaGuardada } from "@/components/VitrinaInsignias";
 import { TarjetaEpic } from "@/components/Fortnite";
 import { ValorantValoTracker, DISCORD_VANTS } from "./Juegos";
@@ -206,7 +206,6 @@ function CabeceraPerfil() {
             <h1 className="pf-nombre" data-testid="perfil-nombre-bandera">
               <span>{nombre}</span>
               <BanderaPais code={pais} size={26} />
-              <Sello3D s={selloAvatar} size={24} />
               <span className={"tag " + (esFundador ? "tag-rojo" : "")}>{esFundador ? "Fundador" : "Jugador VANTS"}</span>
             </h1>
           ) : (
@@ -380,7 +379,6 @@ function Ajustes() {
                 <div className="d-1 flex flex-wrap items-center gap-2.5 truncate" style={{ fontSize: "clamp(1.6rem, 3vw, 2.3rem)" }}>
                   <span className="truncate">{nombrePreview}</span>
                   <BanderaPais code={pais} size={26} />
-                  <Sello3D s={selloAvatar} size={24} />
                 </div>
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {esFundador && <span className="tag tag-rojo">Fundador</span>}

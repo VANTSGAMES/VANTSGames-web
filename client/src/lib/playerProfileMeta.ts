@@ -566,3 +566,53 @@ export function mergeSalaAccounts(opts: {
 
   return list;
 }
+
+const SOCIAL_PLATFORMS = new Set(["twitch", "kick", "youtube", "x", "tiktok", "instagram"]);
+
+function normalizePlatformKey(raw: string): string {
+  const k = raw.trim().toLowerCase();
+  return k === "twitter" ? "x" : k;
+}
+
+/**
+ * Separa cuentas de juego vinculadas (Discord, Steam, FACEIT, Riot, Epic)
+ * de redes sociales/directo (Twitch, Kick, YouTube, X, TikTok, Instagram)
+ * deduplicando cada plataforma para que ninguna red salga dos veces en /u/:pid.
+ */
+export function splitProfileAccountsAndSocials(
+  cuentas: readonly { plataforma: string; handle: string }[] | null | undefined,
+  redes: Record<string, string> | null | undefined,
+): {
+  cuentasJuego: { plataforma: string; handle: string }[];
+  redesSociales: { plataforma: string; valor: string }[];
+} {
+  const cuentasJuego: { plataforma: string; handle: string }[] = [];
+  const seenCuentas = new Set<string>();
+  const redesSociales: { plataforma: string; valor: string }[] = [];
+  const seenRedes = new Set<string>();
+
+  for (const [rawKey, rawVal] of Object.entries(redes || {})) {
+    const plataforma = normalizePlatformKey(rawKey);
+    const valor = String(rawVal || "").trim();
+    if (!plataforma || !valor || seenRedes.has(plataforma)) continue;
+    seenRedes.add(plataforma);
+    redesSociales.push({ plataforma, valor });
+  }
+
+  for (const c of cuentas || []) {
+    const plataforma = normalizePlatformKey(c.plataforma || "");
+    const handle = String(c.handle || "").trim();
+    if (!plataforma) continue;
+    if (SOCIAL_PLATFORMS.has(plataforma)) {
+      if (!handle || seenRedes.has(plataforma)) continue;
+      seenRedes.add(plataforma);
+      redesSociales.push({ plataforma, valor: handle });
+      continue;
+    }
+    if (seenCuentas.has(plataforma)) continue;
+    seenCuentas.add(plataforma);
+    cuentasJuego.push({ plataforma, handle });
+  }
+
+  return { cuentasJuego, redesSociales };
+}

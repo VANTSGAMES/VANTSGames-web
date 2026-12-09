@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import {
   COUNTRIES,
   DEFAULT_COUNTRY_CODE,
@@ -8,6 +10,7 @@ import {
   getFlagImageUrl,
   normalizeCountryCode,
   resolvePlayerCountry,
+  splitProfileAccountsAndSocials,
 } from "../client/src/lib/playerProfileMeta";
 
 test("normalizeCountryCode normaliza códigos ISO-2, locales y nombres", () => {
@@ -183,4 +186,46 @@ test("mergeSalaAccounts deduplica por pid aunque el nick de la cuenta difiera de
   assert.equal(feiss.rol, "CEO", "La ficha conservada hereda el rol de la plantilla fusionada");
   assert.equal(feiss.pais, "VE");
   assert.equal(feiss.gameSlug, "valorant");
+});
+
+test("splitProfileAccountsAndSocials separa cuentas de juego y evita duplicar redes sociales", () => {
+  const res = splitProfileAccountsAndSocials(
+    [
+      { plataforma: "discord", handle: "feispla" },
+      { plataforma: "steam", handle: "7656119" },
+      { plataforma: "twitch", handle: "vantsss" },
+      { plataforma: "kick", handle: "feispla" },
+      { plataforma: "faceit", handle: "FE1SS" },
+      { plataforma: "discord", handle: "duplicado" },
+    ],
+    {
+      twitch: "@feisplaa",
+      youtube: "@feispla",
+      x: "@feispla",
+      tiktok: "@feispla",
+      instagram: "@feispla",
+    },
+  );
+  assert.deepEqual(
+    res.cuentasJuego.map((c) => c.plataforma),
+    ["discord", "steam", "faceit"],
+  );
+  assert.deepEqual(
+    res.redesSociales.map((r) => r.plataforma),
+    ["twitch", "youtube", "x", "tiktok", "instagram", "kick"],
+  );
+  assert.equal(
+    res.redesSociales.find((r) => r.plataforma === "twitch")?.valor,
+    "@feisplaa",
+    "La red configurada en perfil público tiene prioridad y no se duplica con la cuenta vinculada",
+  );
+});
+
+test("Perfil y PerfilPublico muestran la insignia solo en el avatar y no duplicada junto al nombre", () => {
+  const perfil = fs.readFileSync(path.resolve("client/src/pages/Perfil.tsx"), "utf8");
+  const publico = fs.readFileSync(path.resolve("client/src/pages/PerfilPublico.tsx"), "utf8");
+  assert.ok(!perfil.includes("<Sello3D"), "Perfil.tsx no debe duplicar la insignia junto al nombre");
+  assert.ok(!publico.includes("<Sello3D"), "PerfilPublico.tsx no debe duplicar la insignia junto al nombre");
+  assert.ok(perfil.includes("<SelloAvatar"), "Perfil.tsx mantiene la insignia en el avatar");
+  assert.ok(publico.includes("<SelloAvatar"), "PerfilPublico.tsx mantiene la insignia en el avatar");
 });
