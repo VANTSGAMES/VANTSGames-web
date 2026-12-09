@@ -81,6 +81,7 @@ function Rutas() {
           <Route path="/" component={Home} />
           <Route path="/privacidad">{() => <Legal doc="privacidad" />}</Route>
           <Route path="/terminos">{() => <Legal doc="terminos" />}</Route>
+          <Route path="/eula">{() => <Legal doc="eula" />}</Route>
           {ANTIGUAS.map(([de, a]) => <Route key={de} path={de}>{() => <Redirect to={a} replace />}</Route>)}
           <Route path="/:lang/tournaments/*?">{() => <Privado what="los torneos"><TorneosLista /></Privado>}</Route>
           <Route path={new RegExp("^/(?<p>.+)\\.html$")}>{(m: any) => <Redirect to={"/" + m.p} replace />}</Route>

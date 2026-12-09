@@ -22,7 +22,7 @@ import {
   type AssistantMessage,
 } from "@/lib/vantsAssistant";
 
-const ROUTE_TOKEN_RE = /(\/(?:perfil(?:\/[a-z-]+)?|ranked|equipos|equipo-vants|sala|comunidad|torneos(?:\/[a-z-]+)?|agenda|bracket|ligas|clips|tienda|nube|entrar|registro|membresias|privacidad|terminos))/g;
+const ROUTE_TOKEN_RE = /(\/(?:perfil(?:\/[a-z-]+)?|ranked|equipos|equipo-vants|sala|comunidad|torneos(?:\/[a-z-]+)?|agenda|bracket|ligas|clips|tienda|nube|entrar|registro|membresias|privacidad|terminos|eula))/g;
 
 function renderMessageWithRoutes(text: string, onNavigate: () => void) {
   const parts = text.split(ROUTE_TOKEN_RE);

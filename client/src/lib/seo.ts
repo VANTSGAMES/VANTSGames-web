@@ -54,6 +54,7 @@ export const SEO: [RegExp, string, string][] = [
   [/^\/control/, "VANTS Control — VANTS GAMES", "Panel de control de VANTS GAMES."],
   [/^\/privacidad/, "Política de privacidad — VANTS GAMES", "Qué datos trata VANTS GAMES y qué derechos tienes sobre tu cuenta."],
   [/^\/terminos/, "Términos de servicio — VANTS GAMES", "Reglas de uso y participación en la plataforma VANTS GAMES."],
+  [/^\/eula/, "Licencia de software (EULA) — VANTS GAMES", "Acuerdo de licencia de usuario final para VANTS PC, VANTS Clipper, VANTS Android y VANTS Shield."],
 ];
 
 function setMeta(selector: string, attr: string, value: string) {

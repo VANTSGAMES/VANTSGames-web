@@ -309,6 +309,7 @@ export function Footer() {
         <span className="flex flex-wrap gap-4">
           <Link href="/privacidad" className="hover:text-white">Privacidad</Link>
           <Link href="/terminos" className="hover:text-white">Términos</Link>
+          <Link href="/eula" className="hover:text-white">EULA</Link>
           <button type="button" onClick={openCookieSettings} className="hover:text-white cursor-pointer" data-testid="footer-cookies">Configuración de cookies</button>
         </span>
       </div>

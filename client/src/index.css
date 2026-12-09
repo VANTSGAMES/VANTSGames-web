@@ -352,6 +352,12 @@ select.input { appearance: auto; }
 .legal ul { padding-left: 1.2em; list-style: square; display: grid; gap: 6px; }
 .legal a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 .legal a:hover { color: var(--rojo); }
+.legal code { font-size: .88em; padding: 1px 6px; border-radius: 4px; background: rgba(255,255,255,.06); border: 1px solid var(--linea-suave); color: #fff; }
+.legal .table-wrap { overflow-x: auto; border: 1px solid var(--linea-suave); border-radius: 8px; background: rgba(255,255,255,.02); }
+.legal table { width: 100%; border-collapse: collapse; font-size: .9rem; text-align: left; }
+.legal th, .legal td { padding: 10px 12px; border-bottom: 1px solid var(--linea-suave); vertical-align: top; }
+.legal th { color: #fff; font-weight: 700; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; background: rgba(255,255,255,.04); }
+.legal tbody tr:last-child td { border-bottom: 0; }
 
 /* Estado de cuenta vinculada: verde visible */
 .tag-conectado { color: #3ddc84; border-color: #3ddc84; background: rgba(61, 220, 132, 0.15); font-weight: 700; }

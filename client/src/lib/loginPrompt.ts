@@ -8,6 +8,7 @@ const EXEMPT_PATHS = new Set([
   "/recuperar",
   "/privacidad",
   "/terminos",
+  "/eula",
 ]);
 
 export interface LoginPromptCheck {

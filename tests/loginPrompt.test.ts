@@ -69,7 +69,7 @@ test("shouldShowLoginPrompt se oculta si ya inició sesión, está cargando o ya
 });
 
 test("shouldShowLoginPrompt no interrumpe pantallas de acceso ni páginas legales", () => {
-  for (const exempt of ["/entrar", "/registro", "/recuperar", "/privacidad", "/terminos"]) {
+  for (const exempt of ["/entrar", "/registro", "/recuperar", "/privacidad", "/terminos", "/eula"]) {
     assert.equal(
       shouldShowLoginPrompt({
         authStatus: "anonimo",

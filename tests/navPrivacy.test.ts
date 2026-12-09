@@ -283,20 +283,32 @@ test("Header muestra solo el icono de Android (sin 'Instalar app') y créditos/d
   assert.equal(bloquePlataforma.includes("/guia"), false, "Plataforma no debe duplicar Guía del jugador");
   assert.equal(bloquePlataforma.includes("/servicios"), false, "Plataforma no debe duplicar Servicios");
 
-  for (const archivo of ["client/src/content/privacidad.html", "client/src/content/terminos.html", "client/public/llms.txt"]) {
+  for (const archivo of ["client/src/content/privacidad.html", "client/src/content/terminos.html", "client/src/content/eula.html", "client/public/llms.txt"]) {
     const txt = fs.readFileSync(path.resolve(archivo), "utf8");
     assert.equal(txt.includes("agentmail.to"), false, `${archivo} no debe contener agentmail.to`);
     for (const correo of ["soporte@vants.cc", "hola@vants.cc", "contacto@vants.cc"]) {
       assert.ok(txt.includes(correo), `${archivo} debe incluir el correo oficial ${correo}`);
     }
   }
-  for (const legalDoc of ["client/src/content/privacidad.html", "client/src/content/terminos.html"]) {
+  for (const legalDoc of ["client/src/content/privacidad.html", "client/src/content/terminos.html", "client/src/content/eula.html"]) {
     const txt = fs.readFileSync(path.resolve(legalDoc), "utf8");
     assert.ok(txt.includes("VANTS Identity"), `${legalDoc} debe mencionar VANTS Identity`);
+    assert.ok(txt.includes("VANTS Group Limited"), `${legalDoc} debe identificar a VANTS Group Limited`);
     for (const obsoleto of ["Auth0", "Okta", "Neon", "vlr.gg", "GitHub Pages", "ValoTracker"]) {
       assert.equal(txt.includes(obsoleto), false, `${legalDoc} no debe mencionar proveedor obsoleto: ${obsoleto}`);
     }
   }
+  const terminosHtml = fs.readFileSync(path.resolve("client/src/content/terminos.html"), "utf8");
+  for (const clausula of ["Renovación automática", "30 días calendario", "VPN", "DMCA", "Separabilidad", "/eula"]) {
+    assert.ok(terminosHtml.includes(clausula), `terminos.html debe cubrir: ${clausula}`);
+  }
+  const privacidadHtml = fs.readFileSync(path.resolve("client/src/content/privacidad.html"), "utf8");
+  for (const clausula of ["Ejecución de contrato", "Interés legítimo", "VANTS AI", "VANTS Shield", "vants_cookie_consent_v1", "autoridad de protección de datos", "/eula"]) {
+    assert.ok(privacidadHtml.includes(clausula), `privacidad.html debe cubrir: ${clausula}`);
+  }
+  assert.ok(layout.includes('<Link href="/eula"'), "Footer debe enlazar a /eula");
+  const appSrc = fs.readFileSync(path.resolve("client/src/App.tsx"), "utf8");
+  assert.ok(appSrc.includes('path="/eula"'), "App.tsx debe registrar la ruta /eula");
   for (const f of ["client/src/pages/Juegos.tsx", "client/src/pages/Estadisticas.tsx", "client/src/pages/Track.tsx", "client/src/pages/PerfilPublico.tsx", "client/src/pages/Control.tsx", "client/src/pages/Perfil.tsx", "client/src/lib/valotrackerEstado.ts"]) {
     const txt = fs.readFileSync(path.resolve(f), "utf8");
     assert.equal(txt.includes("ValoTracker"), false, `${f} no debe mostrar ValoTracker (usar VantsTracker)`);

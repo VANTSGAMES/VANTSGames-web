@@ -20,7 +20,7 @@ VANTS GAMES organiza torneos oficiales y comunitarios con bracket en servidor, c
 - [Centro Workspace](https://vants.cc/workspace): integración Pro con Google Drive, Docs, Sheets, Slides, Forms, Calendar, Meet, Tasks, Gmail y Chat.
 - [Membresías](https://vants.cc/membresias): planes VANTS PLUS, VANTS PRO, VANTS ELITE y VANTS CREATOR, insignias y catálogo de logros.
 - [Tienda oficial](https://vants.cc/tienda): catálogo de identidad y merch (Colección 01 en preparación).
-- [Términos](https://vants.cc/terminos) y [Privacidad](https://vants.cc/privacidad): condiciones del servicio.
+- [Términos](https://vants.cc/terminos), [Privacidad](https://vants.cc/privacidad) y [EULA](https://vants.cc/eula): condiciones del servicio, privacidad y licencia de software (VANTS PC, VANTS Clipper, VANTS Android y VANTS Shield).
 
 ## Para agentes de IA
 
