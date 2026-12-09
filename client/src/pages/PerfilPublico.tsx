@@ -44,7 +44,7 @@ type Perfil = {
   banner?: string | null; redes?: Record<string, string> | null;
   faceit: { nick: string; nivel: number | null; elo: number | null; partidas: number | null; winrate: number | null; kd: number | null; pais: string | null; url: string } | null;
   valorant: { riot: string | null; tier: string | null; tier_id: number | null; rr: number | null; icono: string | null; pico: string | null; fuente?: string | null; region?: string | null; actualizado?: string | null } | null;
-  cuentas: { plataforma: string; handle: string }[];
+  cuentas: { plataforma: string; handle: string; id?: string | null; url?: string | null }[];
   equipos: { slug: string; nombre: string; tag: string | null; juego: string | null; logo_url: string | null; rol: string; oficial: boolean }[];
   logros: { faceit: number; valorant: number; total: number };
   fortnite?: { nombre: string | null; stats: StatsFortnite | null; error_stats: string | null } | null;
@@ -201,11 +201,27 @@ export function CuentasRegistradas({ extraJugadores = [], loadingExtra = false }
 }
 
 /* ---------------- /u/:pid ---------------- */
-const RED: Record<string, { l: string; url?: (h: string) => string }> = {
-  twitch: { l: "Twitch", url: (h) => "https://www.twitch.tv/" + h },
-  kick: { l: "Kick", url: (h) => "https://kick.com/" + h },
-  youtube: { l: "YouTube" }, x: { l: "X" }, tiktok: { l: "TikTok" }, steam: { l: "Steam" }, discord: { l: "Discord" }, instagram: { l: "Instagram" },
-  faceit: { l: "FACEIT", url: (h) => "https://www.faceit.com/es/players/" + h },
+const RED: Record<string, { l: string; url?: (h: string, id?: string | null) => string | null }> = {
+  twitch: { l: "Twitch", url: (h) => "https://www.twitch.tv/" + encodeURIComponent(h) },
+  kick: { l: "Kick", url: (h) => "https://kick.com/" + encodeURIComponent(h) },
+  youtube: { l: "YouTube" }, x: { l: "X" }, tiktok: { l: "TikTok" }, instagram: { l: "Instagram" },
+  steam: {
+    l: "Steam",
+    url: (h, id) => {
+      const sid = String(id || "").trim();
+      if (/^\d{15,20}$/.test(sid)) return "https://steamcommunity.com/profiles/" + sid;
+      if (h && !/^STEAM:/i.test(h)) return "https://steamcommunity.com/id/" + encodeURIComponent(h);
+      return null;
+    },
+  },
+  discord: {
+    l: "Discord",
+    url: (_h, id) => {
+      const did = String(id || "").trim();
+      return /^\d{15,22}$/.test(did) ? "https://discord.com/users/" + did : null;
+    },
+  },
+  faceit: { l: "FACEIT", url: (h) => "https://www.faceit.com/es/players/" + encodeURIComponent(h) },
 };
 
 export function PerfilPublicoPagina() {
@@ -216,7 +232,6 @@ export function PerfilPublicoPagina() {
   // Los id públicos son 16 caracteres hexadecimales: otra cosa es un enlace roto, no un error del servicio.
   const pidValido = /^[0-9a-f]{16}$/.test(pid || "");
   const q = useApi<{ perfil: Perfil }>(pidValido ? "/int/u/" + pid : null);
-  const cat = useCatalogoInsignias();
   const { channels: liveCatalog } = useDirectosLive();
   const [bannerError, setBannerError] = useState(false);
   const [watchingStream, setWatchingStream] = useState<LiveChannelItem | null>(null);
@@ -268,8 +283,6 @@ export function PerfilPublicoPagina() {
     conseguidas: insigniasPublicas,
     registered: true,
   });
-  const insigniasExtra = insigniasPublicas.filter((c) => c !== selloAvatar);
-  const minis = insigniasExtra.slice(0, 6);
   const { cuentasJuego, redesSociales } = splitProfileAccountsAndSocials(p.cuentas, p.redes);
   const logrosPct = computeAchievementPercent(p.logros.total, 1000);
   const winrateClamped = f?.winrate != null ? Math.max(0, Math.min(100, f.winrate)) : null;
@@ -333,21 +346,37 @@ export function PerfilPublicoPagina() {
                   <span className="dot-live" /> EN VIVO · {playerLive[0].plataforma === "kick" ? "KICK" : "TWITCH"}
                 </button>
               )}
-              {minis.length > 0 && (
-                <span className="flex flex-wrap items-center gap-1.5" data-testid="perfil-mininsignias">
-                  {minis.map((code) => {
-                    const d = (cat.data?.catalogo || []).find((x) => x.code === code);
-                    return d ? <Insignia3D key={code} d={d} size={20} titulo={d.nombre} /> : null;
-                  })}
-                  {insigniasExtra.length > minis.length && <span className="small muted num">+{insigniasExtra.length - minis.length}</span>}
-                </span>
-              )}
             </h1>
             <div className="flex flex-wrap gap-1.5 mt-3">
               {p.fundador && <span className="tag tag-rojo">Fundador</span>}
               <span className="tag">{p.xp} XP</span>
               {p.desde && <span className="tag" data-testid="perfil-publico-fecha-union">Se unió a VANTS el {formatJoinDateEs(p.desde) || fecha(p.desde)}</span>}
-              {cuentasJuego.map((c) => { const r = RED[c.plataforma]; const u = r?.url?.(c.handle); return u ? <a key={c.plataforma} href={u} target="_blank" rel="noopener noreferrer" className="tag hover:text-[var(--rojo)]" style={{ gap: 6 }}><IconoMarca plataforma={c.plataforma} />{r.l} · {c.handle}</a> : <span key={c.plataforma} className="tag" style={{ gap: 6 }}><IconoMarca plataforma={c.plataforma} />{r?.l || c.plataforma}{c.plataforma === "steam" || !c.handle ? "" : " · " + c.handle}</span>; })}
+              {cuentasJuego.map((c) => {
+                const r = RED[c.plataforma];
+                const label = (r?.l || c.plataforma) + (c.plataforma === "steam" || !c.handle ? "" : " · " + c.handle);
+                const u = c.url || r?.url?.(c.handle, c.id) || null;
+                return u ? (
+                  <a
+                    key={c.plataforma}
+                    href={u}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="tag hover:text-[var(--rojo)] hover:border-[var(--rojo)] transition-colors"
+                    style={{ gap: 6 }}
+                    title={"Ver perfil en " + (r?.l || c.plataforma)}
+                    data-testid={"perfil-cuenta-" + c.plataforma}
+                  >
+                    <IconoMarca plataforma={c.plataforma} />
+                    <span>{label}</span>
+                    <span aria-hidden="true" className="opacity-60">↗</span>
+                  </a>
+                ) : (
+                  <span key={c.plataforma} className="tag" style={{ gap: 6 }} data-testid={"perfil-cuenta-" + c.plataforma}>
+                    <IconoMarca plataforma={c.plataforma} />
+                    <span>{label}</span>
+                  </span>
+                );
+              })}
             </div>
             {redesSociales.length > 0 && (
               <div className="flex flex-wrap gap-2 mt-3" data-testid="perfil-redes">

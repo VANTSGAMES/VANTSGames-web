@@ -580,13 +580,13 @@ function normalizePlatformKey(raw: string): string {
  * deduplicando cada plataforma para que ninguna red salga dos veces en /u/:pid.
  */
 export function splitProfileAccountsAndSocials(
-  cuentas: readonly { plataforma: string; handle: string }[] | null | undefined,
+  cuentas: readonly { plataforma: string; handle: string; id?: string | null; url?: string | null }[] | null | undefined,
   redes: Record<string, string> | null | undefined,
 ): {
-  cuentasJuego: { plataforma: string; handle: string }[];
+  cuentasJuego: { plataforma: string; handle: string; id?: string | null; url?: string | null }[];
   redesSociales: { plataforma: string; valor: string }[];
 } {
-  const cuentasJuego: { plataforma: string; handle: string }[] = [];
+  const cuentasJuego: { plataforma: string; handle: string; id?: string | null; url?: string | null }[] = [];
   const seenCuentas = new Set<string>();
   const redesSociales: { plataforma: string; valor: string }[] = [];
   const seenRedes = new Set<string>();
@@ -611,7 +611,7 @@ export function splitProfileAccountsAndSocials(
     }
     if (seenCuentas.has(plataforma)) continue;
     seenCuentas.add(plataforma);
-    cuentasJuego.push({ plataforma, handle });
+    cuentasJuego.push({ plataforma, handle, id: c.id ?? null, url: c.url ?? null });
   }
 
   return { cuentasJuego, redesSociales };

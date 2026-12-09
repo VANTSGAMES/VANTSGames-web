@@ -107,6 +107,26 @@ export async function identidadDe(db, sub) { return (await identidades(db)).porS
 
 const enLista = (xs) => xs.map(() => '?').join(',') || "''";
 
+function urlCuentaPublica(platform, handle, uid) {
+  const id = String(uid || '').trim();
+  const h = String(handle || '').trim();
+  if (platform === 'steam') {
+    if (/^\d{15,20}$/.test(id)) return 'https://steamcommunity.com/profiles/' + id;
+    if (h && !/^STEAM:/i.test(h)) return 'https://steamcommunity.com/id/' + encodeURIComponent(h);
+    return null;
+  }
+  if (platform === 'discord') {
+    return /^\d{15,22}$/.test(id) ? 'https://discord.com/users/' + id : null;
+  }
+  if (platform === 'faceit' && h) return 'https://www.faceit.com/es/players/' + encodeURIComponent(h);
+  if (platform === 'twitch' && h) return 'https://www.twitch.tv/' + encodeURIComponent(h.replace(/^@/, ''));
+  if (platform === 'kick' && h) return 'https://kick.com/' + encodeURIComponent(h.replace(/^@/, ''));
+  if (platform === 'youtube' && h) return 'https://www.youtube.com/@' + encodeURIComponent(h.replace(/^@/, ''));
+  if (platform === 'x' && h) return 'https://x.com/' + encodeURIComponent(h.replace(/^@/, ''));
+  if (platform === 'tiktok' && h) return 'https://www.tiktok.com/@' + encodeURIComponent(h.replace(/^@/, ''));
+  return null;
+}
+
 // Ficha pública completa de una persona.
 export async function perfilPublico(env, pid) {
   const db = env.DB;
@@ -139,7 +159,19 @@ export async function perfilPublico(env, pid) {
     faceit: rk ? { nick: rk.nick, nivel: rk.nivel, elo: rk.elo, partidas: rk.partidas, winrate: rk.winrate, kd: rk.kd, pais: rk.pais, avatar: rk.avatar, url: 'https://www.faceit.com/es/players/' + encodeURIComponent(rk.nick) } : null,
     valorant,
     fortnite,
-    cuentas: [...new Map(id.links.filter((l) => ['twitch', 'kick', 'youtube', 'x', 'tiktok', 'steam', 'discord', 'faceit'].includes(l.platform)).map((l) => [l.platform, { plataforma: l.platform, handle: l.handle }])).values()],
+    cuentas: [...new Map(
+      id.links
+        .filter((l) => ['twitch', 'kick', 'youtube', 'x', 'tiktok', 'steam', 'discord', 'faceit'].includes(l.platform))
+        .map((l) => [
+          l.platform,
+          {
+            plataforma: l.platform,
+            handle: l.handle,
+            id: l.platform_user_id || null,
+            url: urlCuentaPublica(l.platform, l.handle, l.platform_user_id),
+          },
+        ]),
+    ).values()],
     equipos: [
       ...roster.map((r) => ({ slug: 'vants', nombre: r.nombre || 'VANTS', tag: r.tag || 'VTS', juego: r.juego, logo_url: r.logo_url, rol: r.rol || 'Jugador', oficial: true })),
       ...equipos.map((e) => ({ slug: e.slug, nombre: e.nombre, tag: e.tag, juego: e.game_slug, logo_url: e.logo_url, rol: e.rol === 'capitan' ? 'Capitán' : 'Jugador', oficial: false })),

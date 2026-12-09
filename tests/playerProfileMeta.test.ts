@@ -191,8 +191,8 @@ test("mergeSalaAccounts deduplica por pid aunque el nick de la cuenta difiera de
 test("splitProfileAccountsAndSocials separa cuentas de juego y evita duplicar redes sociales", () => {
   const res = splitProfileAccountsAndSocials(
     [
-      { plataforma: "discord", handle: "feispla" },
-      { plataforma: "steam", handle: "7656119" },
+      { plataforma: "discord", handle: "feispla", id: "1532612429295521930", url: "https://discord.com/users/1532612429295521930" },
+      { plataforma: "steam", handle: "STEAM:674523", id: "76561199868674523", url: "https://steamcommunity.com/profiles/76561199868674523" },
       { plataforma: "twitch", handle: "vantsss" },
       { plataforma: "kick", handle: "feispla" },
       { plataforma: "faceit", handle: "FE1SS" },
@@ -210,6 +210,8 @@ test("splitProfileAccountsAndSocials separa cuentas de juego y evita duplicar re
     res.cuentasJuego.map((c) => c.plataforma),
     ["discord", "steam", "faceit"],
   );
+  assert.equal(res.cuentasJuego[0].url, "https://discord.com/users/1532612429295521930");
+  assert.equal(res.cuentasJuego[1].url, "https://steamcommunity.com/profiles/76561199868674523");
   assert.deepEqual(
     res.redesSociales.map((r) => r.plataforma),
     ["twitch", "youtube", "x", "tiktok", "instagram", "kick"],
@@ -221,11 +223,12 @@ test("splitProfileAccountsAndSocials separa cuentas de juego y evita duplicar re
   );
 });
 
-test("Perfil y PerfilPublico muestran la insignia solo en el avatar y no duplicada junto al nombre", () => {
+test("Perfil y PerfilPublico muestran la insignia solo en el avatar y sin fila de mini-insignias junto al nombre", () => {
   const perfil = fs.readFileSync(path.resolve("client/src/pages/Perfil.tsx"), "utf8");
   const publico = fs.readFileSync(path.resolve("client/src/pages/PerfilPublico.tsx"), "utf8");
   assert.ok(!perfil.includes("<Sello3D"), "Perfil.tsx no debe duplicar la insignia junto al nombre");
   assert.ok(!publico.includes("<Sello3D"), "PerfilPublico.tsx no debe duplicar la insignia junto al nombre");
+  assert.ok(!publico.includes('data-testid="perfil-mininsignias"'), "PerfilPublico.tsx no debe mostrar mini-insignias junto al nombre");
   assert.ok(perfil.includes("<SelloAvatar"), "Perfil.tsx mantiene la insignia en el avatar");
   assert.ok(publico.includes("<SelloAvatar"), "PerfilPublico.tsx mantiene la insignia en el avatar");
 });
