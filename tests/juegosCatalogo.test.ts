@@ -69,7 +69,7 @@ test("La portada incluye la franja VANTS Shield y el catálogo «Todos los juego
     '"FACEIT"',
     '"EAC"',
     '"BattlEye"',
-    '<Link href="/apps" className="btn btn-sm a5-shield-cta">',
+    '<Link href="/clipper" className="btn btn-sm a5-shield-cta">',
     "Descargar VANTS PC",
   ]) {
     assert.ok(home.includes(texto), `Home.tsx debe incluir ${texto}`);

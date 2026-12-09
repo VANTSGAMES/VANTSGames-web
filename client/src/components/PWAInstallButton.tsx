@@ -23,7 +23,7 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
     );
   }
   return (
-    <Link href="/apps#android" className={clase} aria-label="App VANTS para Android" data-testid="button-app-android">
+    <Link href="/clipper#android" className={clase} aria-label="App VANTS para Android" data-testid="button-app-android">
       {icono}<span className="hidden min-[400px]:inline">Instalar app</span>
     </Link>
   );

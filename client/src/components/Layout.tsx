@@ -234,7 +234,7 @@ const ICONOS: Record<string, JSX.Element> = {
   "/rankeds": <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3" />,
   "/sala": <path d="M16 11a4 4 0 10-8 0M4 21a8 8 0 0116 0M12 3v4" />,
   "/comunidad": <path d="M21 12a8 8 0 01-11.6 7.1L4 21l1.9-5.4A8 8 0 1121 12z" />,
-  "/apps": <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />,
+  "/clipper": <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />,
 };
 
 /** Barra de pestañas inferior en móvil y tablet: navegación al pulgar. */
@@ -246,7 +246,7 @@ export function TabBar() {
     { label: "Rankeds", base: "/rankeds" },
     { label: "Sala", base: "/sala" },
     { label: "Comunidad", base: "/comunidad" },
-    { label: "Apps", base: "/apps" },
+    { label: "VANTS PC", base: "/clipper" },
   ];
   return (
     <nav className="tabbar" aria-label="Navegación móvil" data-testid="nav-movil">
@@ -297,9 +297,7 @@ export function Footer() {
         <div>
           <div className="eyebrow mb-3">Apps</div>
           <ul className="grid gap-1.5 small">
-            <li><Link href="/apps" className="muted hover:text-white">VANTS PC + Clipper (Windows)</Link></li>
-            <li><Link href="/clipper" className="muted hover:text-white">VANTS Clipper</Link></li>
-            <li><Link href="/apps#android" className="muted hover:text-white">VANTS Android</Link></li>
+            <li><Link href="/clipper" className="muted hover:text-white">VANTS PC</Link></li>
           </ul>
         </div>
         <div>

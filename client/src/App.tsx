@@ -49,7 +49,6 @@ const VotacionesComunidad = lazy(() => import("./pages/VotacionesComunidad"));
 const EventosComunidad = lazy(() => import("./pages/EventosComunidad"));
 const NubeFirebase = lazy(() => import("./pages/NubeFirebase"));
 const Control = lazy(() => import("./pages/Control"));
-const Apps = lazy(() => import("./pages/Apps"));
 const JuegoPagina = lazy(() => import("./pages/JuegoPagina"));
 const Clipper = lazy(() => import("./pages/Clipper"));
 const Track = lazy(() => import("./pages/Track"));
@@ -63,7 +62,7 @@ const Servicios = lazy(() => import("./pages/Servicios"));
 const ANTIGUAS: [string, string][] = [
   ["/index.html", "/"], ["/partidos", "/agenda"], ["/llaves", "/bracket"], ["/streams", "/en-vivo"],
   ["/tienda-oficial", "/tienda"], ["/estadisticas", "/track/mis-estadisticas"], ["/perfil/estadisticas", "/track/mis-estadisticas"], ["/inventario", "/perfil"],
-  ["/play", "/torneos/competir"], ["/historia", "/"], ["/descargar", "/apps"], ["/descargas", "/apps"],
+  ["/play", "/torneos/competir"], ["/historia", "/"], ["/descargar", "/clipper"], ["/descargas", "/clipper"],
 ];
 
 // En Cloudflare: URLs limpias (history). En la vista previa embebida: hash.
@@ -99,8 +98,8 @@ function Rutas() {
           <Route path="/torneos/:slug">{() => <Privado what="los torneos"><TorneoDetalle /></Privado>}</Route>
           <Route path="/workspace">{() => <Redirect to="/perfil" replace />}</Route>
           <Route path="/nube" component={NubeFirebase} />
-          <Route path="/apps" component={Apps} />
-          <Route path="/app">{() => <Redirect to="/apps" replace />}</Route>
+          <Route path="/apps">{() => <Redirect to={"/clipper" + (window.location.hash === "#android" ? "#android" : "")} replace />}</Route>
+          <Route path="/app">{() => <Redirect to="/clipper" replace />}</Route>
           <Route path="/juegos/:slug" component={JuegoPagina} />
           <Route path="/juegos">{() => <Redirect to="/#juegos" replace />}</Route>
           <Route path="/clipper" component={Clipper} />

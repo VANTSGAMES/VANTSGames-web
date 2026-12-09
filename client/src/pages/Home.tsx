@@ -252,7 +252,7 @@ function Shield() {
           {ANTICHEATS.map((a) => <li key={a} className="a5-shield-chip">{a}</li>)}
         </ul>
         {/* A /apps: allí está la descarga real (con SHA-256) y su primera sección es la de PC. */}
-        <Link href="/apps" className="btn btn-sm a5-shield-cta">
+        <Link href="/clipper" className="btn btn-sm a5-shield-cta">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zm8.4 1.2L21 21v-8.4h-9.6zm0-15.4v7.2H21V3z" /></svg>
           Descargar VANTS PC
         </Link>

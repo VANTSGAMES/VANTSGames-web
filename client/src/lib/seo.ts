@@ -44,7 +44,7 @@ export const SEO: [RegExp, string, string][] = [
   [/^\/registro/, "Crear cuenta — VANTS GAMES", "Crea tu cuenta gratis en VANTS GAMES y empieza a competir."],
   [/^\/recuperar/, "Recuperar contraseña — VANTS GAMES", "Recupera el acceso a tu cuenta de VANTS GAMES."],
   [/^\/apps/, "Apps de VANTS — VANTS GAMES", "Descarga VANTS PC y las apps oficiales de VANTS GAMES."],
-  [/^\/clipper/, "VANTS Clipper — VANTS GAMES", "Captura tus mejores jugadas con Instant Replay y súbelas a YouTube y TikTok desde VANTS PC."],
+  [/^\/clipper/, "VANTS PC — VANTS GAMES", "Descarga VANTS PC con Clipper incluido para Windows y la app oficial de VANTS para Android."],
   [/^\/perfil/, "Mi perfil — VANTS GAMES", "Tu cuenta de VANTS GAMES: perfil, cuentas vinculadas, planes y logros."],
   [/^\/creadores/, "Creadores — VANTS GAMES", "Creadores de contenido de la comunidad VANTS en Twitch y Kick."],
   [/^\/logros/, "Insignias y logros — VANTS GAMES", "Tus insignias y logros del circuito VANTS."],

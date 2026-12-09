@@ -17,7 +17,7 @@ export const NAV: NavGroup[] = [
       { label: "Rangos", to: "/rankeds", hint: "Escalera por XP" },
       { label: "Equipos", to: "/equipos", hint: "Plantillas del circuito" },
       { label: "Buscar equipo", to: "/comunidad/lfg", hint: "Encuentra compañeros" },
-      { label: "Clipper", to: "/clipper", hint: "Instant Replay y clips" },
+      { label: "VANTS PC", to: "/clipper", hint: "PC, Clipper y Android" },
       { label: "Track", to: "/track", hint: "Stats de 5 juegos" },
     ],
   },

@@ -1,19 +1,33 @@
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
+import { ANDROID_APK, esAndroid } from "@/lib/androidApp";
 
 /**
- * VANTS Clipper · web oficial del clipper (/clipper).
- * El Clipper vive dentro de VANTS PC (un solo instalador): aquí se explica
- * qué hace, cómo se usa y se lleva al jugador a la descarga verificada.
- * La descarga con versión, SHA-256 y notas vive en /apps; esta página solo
- * enlaza a la misma release oficial (feispla/Vants-Releases).
+ * VANTS PC (/clipper) — Centro unificado de descargas oficiales:
+ *   - VANTS PC + Clipper (Windows): un solo instalador con Clipper incluido, SHA-256 y WinGet.
+ *   - VANTS Android: app nativa para teléfonos y tablets Android (APK firmada).
  */
 
 const RELEASES = "https://github.com/feispla/Vants-Releases/releases";
 /** Respaldo si la API no responde: alias estable del último instalador de VANTS PC (con Clipper). */
 const PC_RESPALDO = RELEASES + "/latest/download/VANTS-Install.exe";
+const WINGET_PC = "winget install VANTSGAMES.Banter";
 
-type Descargas = { pc: { version: string; url: string } | null };
+type Release = {
+  version: string;
+  tag: string;
+  fecha: string | null;
+  archivo: string;
+  url: string;
+  bytes: number | null;
+  sha256_url: string | null;
+  notas_url: string;
+};
+type Descargas = { pc: Release | null; android: Release | null };
+
+const mb = (b: number | null) => (b ? Math.round(b / 1_048_576) + " MB" : null);
+const fecha = (s: string | null) => (s ? new Date(s).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" }) : null);
 
 /** Icono SVG inline (sin emoji): cada función del Clipper. */
 function Ico({ d }: { d: string }) {
@@ -21,6 +35,63 @@ function Ico({ d }: { d: string }) {
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={d} />
     </svg>
+  );
+}
+
+const IcoWin = (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M3 5.5l7.5-1v7H3zM11.5 4.4L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z" />
+  </svg>
+);
+
+const IcoAndroid = (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M17.6 9.48l1.84-3.18a.38.38 0 00-.66-.38l-1.86 3.22a11.4 11.4 0 00-9.84 0L5.22 5.92a.38.38 0 00-.66.38l1.84 3.18A10.8 10.8 0 001 18h22a10.8 10.8 0 00-5.4-8.52zM7 15.25a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm10 0a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5z" />
+  </svg>
+);
+
+function Copiar({ texto }: { texto: string }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <button
+      type="button"
+      className="comando"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(texto);
+          setOk(true);
+          setTimeout(() => setOk(false), 1600);
+        } catch {
+          /* sin portapapeles */
+        }
+      }}
+      aria-label={"Copiar comando: " + texto}
+    >
+      <code>{texto}</code>
+      <span className="small">{ok ? "Copiado" : "Copiar"}</span>
+    </button>
+  );
+}
+
+function Version({ r, cargando }: { r: Release | null | undefined; cargando: boolean }) {
+  if (cargando) return <span className="tag">Comprobando versión…</span>;
+  if (!r) return null;
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      <span className="tag tag-ok">v{r.version}</span>
+      {fecha(r.fecha) && <span className="small muted">{fecha(r.fecha)}</span>}
+      {mb(r.bytes) && <span className="small muted">· {mb(r.bytes)}</span>}
+    </span>
+  );
+}
+
+function Verificacion({ r }: { r: Release | null | undefined }) {
+  if (!r) return null;
+  return (
+    <span className="flex flex-wrap gap-3 small">
+      {r.sha256_url && <a href={r.sha256_url} target="_blank" rel="noopener noreferrer" className="link-arrow">SHA-256 →</a>}
+      <a href={r.notas_url} target="_blank" rel="noopener noreferrer" className="link-arrow">Notas de la versión →</a>
+    </span>
   );
 }
 
@@ -39,31 +110,44 @@ const PASOS: { t: string; s: string }[] = [
   { t: "Publica tu clip", s: "Montaje vertical 9:16 y subida directa a YouTube o TikTok en segundos." },
 ];
 
+const ANDROID_FUNCIONES: [string, string][] = [
+  ["Hecha para tu móvil", "App nativa en Kotlin + Jetpack Compose con tema VANTS, rápida y ligera."],
+  ["Consola de agentes IA", "Órdenes a los agentes de VANTS con seguimiento en tiempo real desde el teléfono."],
+  ["Torneos y ranking", "Sigue eventos y la clasificación pública de la comunidad."],
+  ["Protegida con huella", "Confirma decisiones sensibles con huella, rostro o el bloqueo del dispositivo."],
+];
+
 export default function Clipper() {
   const q = useApi<Descargas>("/int/descargas");
   const pc = q.data?.pc || null;
+  const androidRel = q.data?.android || null;
+  const android = esAndroid();
   const version = pc ? ` v${pc.version}` : "";
+
+  useEffect(() => {
+    if (window.location.hash.endsWith("#android")) {
+      document.getElementById("android")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [q.isSuccess]);
 
   return (
     <>
       {/* Hero */}
       <section className="a5-hero" data-testid="clipper-hero">
         <div className="wrap grid justify-items-center text-center gap-6 py-16 md:py-24">
-          <span className="a5-ceja reveal anim-1">VANTS PC · Clipper</span>
+          <span className="a5-ceja reveal anim-1">VANTS PC · Clipper y Android</span>
           <h1 className="a5-titular reveal anim-2">
             Tu mejor jugada,
             <span className="roja">en un clip</span>
           </h1>
           <p className="lead reveal anim-3" style={{ maxWidth: "60ch" }}>
-            Captura tus mejores momentos sin salir del juego: Instant Replay en GPU, auto-clipping y subida directa a YouTube y TikTok. Incluido en VANTS PC.
+            Captura tus mejores momentos sin salir del juego: Instant Replay en GPU, auto-clipping y subida directa a YouTube y TikTok en VANTS PC, más la app nativa para Android.
           </p>
           <div className="a5-ctas reveal anim-4">
             <a href={pc?.url || PC_RESPALDO} className="btn btn-rojo" data-testid="clipper-descargar">Descargar VANTS PC{version}</a>
+            <a href="#android" className="btn">VANTS Android (APK)</a>
             <a href="#como" className="btn">Cómo funciona</a>
           </div>
-          <p className="a5-entrar reveal anim-5">
-            <Link href="/apps">Ver todas las apps de VANTS</Link>
-          </p>
         </div>
       </section>
 
@@ -104,21 +188,60 @@ export default function Clipper() {
         </div>
       </section>
 
-      {/* Parte de VANTS PC */}
-      <section className="wrap py-10 md:py-14" data-testid="clipper-descarga">
+      {/* VANTS PC + Clipper (Windows) */}
+      <section id="pc" className="wrap py-10 md:py-14 scroll-mt-24" data-testid="clipper-descarga">
         <div className="suite">
-          <div className="relative grid gap-6 md:grid-cols-[1.4fr_1fr] items-center">
-            <div>
-              <div className="eyebrow">Un solo instalador</div>
-              <h2 className="d-2 mt-3">El Clipper viene <span style={{ color: "var(--rojo)" }}>dentro de VANTS PC</span></h2>
-              <p className="muted mt-3" style={{ maxWidth: "58ch" }}>
-                No hay nada que instalar aparte: el Clipper se actualiza junto a VANTS PC desde las releases oficiales, con verificación SHA-256.
+          <div className="relative grid gap-6 md:grid-cols-[1.3fr_1fr] items-start">
+            <div className="grid gap-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="app-icono">{IcoWin}</span>
+                <span className="tag tag-rojo">Windows 10/11</span>
+                <Version r={pc} cargando={q.isLoading} />
+              </div>
+              <h2 className="d-2">El Clipper viene <span style={{ color: "var(--rojo)" }}>dentro de VANTS PC</span></h2>
+              <p className="muted" style={{ maxWidth: "58ch" }}>
+                Un solo instalador: el cliente de escritorio de VANTS con el Clipper ya integrado y VANTS Shield. Se actualiza automáticamente desde las releases oficiales con verificación SHA-256.
               </p>
+              <Verificacion r={pc} />
             </div>
             <div className="grid gap-3">
               <a href={pc?.url || PC_RESPALDO} className="btn btn-rojo w-full justify-center" data-testid="clipper-descargar-2">Descargar VANTS PC{version}</a>
-              <Link href="/apps" className="btn w-full justify-center">Versión, SHA-256 y notas en /apps</Link>
+              <Copiar texto={WINGET_PC} />
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* VANTS Android (APK) */}
+      <section id="android" className="wrap py-6 md:py-10 scroll-mt-24" data-testid="apps-android">
+        <div className="suite">
+          <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr] items-start">
+            <div className="grid gap-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="app-icono">{IcoAndroid}</span>
+                <span className="tag tag-ok">Solo Android</span>
+                <Version r={androidRel} cargando={q.isLoading} />
+              </div>
+              <h2 className="d-2">VANTS <span style={{ color: "var(--rojo)" }}>Android</span></h2>
+              <p className="muted" style={{ maxWidth: "58ch" }}>
+                La app oficial de VANTS para teléfonos y tablets Android (8.0 o superior). Descarga la APK firmada e instálala en tu dispositivo.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <a href={androidRel?.url || ANDROID_APK} className="btn btn-rojo" data-testid="descargar-android">
+                  Descargar APK{androidRel ? ` v${androidRel.version}` : ""}
+                </a>
+              </div>
+              {!android && <p className="small muted">Abre esta página desde tu móvil Android para descargarla directamente.</p>}
+              <Verificacion r={androidRel} />
+            </div>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {ANDROID_FUNCIONES.map(([t, x]) => (
+                <li key={t} className="juntos">
+                  <strong className="small">{t}</strong>
+                  <span className="small muted">{x}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
