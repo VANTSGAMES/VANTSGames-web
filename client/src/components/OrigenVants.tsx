@@ -11,7 +11,11 @@ const motor = () => import("@/lib/insignia3d");
 
 const REDES: [string, string, string][] = [
   ["Twitch", "https://www.twitch.tv/feisreal", "brand/logo-twitch.svg"],
-  ["YouTube", "https://www.youtube.com/@feispla", "brand/logo-youtube.svg"],
+  ["YouTube", "https://www.youtube.com/@vantsgg", "brand/logo-youtube.svg"],
+  ["Instagram", "https://www.instagram.com/vantsgames", "brand/logo-instagram.svg"],
+  ["X (Twitter)", "https://x.com/vantsgg", "brand/logo-x.svg"],
+  ["TikTok", "https://www.tiktok.com/@vantsgg", "brand/logo-tiktok.svg"],
+  ["GitHub", "https://github.com/VANTSGAMES", "brand/logo-github.svg"],
 ];
 
 function Radar() {

@@ -290,5 +290,17 @@ test("Header muestra solo el icono de Android (sin 'Instalar app') y créditos/d
       assert.ok(txt.includes(correo), `${archivo} debe incluir el correo oficial ${correo}`);
     }
   }
+
+  for (const red of [
+    "https://www.youtube.com/@vantsgg",
+    "https://www.instagram.com/vantsgames",
+    "https://x.com/vantsgg",
+    "https://www.tiktok.com/@vantsgg",
+    "https://github.com/VANTSGAMES",
+  ]) {
+    assert.ok(layout.includes(red), `Footer debe incluir ${red}`);
+  }
+  assert.equal(layout.includes("youtube.com/@feispla"), false, "Footer no debe conservar el enlace antiguo @feispla");
+  assert.ok(fs.existsSync(path.resolve("client/public/brand/logo-github.svg")), "Debe existir logo-github.svg");
 });
 

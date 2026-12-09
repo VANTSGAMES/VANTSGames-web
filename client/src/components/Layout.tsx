@@ -247,7 +247,11 @@ export function TabBar() {
 
 const REDES: [string, string, string][] = [
   ["Twitch", "https://www.twitch.tv/feisreal", "/brand/logo-twitch.svg"],
-  ["YouTube", "https://www.youtube.com/@feispla", "/brand/logo-youtube.svg"],
+  ["YouTube", "https://www.youtube.com/@vantsgg", "/brand/logo-youtube.svg"],
+  ["Instagram", "https://www.instagram.com/vantsgames", "/brand/logo-instagram.svg"],
+  ["X (Twitter)", "https://x.com/vantsgg", "/brand/logo-x.svg"],
+  ["TikTok", "https://www.tiktok.com/@vantsgg", "/brand/logo-tiktok.svg"],
+  ["GitHub", "https://github.com/VANTSGAMES", "/brand/logo-github.svg"],
 ];
 
 export function Footer() {
@@ -258,9 +262,9 @@ export function Footer() {
           <Wordmark />
           <p className="d-3" style={{ letterSpacing: "0.12em" }}>Compete. Connect. <span style={{ color: "var(--rojo)" }}>Dominate.</span></p>
           <p className="muted small" style={{ maxWidth: "40ch" }}>Plataforma competitiva de esports desde Venezuela para Latinoamérica.</p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2" data-testid="footer-redes">
             {REDES.map(([n, href, ico]) => (
-              <a key={n} href={href} target="_blank" rel="noopener noreferrer" className="pie-social" aria-label={n}><img src={ico} alt="" /></a>
+              <a key={n} href={href} target="_blank" rel="noopener noreferrer" className="pie-social" aria-label={n} title={n}><img src={ico} alt="" /></a>
             ))}
           </div>
         </div>
