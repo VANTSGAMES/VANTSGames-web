@@ -1,142 +1,141 @@
-# VANTS GAMES — Web oficial (vants.cc)
+# VANTS GAMES — Plataforma Web Oficial (`vants.cc`)
 
-<sub>PROJECT STATUS: ACTIVE</sub>
+<sub>PROJECT STATUS: ACTIVE · WEB V5 + CLOUDFLARE WORKERS + AI GATEWAY + D1</sub>
 
-Plataforma competitiva oficial de **VANTS GAMES** en **[https://vants.cc](https://vants.cc)**: circuito de 11 títulos (VALORANT, CS2, Fortnite, EA Sports FC, Super Smash Bros. Ultimate, Warzone, Free Fire, League of Legends, Wild Rift, Mobile Legends y Clash Royale), sala de jugadores, clips, comunidad, eventos, membresías y perfiles con insignias y sellos 3D.
-
-> El frontend actual corresponde a la base **VANTS-V.2** migrada a este repositorio (reemplazo completo del árbol), conservando la tubería de publicación probada y el Worker de integraciones de producción.
+Plataforma competitiva oficial de **VANTS GAMES** en **[https://vants.cc](https://vants.cc)**: circuito de 9 juegos competitivos (VALORANT, Counter-Strike 2, Fortnite, EA SPORTS FC 27, Warzone, Free Fire, League of Legends, Wild Rift y Mobile Legends), **Rangos VANTS** de 9 niveles con emblemas metálicos/3D, **Top 100 Jugadores**, hub **Social (`CONNECT.`)**, directorio **Miembros (`DOMINATE.`)**, **Patrocinantes**, **VANTS PC + Android** (`/clipper`), **VANTS Track** (`/track`), perfiles públicos con insignias 3D y **VANTS Control / AI Gateway**.
 
 ---
 
-## Mapa del ecosistema VANTS (`vants.cc`)
+## Arquitectura Global del Ecosistema VANTS (Para Trabajadores IA)
 
-| Servicio / Worker | Dominio oficial | Repositorio / código |
-| --- | --- | --- |
-| **Web + API principal (`vants`)** | `https://vants.cc` · `https://www.vants.cc` | `VANTSGAMES/vantsgames-web` (publicación) + Worker `vants` |
-| **Integraciones (`vants-integraciones`)** | `https://int.vants.cc` | `VANTSGAMES/vantsgames-web` (`integraciones/`) |
-| **Funciones / Linker (`vants-functions`)** | `https://fn.vants.cc` | Cloudflare Worker |
-| **Tiempo real de torneos (`vants-recursos`)** | Proxy `/api/torneos-live/*` en `vants.cc` | Cloudflare Worker |
-| **Bus de eventos (`vants-bus`)** | `https://bus.vants.cc` | Cloudflare Worker |
-| **App Escritorio (`VANTS PC` / `VANTS.exe`)** | Instaladores en [`feispla/Vants-Releases`](https://github.com/feispla/Vants-Releases) (Launcher + Clipper) | [`VANTSGAMES/VANTS-desktop`](https://github.com/VANTSGAMES/VANTS-desktop) |
-| **App Android (`com.vants.app`)** | APK en Releases | [`feispla/App-Android`](https://github.com/feispla/App-Android) |
-| **Núcleo IA (`vants-ai`)** | `https://ai.vants.cc` | [`feispla/vantscore`](https://github.com/feispla/vantscore) (oficial; sustituye a `VANTSGAMES/VANTS-nucleoAI`) |
-| **Bot de Discord (`vantsbot`)** | `https://bot.vants.cc` | [`VANTSGAMES/vantsbot-cf`](https://github.com/VANTSGAMES/vantsbot-cf) |
-| **Webhook FACEIT (`vants-faceit-webhook`)** | `https://vants.cc/api/webhooks/faceit` | [`VANTSGAMES/vants-faceit-webhook`](https://github.com/VANTSGAMES/vants-faceit-webhook) |
-| **Agente de Clips (`VANTS-Clipper`)** | WinGet + Windows CLI | [`VANTSGAMES/VANTS-Clipper`](https://github.com/VANTSGAMES/VANTS-Clipper) |
+```mermaid
+flowchart TB
+  subgraph Edge["Cloudflare Edge (Cuenta VANTS · 8f2424e95fec4860e19257226f209fbc)"]
+    Web["vants\nvants.cc · Frontend React + API"]
+    Int["vants-integraciones\nint.vants.cc · Auth JWKS / Perfiles / Clips / Control"]
+    Fn["vants-functions\nfn.vants.cc · Linker OAuth (Twitch/Kick/Discord/Steam/TikTok)"]
+    Bus["vants-bus\nbus.vants.cc · Event Bus"]
+    Bot["vantsbot\nbot.vants.cc · Discord Interactions + Cron"]
+    GW["vants-ai-gateway\ngateway.vants.cc · Auto-Judge + Gemini"]
+    AI["vants-ai\nvants.cc/ai/ · Consola VANTS Command"]
+    RT["vants-recursos\nWS Salas Torneos Realtime"]
+    Prev["vants-preview + vants-ai-gateway-preview\npreview.vants.cc (AISLADO de producción)"]
+  end
 
-La app Android vive en su propio repositorio (`feispla/App-Android`) y la web la enlaza desde `/apps`.
+  subgraph Data["Bases de Datos D1 & KV"]
+    D1Main[("vants-db\n11e5d82c-307b-44ba-9682-501d8df593d3")]
+    D1GW[("vants-gateway-db\nbb314366-f1bb-47b6-9b9c-1252adf9b17d")]
+    D1Bus[("vants-bus-db\nbb484a3a-6573-4f43-9aae-ea9ec4d90c0c")]
+    D1Prev[("vants-gateway-preview-db\nabdb2da6-8714-427f-863c-2b017adb870f")]
+  end
 
-## Componentes en este repositorio
+  subgraph Clients["Apps & Terceros"]
+    PC["VANTS PC v1.4.2 (Electron)\nMicrosoft Store (In review) + WinGet"]
+    And["VANTS Android APK\nvants.cc/clipper#android"]
+    Ext["Discord · FACEIT · Steam · Epic · Riot\nTwitch · Kick · YouTube · TikTok (In review) · UptimeRobot"]
+  end
 
-### 1. Frontend Web (`client/`)
-- **Stack:** React + TypeScript + Vite + Tailwind CSS + wouter + TanStack Query.
-- **Circuito de 11 juegos:** catálogo central en [`client/src/lib/juegos.ts`](./client/src/lib/juegos.ts) (slugs, etiquetas y plataforma). Torneos, sala, equipos, roster, clips, eventos y filtros toman las opciones de ahí; la D1 guarda el slug.
-- **Identidad:** VANTS Identity — Google OAuth + Email OTP, JWKS en `https://vants.cc/auth/*` mediante proxy first-party hacia `vants-integraciones` (Service Binding `VANTS_INT`) y verificación dual de sesión en el Worker `vants`.
-- **Tiempo real:** sala de torneos en vivo con proxy WS `/api/torneos-live/*` hacia `vants-recursos` (Service Binding `TORNEOS_REALTIME`).
-- **Compliance Riot Games (App ID 907444):** sin rutas ni cachés no oficiales de VALORANT/GPR.
-- **Deploy automático:** [`.github/workflows/web-deploy.yml`](./.github/workflows/web-deploy.yml) en cada push a `main` que toque `client/**` o `shared/**`.
-
-### 2. Worker `vants-integraciones` (`integraciones/`)
-- **Dominio:** `https://int.vants.cc` · **Salud:** `GET /salud`.
-- **Almacenamiento:** Cloudflare D1 (`DB` → `vants-db`, `ACH_DB` → `vants-logros-db`) + KV (`CLIPS_KV`). Migraciones idempotentes en [`integraciones/migraciones/`](./integraciones/migraciones).
-- **Módulos principales:**
-  - `src/auth.js` — VANTS Identity: Google OIDC, Email OTP, JWKS propio (`/auth/.well-known/jwks.json` y `/.well-known/openid-configuration`), rotación de sesiones y verificación JWT dual (VANTS / Google / Auth0).
-  - `src/index.js` — Perfil FACEIT, estado "en partida", directos Twitch/Kick (cron `*/2 * * * *`), notificaciones de la campana y `/salud`.
-  - `src/extras.js` — Clips, foto de equipo y roster oficial (`/roster-oficial`, lectura pública y edición con sesión).
-  - `src/comunidad.js`, `src/juegos.js` — Ranking FACEIT, eventos, inscripciones, catálogo de logros y Riot ID.
-  - `src/epic.js` — OAuth 2.0 de Epic Games y estadísticas de Fortnite.
-  - `src/email.js` — Correos transaccionales con Resend (código OTP incluido).
-  - `src/pagerduty.js` — Alertas y change events a PagerDuty.
-- **Deploy automático:** [`.github/workflows/integraciones-deploy.yml`](./.github/workflows/integraciones-deploy.yml) en cada push a `main` que toque `integraciones/` (usa el secreto `CLOUDFLARE_API_TOKEN` del repo).
-
-### 3. Pruebas (`tests/`)
-Suites con `node:test` (`npm test`): deduplicación de perfiles, helpers de sala/equipos, filtrado de clips, eventos, foro, LFG, misiones, votaciones, planes de membresía, Firebase sync, PagerDuty y privacidad de navegación, entre otras.
-
-### 4. Desarrollo local
-- `server/` contiene el servidor de desarrollo (`npm run dev` → `http://localhost:5000`, proxy en `server/routes.ts`); `worker/` un Worker de preview opcional.
-- Variables de desarrollo en [`.env.example`](./.env.example). Los secretos de servidor nunca van al repo (GitHub Secrets / `wrangler secret`).
-
-### 5. Rediseño VANTS v3 (2026)
-- Nuevo lenguaje visual en [`client/src/index.css`](./client/src/index.css) (capa «VANTS v3»): superficies con profundidad, radios suaves, cabecera flotante translúcida con navegación en píldoras y **barra de pestañas inferior** en móvil. Al redefinir las clases compartidas (`.btn`, `.panel`, `.tag`…), todas las páginas heredan el rediseño.
-- Inicio nuevo: hero con consola de datos en vivo (equipos, directos, juegos), bento de funciones y carril de juegos.
-- **`/apps`**: dos descargas oficiales: **VANTS PC + Clipper** (un solo instalador de Windows; el Clipper va incluido en VANTS PC) y **VANTS Android** (APK nativa solo para Android de `feispla/App-Android`). El botón «Instalar app» de la cabecera es la app Android: en Android descarga la APK y en otros dispositivos lleva a su sección.
-
-### 6. VANTS Control — IA de desarrollo y operación (`/control`, solo owner)
-- Backend: [`integraciones/src/control.js`](./integraciones/src/control.js) en `vants-integraciones` (`/control/estado`, `/control/salud`, `/control/chat`, `/control/accion`).
-- Modelo: **Hugging Face Inference Providers** (`router.huggingface.co`, OpenAI-compatible) con llamada a herramientas. Por defecto `Qwen/Qwen3-Coder-480B-A35B-Instruct`, respaldo `meta-llama/Llama-3.3-70B-Instruct` (configurables con `HF_MODEL` / `HF_MODEL_FALLBACK`).
-- Herramientas de lectura: salud de todos los servicios (`vants.cc`, `int`, `fn`, `bot`, `bus`, realtime), actividad de GitHub (commits, Actions, releases) e issues/PR abiertos de los repos de la organización, monitores de UptimeRobot.
-- Herramientas con efectos (issue en GitHub, aviso en Discord, alerta en PagerDuty): la IA **solo las propone**; se ejecutan cuando el owner pulsa «Confirmar» y el Worker vuelve a verificar sesión y rol.
-- **Conectores** ([`integraciones/src/conectores.js`](./integraciones/src/conectores.js)), activos en cuanto existe su clave en el Worker:
-
-  | Conector | Qué puede hacer la IA | Clave |
-  | --- | --- | --- |
-  | D1 `vants-db` | Métricas (jugadores, equipos, clips, eventos), directos Twitch/Kick, ranking FACEIT, agenda | binding `DB` |
-  | FACEIT | Buscar jugadores por nickname | `FACEIT_API_KEY` |
-  | IGDB | Buscar juegos del catálogo | `IGDB_CLIENT_ID` + `IGDB_CLIENT_SECRET` |
-  | Resend | Últimos correos y dominios; enviar correo (con confirmación) | `RESEND_API_KEY` (lectura requiere clave *full access*) |
-  | Discord (bot) | Servidores y miembros | `DISCORD_BOT_TOKEN` |
-  | Hugging Face Hub | Buscar modelos | público (`HF_TOKEN` opcional) |
-  | Cloudflare | Último despliegue de cada Worker | `CLOUDFLARE_API_TOKEN` (opcional, solo lectura) |
-  | PagerDuty REST | Incidentes abiertos | `PAGERDUTY_API_KEY` (opcional, solo lectura) |
-  | YouTube Data API | Estadísticas del canal | `YOUTUBE_API_KEY` (opcional) |
-  | vidIQ (MCP oficial `mcp.vidiq.com`) | Estadísticas del canal, keywords y tendencias de YouTube (gasta créditos; tope diario `VIDIQ_DAILY_GLOBAL_CAP`, atómico en D1) | `VIDIQ_MCP_TOKEN` |
-  | Web | Notificación en la campana global y eventos en la agenda (con confirmación) | binding `DB` |
-- **Seguridad de la IA** (revisión LLM: todo lo que devuelve el modelo es no confiable):
-  - Las acciones con efectos solo se proponen; el owner las confirma y el Worker re-verifica sesión, rol y argumentos.
-  - La tarjeta de confirmación muestra **todos** los campos y avisa si un enlace sale de `vants.cc`.
-  - Correos solo a destinatarios permitidos: `CONTROL_EMAIL_DESTINOS` (correos o `@dominios`, coma); por defecto `@vants.cc`.
-  - Las pruebas del Worker se ejecutan en CI antes de cada deploy de `vants-integraciones`.
-- Secretos (`wrangler secret put` en `vants-integraciones`): `HF_TOKEN` (obligatorio), `GITHUB_TOKEN` (fine-grained: contents/actions read, issues write en los repos de `VANTSGAMES`), `UPTIMEROBOT_API_KEY` (opcional). Reutiliza `DISCORD_ALERTS_WEBHOOK_URL` y `PAGERDUTY_ROUTING_KEY`. Repos permitidos: `CONTROL_REPOS` (coma) o la lista por defecto.
-
-### 7. Créditos del jugador y publicación de clips en YouTube
-- **Créditos** ([`integraciones/src/creditos.js`](./integraciones/src/creditos.js), pestaña **Perfil → Créditos**): saldo con barra de progreso y tope por plan, **bono diario automático al iniciar sesión** (atómico, una vez por día UTC) con racha (+2 por día, hasta +12), historial de movimientos y reembolso automático si una acción falla.
-  | Plan | Tope | Bono diario | Descuento en créditos |
-  | --- | --- | --- | --- |
-  | Gratis | 100 | 10 | — |
-  | PASE S4 | 250 | 15 | 10 % |
-  | VANTS PRO | 500 | 20 | 15 % |
-  | VANTS CREATOR | 1000 | 35 | 30 % |
-  | SOCIO VANTS | 2000 | 50 | 50 % |
-
-  Costes base: transcribir 4 · optimizar con vidIQ 8 · publicar en YouTube 12. El panel del plan muestra facturación, fecha de renovación o caducidad (de `entitlements`) y los descuentos, incluido el ahorro real del pago anual del catálogo. Valores ajustables en `PLAN_CREDITOS` / `COSTES`.
-- **YouTube** ([`integraciones/src/youtube.js`](./integraciones/src/youtube.js)): OAuth de Google con scope `youtube.upload` (+ `youtube.readonly` para el nombre del canal), refresh token **cifrado con AES-GCM** en D1, estado firmado contra CSRF. En **Mis clips**, los vídeos subidos desde el ordenador tienen **«Subir a YouTube»**:
-  1. Transcripción automática con Whisper en Hugging Face (`HF_TOKEN`, clips de una pieza ≤ 20 MB) o pegada a mano.
-  2. Análisis con **vidIQ** (`vidiq_keyword_research` + `vidiq_generate_titles`) y redacción final del título, descripción y etiquetas con el modelo de Hugging Face.
-  3. Revisión por el jugador y **subida reanudable** a YouTube (categoría Gaming, privado por defecto, `#Shorts` si dura ≤ 60 s).
-- Migración: [`008_creditos_youtube.sql`](./integraciones/migraciones/008_creditos_youtube.sql) (la aplica el deploy de Integraciones).
-- **Configuración pendiente en Google Cloud** (`semiotic-ion-508913-r1`): habilitar *YouTube Data API v3*, añadir `https://int.vants.cc/youtube/callback` como URI de redirección del cliente OAuth y el scope `youtube.upload` en la pantalla de consentimiento (scope sensible: verificación de Google para salir del límite de 100 usuarios de prueba). Cuota por defecto: 10 000 unidades/día ≈ 6 subidas (1600 c/u); `YOUTUBE_SUBIDAS_DIA` limita por usuario (3).
+  Web -->|VANTS_INT| Int
+  Web -->|VANTS_AI| AI
+  Web -->|TORNEOS_REALTIME| RT
+  AI -->|VANTS_GATEWAY| GW
+  GW -->|VANTS_BUS / VANTS_BOT / VANTS_INT / VANTS_WEB| Bus
+  Bot -->|VANTS_BUS_SERVICE| Bus
+  Bot -->|VANTS_INT_SERVICE| Int
+  Int --> D1Main
+  GW --> D1GW
+  Bus --> D1Bus
+  Prev --> D1Prev
+  PC --> Int
+  And --> Web
+  Int <--> Ext
+  Fn <--> Ext
+```
 
 ---
 
-## Publicación automática
+## Mapa de Repositorios y Servicios
 
-El workflow [`.github/workflows/web-deploy.yml`](./.github/workflows/web-deploy.yml) se ejecuta en cada push a `main` que toque el frontend y mediante `workflow_dispatch`. Proceso:
-
-1. Instala con **bun** (`bun.lock` es el lockfile del árbol) y construye el cliente con `VITE_ROUTER=history`, `VITE_AUTH_ENABLED=1` y los orígenes de producción (`fn.vants.cc`, `int.vants.cc`).
-2. Descarga el código y la configuración **actuales** del Worker `vants` (API en producción) y regenera `wrangler.json` con los Service Bindings `VANTS_INT` y `TORNEOS_REALTIME`.
-3. Aplica el parche CSP + VANTS Identity dual + cumplimiento Riot sobre el Worker, hace deploy (API intacta + web nueva) y **verifica vants.cc** (home, `/api/tournaments`, sala realtime, JWKS de identidad, `riot.txt`, sitemap, insignias…).
-4. Si la verificación falla, hace **rollback automático** a la versión anterior del Worker.
-
-Este repositorio es la fuente principal del frontend. La web vive dentro del Worker `vants` junto a la API: si un push no dispara el workflow o falla, `vants.cc` no cambia.
-
-## Reglas del proyecto
-
-- El trabajo se realiza exclusivamente en Preview hasta recibir autorización expresa para producción.
-- No utilizar datos ficticios: cuando no exista contenido, mostrar estados vacíos.
-- No mezclar este proyecto con VantsHubLauche ni con VANTS-Clipper.
-- No modificar la arquitectura ni las integraciones sin autorización.
-- Mantener separadas las responsabilidades de cada repositorio.
+| Servicio / Worker | Dominio oficial | Repositorio | Estado |
+| --- | --- | --- | --- |
+| **Web + API principal (`vants`)** | `https://vants.cc` | `VANTSGAMES/VANTSGames-web` (`client/`) | Activo (CI `web-deploy.yml`) |
+| **Integraciones (`vants-integraciones`)** | `https://int.vants.cc` · `/int/*` | `VANTSGAMES/VANTSGames-web` (`integraciones/`) | Activo (CI `integraciones-deploy.yml`) |
+| **AI Gateway + Consola (`vants-ai-gateway` / `vants-ai`)** | `https://gateway.vants.cc` · `https://vants.cc/ai/` | `feispla/vantscore` | Activo (Auto-Judge + `gemini-flash-lite-latest`) |
+| **Bot de Discord (`vantsbot`)** | `https://bot.vants.cc` | `VANTSGAMES/VANTSbot-cf` | Activo (Cloudflare Workers Builds) |
+| **Funciones / Linker (`vants-functions`)** | `https://fn.vants.cc` | Cloudflare Worker | Activo (TikTok `In review`) |
+| **Bus de eventos (`vants-bus`)** | `https://bus.vants.cc` | Cloudflare Worker | Activo |
+| **Tiempo real de torneos (`vants-recursos`)** | `/api/torneos-live/*` | Cloudflare Worker | Activo |
+| **App Escritorio (`VANTS PC v1.4.2`)** | `https://vants.cc/clipper` | `VANTSGAMES/VANTS-desktop` → `feispla/Vants-Releases` | `v1.4.2` publicado · Microsoft Store `In review` |
+| **App Android (`com.vants.app`)** | `https://vants.cc/clipper#android` | `feispla/App-Android` | Activo |
+| **Entorno Preview (aislado)** | `https://preview.vants.cc` · `/gateway/` | `VANTSGames-web` + `vantscore` | Aislado (sin bindings de producción) |
 
 ---
 
-<p align="center">
+## Flujo de Autenticación, Perfiles y Marca VANTS
 
-**VANTS GAMES**
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as Usuario (Navegador)
+  participant W as Worker vants (vants.cc)
+  participant I as vants-integraciones (int.vants.cc)
+  participant DB as D1 vants-db
 
-Competitive Gaming & Esports Ecosystem
+  U->>W: Login (Google OAuth / Discord / Email OTP)
+  W->>I: Proxy first-party /auth/* (VANTS_INT)
+  I->>DB: Crea/vincula identidad + asigna pid público (sha16)
+  I-->>U: JWT RS256 (JWKS /auth/.well-known/jwks.json)
+  U->>W: Abre /perfil o /u/:pid
+  W->>I: GET /int/u/:pid (cuentas con URL Steam/Discord, redes, insignias)
+  I-->>U: Perfil público (Avatar PNG VANTS y Banner VANTS por defecto si aún no subió propios)
+```
 
-`PROJECT ACTIVE` · `FRONTEND: VANTS-V.2`
+---
 
-© VANTS GAMES
+## Actualizaciones Recientes (Web v5 · 2026)
 
-</p>
+### 1. Identidad Visual, Marca PNG y Valores por Defecto
+- **Logo oficial PNG (`client/public/brand/vants-emblema-v.png`):** reemplaza la antigua marca plana en cabecera (`Wordmark` / `Mark`), pie de página, favicon (`client/index.html`), tarjetas de canales en `Social` y cierres de marca.
+- **Avatar por defecto automático (`AvatarImg` en `client/src/components/ui-vants.tsx`):** toda cuenta nueva o perfil sin foto (o con imagen rota) muestra automáticamente el logo PNG oficial de VANTS hasta que el jugador suba o sincronice su propia foto.
+- **Banner de perfil por defecto (`VANTS_DEFAULT_BANNER` = `img/patrocinadores-arena.jpg`):** si un perfil no tiene banner personalizado, `/perfil`, `/perfil/ajustes` y `/u/:pid` muestran automáticamente el banner oficial de VANTS.
+- **Navegación y footer limpios (`client/src/components/Layout.tsx`):** barra superior sin prefijos numéricos `01`–`06`, enlace único `VANTS PC` (`/clipper`) en Apps, y enlaces `Rangos VANTS` (`/rankeds`) + `VANTS Track` (`/track`) organizados bajo *Cuenta de jugador*.
+
+### 2. Rangos VANTS (9 Niveles) y Arena Top 100 (`/rankeds`)
+- **Escala de 9 rangos** en [`client/src/lib/rangos.ts`](./client/src/lib/rangos.ts) y emblemas metálicos/cristalinos + **Visor 3D interactivo (`VisorRango3D`)** en [`client/src/components/EmblemaRango.tsx`](./client/src/components/EmblemaRango.tsx):
+  - `Hierro` (`0–799 XP`) → `Bronce` (`800–1.199`) → `Plata` (`1.200–1.599`) → `Oro` (`1.600–1.999`) → `Platino` (`2.000–2.599`) → `Diamante` (`2.600–3.199`) → **`Maestro`** (`3.200–3.999`) → **`Legend`** (`4.000–4.999`) → **`Inmortal`** (`5.000+ XP`).
+- **Arena `TOP 100 JUGADORES`** ([`client/src/pages/Rankeds.tsx`](./client/src/pages/Rankeds.tsx)): filas destacadas `#1` oro / `#2` plata / `#3` bronce, pestañas `XP VANTS`, `FACEIT · CS2` y `Equipos`, buscador, paginación, podio **TOP 3 DEL CIRCUITO** ([`PodioRanked.tsx`](./client/src/components/PodioRanked.tsx)) y bloque **ESTADÍSTICAS GENERALES** con cifras reales.
+
+### 3. Social `CONNECT.` (`/comunidad`), Miembros `DOMINATE.` (`/sala`) y Patrocinantes (`/patrocinadores`)
+- **Social (`/comunidad` — [`Comunidad.tsx`](./client/src/pages/Comunidad.tsx)):** hero oscuro/carmesí `CONNECT.` (`social-connect-hero.jpg`), pestañas `EN VIVO` / `MIS CLIPS` (privado con `AuthGate`) / `TORNEOS` / `TIENDA`, tarjetas de directos con portada VANTS PNG cuando están offline y captura real en vivo, tarjetas *Comunidad Activa* (avatares reales) + *Últimos Clips* (comunidad + YouTube) y banner *Únete a nuestro Discord*.
+- **Miembros (`/sala` — [`Sala.tsx`](./client/src/pages/Sala.tsx) + [`PerfilPublico.tsx`](./client/src/pages/PerfilPublico.tsx)):** hero `DOMINATE.`, buscador y filtros (*Todos / Fundadores / Jugadores / Con ELO / Juegos*), grilla de 4 columnas con avatar + insignia, bandera, XP/ELO y botón *Ver perfil →*.
+- **Patrocinantes (`/patrocinadores` — [`Patrocinadores.tsx`](./client/src/pages/Patrocinadores.tsx)):** hero `CRECE CON LA ESCENA COMPETITIVA`, vitrina superior con 6 marcas/plataformas (`Discord`, `Twitch`, `FACEIT`, `Riot Games`, `Epic Games`, `Steam`), bloque *Tu marca donde se compite* con **reproductor integrado de clips subidos de la comunidad** (`/int/clips/comunidad`), 4 niveles de patrocinio, formulario `POST /int/marcas` y cierre *Forma parte de VANTS*.
+- **VANTS PC + Android unificados (`/clipper` — [`Clipper.tsx`](./client/src/pages/Clipper.tsx)):** `/apps`, `/app`, `/descargar` y `/descargas` redirigen a `/clipper` con las secciones `#pc` (instalador `v1.4.2`, `winget`, SHA-256) y `#android` (APK nativa).
+
+### 4. Perfiles Públicos (`/perfil` y `/u/:pid`) y VANTS Control (`/control`)
+- **Insignia única:** la insignia equipada aparece solo en la esquina del avatar (`<SelloAvatar />`), nunca duplicada junto al nombre ni en mini-insignias.
+- **Redes sociales deduplicadas y enlaces directos:** `splitProfileAccountsAndSocials` ([`playerProfileMeta.ts`](./client/src/lib/playerProfileMeta.ts)) separa cuentas de juego (`Discord`, `Steam`, `FACEIT`) de redes sociales (`Twitch`, `YouTube`, `X`, `TikTok`, `Instagram`, `Kick`) sin duplicar plataformas; [`integraciones/src/perfiles.js`](./integraciones/src/perfiles.js) expone las URLs directas `steamcommunity.com/profiles/<steam64>` y `discord.com/users/<snowflake>`.
+- **Catálogo de juegos:** portada oficial **VALORANT Season 2026** (`682×1024`) en `client/public/img/juegos/valorant.{webp,jpg}`.
+- **VANTS Control (`/control`):** conector **UptimeRobot** activo (`UPTIMEROBOT_API_KEY` cifrado en `vants-integraciones`, `13/14` conectores activos).
+
+---
+
+## Guía Operativa para Trabajadores IA
+
+1. **Pruebas locales (este repo usa `bun` en CI y `node:test` + `tsx` en local):**
+   ```bash
+   # Pruebas del Worker de integraciones (.mjs)
+   node --test tests/marcas.test.mjs tests/loginDiscord.test.mjs tests/avisosDiscord.test.mjs
+
+   # Pruebas del frontend y reglas de arquitectura (.ts)
+   npx tsx --test tests/navPrivacy.test.ts tests/enlacesInternos.test.ts tests/playerProfileMeta.test.ts tests/rangos.test.ts tests/liveStreams.test.ts
+   ```
+2. **Invariantes que NUNCA debes romper (verificados por tests):**
+   - `Comunidad.tsx` mantiene `id="mis-clips-privados"` protegido con `<AuthGate what="tus clips privados">` y `<MiBiblioteca />`, `id="torneos-comunidad"` con `<TorneosLista embedded />` y `id="tienda-comunidad"` con `<TiendaContenido embedded />`.
+   - Ninguna página enlaza a subdominios obsoletos (`track.`, `nueva.`, `clipper.`).
+   - Ningún rango en `emblemaV1.ts` usa `gl: "v"`; los 9 rangos usan `VisorRango3D` con su propio emblema exacto.
+   - **Aislamiento Preview vs Producción:** nunca conectar `vants-preview` ni `vants-ai-gateway-preview` a `vants-db` ni a bindings de producción.
+   - **Higiene de secretos:** nunca commitear API keys, tokens ni archivos `.env` / `.wrangler/` / `package-lock.json`.
+   - **Cumplimiento Riot Games (App ID 907444):** mantener intacto el parche de cumplimiento en `web-deploy.yml`.
+3. **Publicación automática (CI/CD):**
+   - Push a `main` en `client/**` o `shared/**` → [`.github/workflows/web-deploy.yml`](./.github/workflows/web-deploy.yml) compila con `bun`, aplica parches CSP/Identity/Riot, despliega `vants` y hace rollback automático si falla la verificación en vivo.
+   - Push a `main` en `integraciones/**` → [`.github/workflows/integraciones-deploy.yml`](./.github/workflows/integraciones-deploy.yml) ejecuta pruebas, migraciones D1 idempotentes y despliega `vants-integraciones`.
