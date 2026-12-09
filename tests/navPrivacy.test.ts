@@ -281,5 +281,13 @@ test("Header muestra solo el icono de Android (sin 'Instalar app') y créditos/d
   assert.ok(bloquePlataforma.includes('NAV.filter((g) => g.base !== "/")'), "Plataforma en Footer debe listar Jugar, Social, Ranking, Miembros y Patrocinantes");
   assert.equal(bloquePlataforma.includes("/guia"), false, "Plataforma no debe duplicar Guía del jugador");
   assert.equal(bloquePlataforma.includes("/servicios"), false, "Plataforma no debe duplicar Servicios");
+
+  for (const archivo of ["client/src/content/privacidad.html", "client/src/content/terminos.html", "client/public/llms.txt"]) {
+    const txt = fs.readFileSync(path.resolve(archivo), "utf8");
+    assert.equal(txt.includes("agentmail.to"), false, `${archivo} no debe contener agentmail.to`);
+    for (const correo of ["soporte@vants.cc", "hola@vants.cc", "contacto@vants.cc"]) {
+      assert.ok(txt.includes(correo), `${archivo} debe incluir el correo oficial ${correo}`);
+    }
+  }
 });
 

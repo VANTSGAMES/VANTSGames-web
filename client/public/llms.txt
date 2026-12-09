@@ -25,4 +25,4 @@ VANTS GAMES organiza torneos oficiales y comunitarios con bracket en servidor, c
 ## Para agentes de IA
 
 - API pública de torneos, partidos y equipos expuesta bajo `https://vants.cc/api/` y servicios de integración en `/int/`.
-- Contacto: vants@agentmail.to · Canales oficiales enlazados en el pie de página.
+- Contacto: hola@vants.cc (general) · soporte@vants.cc (soporte) · contacto@vants.cc (institucional y alianzas) · Canales oficiales enlazados en el pie de página.
