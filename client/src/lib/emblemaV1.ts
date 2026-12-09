@@ -36,9 +36,9 @@ export const DEF_V1: Record<string, DefV1> = {
   "RANGO PLATINO": { n: "PLATINO", r: "RANGO", col: "#3FE0C5", trim: "#b5fff1", sh: "hex", gl: "gem", glow: 0.55 },
   "RANGO DIAMANTE": { n: "DIAMANTE", r: "RANGO", col: "#A855F7", trim: "#e9d5ff", sh: "oct", gl: "gem", glow: 0.6 },
   "RANGO MAESTRO": { n: "MAESTRO", r: "RANGO", col: "#22C55E", trim: "#bbf7d0", sh: "oct", gl: "laurel", glow: 0.6 },
-  "RANGO LEGEND": { n: "LEGEND", r: "RANGO", col: "#F43F5E", trim: "#fecdd3", sh: "star", gl: "crown", glow: 0.65 },
-  "RANGO INMORTAL": { n: "INMORTAL", r: "RANGO", col: "#FFD166", trim: "#fff7d6", sh: "star", gl: "v", glow: 0.7 },
-  "RANGO LEYENDA": { n: "INMORTAL", r: "RANGO", col: "#FFD166", trim: "#fff7d6", sh: "star", gl: "v", glow: 0.7 },
+  "RANGO LEGEND": { n: "LEGEND", r: "RANGO", col: "#F43F5E", trim: "#fecdd3", sh: "star", gl: "star", glow: 0.65 },
+  "RANGO INMORTAL": { n: "INMORTAL", r: "RANGO", col: "#FFD166", trim: "#fff7d6", sh: "shield", gl: "crown", glow: 0.7 },
+  "RANGO LEYENDA": { n: "INMORTAL", r: "RANGO", col: "#FFD166", trim: "#fff7d6", sh: "shield", gl: "crown", glow: 0.7 },
 };
 /** Diseño bloqueado (gris) del V1. */
 export const bloqueada = (b: DefV1): DefV1 => ({ ...b, col: "#5f6873", trim: "#3c434d" });

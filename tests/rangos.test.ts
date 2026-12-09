@@ -36,7 +36,8 @@ test("cada rango tiene emblema en el motor V1 con glifo existente y umbrales cre
   RANGOS.forEach((r, i) => {
     const d = DEF_V1[r.code];
     assert.ok(d, "falta emblema " + r.code);
-    assert.ok(GL[d.gl] || d.gl === "v", "glifo " + d.gl);
+    assert.ok(GL[d.gl], "glifo " + d.gl);
+    assert.notEqual(d.gl, "v", "ningún rango debe usar el logo VANTS en su glifo 3D");
     if (i > 0) assert.ok(r.desde > RANGOS[i - 1].desde);
   });
 });

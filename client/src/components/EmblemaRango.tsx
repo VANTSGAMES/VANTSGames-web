@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 /**
  * Emblemas metálicos y cristalinos de los 9 rangos VANTS:
@@ -256,5 +256,115 @@ export function EmblemaRango({
         </>
       )}
     </svg>
+  );
+}
+
+const DEPTH_LAYERS = [-10, -8, -6, -4, -2, 0, 2, 4, 6];
+
+/**
+ * Visor 3D interactivo para los 9 rangos VANTS: renderiza exactamente el mismo
+ * emblema metálico/cristalino (Hierro → Inmortal) con grosor 3D real, doble cara,
+ * giro automático suave y arrastre 360° con ratón o táctil.
+ */
+export function VisorRango3D({
+  code,
+  color,
+  size = 184,
+}: {
+  code: string;
+  color: string;
+  size?: number;
+}) {
+  const [rot, setRot] = useState({ x: 8, y: -22 });
+  const drag = useRef<{ active: boolean; x: number; y: number; rx: number; ry: number }>({
+    active: false,
+    x: 0,
+    y: 0,
+    rx: 8,
+    ry: -22,
+  });
+
+  useEffect(() => {
+    setRot({ x: 8, y: -22 });
+  }, [code]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) return;
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      if (!drag.current.active) {
+        setRot((r) => ({ x: r.x + (8 - r.x) * Math.min(1, dt * 2.5), y: (r.y + dt * 42) % 360 }));
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { active: true, x: e.clientX, y: e.clientY, rx: rot.x, ry: rot.y };
+  };
+
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!drag.current.active) return;
+    const dx = e.clientX - drag.current.x;
+    const dy = e.clientY - drag.current.y;
+    setRot({
+      x: Math.max(-42, Math.min(42, drag.current.rx - dy * 0.45)),
+      y: drag.current.ry + dx * 0.75,
+    });
+  };
+
+  const onUp = () => {
+    drag.current.active = false;
+  };
+
+  return (
+    <div
+      className="v5-rk-3d-wrap"
+      style={{ width: size, height: size, "--c": color } as React.CSSProperties}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+      role="img"
+      aria-label={`Emblema ${code} en 3D interactivo (arrastra para girar)`}
+      data-testid={"visor-rango-3d-" + code.toLowerCase().replace(/\s+/g, "-")}
+    >
+      <div
+        className="v5-rk-3d-coin"
+        style={{
+          width: size,
+          height: size,
+          transform: `rotateX(${rot.x.toFixed(1)}deg) rotateY(${rot.y.toFixed(1)}deg)`,
+        }}
+      >
+        {DEPTH_LAYERS.map((z) => (
+          <div
+            key={z}
+            className="v5-rk-3d-slice"
+            style={{
+              transform: `translateZ(${z}px)`,
+              filter: "brightness(0.58) saturate(1.15)",
+            }}
+            aria-hidden="true"
+          >
+            <EmblemaRango code={code} size={size} />
+          </div>
+        ))}
+        <div className="v5-rk-3d-face front" style={{ transform: "translateZ(8px)" }}>
+          <EmblemaRango code={code} size={size} />
+        </div>
+        <div className="v5-rk-3d-face back" style={{ transform: "rotateY(180deg) translateZ(12px)" }}>
+          <EmblemaRango code={code} size={size} />
+        </div>
+      </div>
+    </div>
   );
 }

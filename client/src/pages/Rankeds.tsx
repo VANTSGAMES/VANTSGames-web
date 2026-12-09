@@ -4,8 +4,7 @@ import { useApi } from "@/lib/useApi";
 import { useAuth } from "@/lib/auth";
 import { assetUrl, type Team } from "@/lib/api";
 import { RANGOS, rangoDeXp, rangoTextoXp, type Rango } from "@/lib/rangos";
-import { VisorInsignia } from "@/components/Insignia3D";
-import { EmblemaRango } from "@/components/EmblemaRango";
+import { EmblemaRango, VisorRango3D } from "@/components/EmblemaRango";
 import { PodioTarjetas } from "@/components/PodioRanked";
 import { BanderaPais } from "@/components/BanderaPais";
 import { DEFAULT_COUNTRY_CODE, normalizeCountryCode } from "@/lib/playerProfileMeta";
@@ -59,7 +58,6 @@ type UnifiedRow = {
   equipo: string | null;
 };
 
-const defVisor = (r: Rango) => ({ code: r.code, color: r.color, forma: "", icono: "", rareza: "RANGO" });
 const PAGE_SIZE = 10;
 
 function CrownMini({ color }: { color: string }) {
@@ -256,7 +254,9 @@ export default function Rankeds() {
             <span className="v5-rk-corner br" aria-hidden="true" />
             <div className="v5-rk-aura" aria-hidden="true" />
             {modo3D ? (
-              <VisorInsignia key={selectedRank.code} d={defVisor(selectedRank)} size={200} />
+              <div className="v5-rk-emblema-hero">
+                <VisorRango3D key={selectedRank.code} code={selectedRank.code} color={selectedRank.color} size={172} />
+              </div>
             ) : (
               <div className="v5-rk-emblema-hero">
                 <EmblemaRango code={selectedRank.code} size={172} />

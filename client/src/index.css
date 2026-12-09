@@ -1112,6 +1112,12 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 .v5-rk-stage { position: relative; display: grid; justify-items: center; gap: 8px; padding: 28px 20px 22px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--c, #a855f7) 35%, rgba(255,255,255,0.08)); background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--c, #a855f7) 26%, transparent), transparent 64%), rgba(10,10,16,0.72); overflow: hidden; text-align: center; }
 .v5-rk-aura { position: absolute; width: 220px; height: 220px; border-radius: 999px; background: radial-gradient(circle, color-mix(in srgb, var(--c, #a855f7) 42%, transparent), transparent 70%); top: 18px; filter: blur(22px); pointer-events: none; }
 .v5-rk-emblema-hero { position: relative; z-index: 1; display: grid; place-items: center; min-height: 176px; }
+.v5-rk-3d-wrap { perspective: 900px; display: grid; place-items: center; cursor: grab; touch-action: none; user-select: none; }
+.v5-rk-3d-wrap:active { cursor: grabbing; }
+.v5-rk-3d-coin { position: relative; transform-style: preserve-3d; will-change: transform; }
+.v5-rk-3d-slice, .v5-rk-3d-face { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.v5-rk-3d-face { backface-visibility: hidden; }
+.v5-rk-3d-face.front svg { filter: drop-shadow(0 10px 22px color-mix(in srgb, var(--c, #ffd166) 65%, transparent)) !important; }
 .v5-rk-stage-pill { position: relative; z-index: 1; min-width: 196px; padding: 7px 26px; border-radius: 8px; border: 1.5px solid var(--c, #a855f7); background: linear-gradient(180deg, color-mix(in srgb, var(--c, #a855f7) 32%, #13111c), rgba(14,12,22,0.92)); box-shadow: 0 0 28px color-mix(in srgb, var(--c, #a855f7) 45%, transparent); font-family: var(--f-display); font-weight: 800; font-size: 1.45rem; letter-spacing: 0.1em; text-transform: uppercase; color: #fff; }
 .v5-rk-corner { position: absolute; width: 18px; height: 18px; border-color: color-mix(in srgb, var(--c, #a855f7) 80%, #fff); pointer-events: none; }
 .v5-rk-corner.tl { top: 10px; left: 10px; border-top: 2px solid; border-left: 2px solid; }
