@@ -39,6 +39,7 @@ export const NAV_INVITADO: NavLink[] = [
   { label: "Torneos", to: "/torneos" },
   { label: "Rankeds", to: "/rankeds" },
   { label: "Tienda", to: "/tienda" },
+  { label: "Servicios", to: "/servicios" },
   { label: "Patrocinantes", to: "/patrocinadores" },
 ];
 

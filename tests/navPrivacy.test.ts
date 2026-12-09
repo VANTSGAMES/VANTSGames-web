@@ -223,7 +223,7 @@ test("Fotos de jugadores registrados se sincronizan y muestran con referrerPolic
 
 
 
-test("NAV_INVITADO: barra simple sin sesión con Torneos, Rankeds, Tienda y Patrocinantes", async () => {
+test("NAV_INVITADO: barra simple sin sesión con Torneos, Rankeds, Tienda, Servicios y Patrocinantes", async () => {
   const { NAV_INVITADO } = await import("../client/src/lib/nav");
   assert.deepEqual(
     NAV_INVITADO.map((l) => ({ label: l.label, to: l.to })),
@@ -231,6 +231,7 @@ test("NAV_INVITADO: barra simple sin sesión con Torneos, Rankeds, Tienda y Patr
       { label: "Torneos", to: "/torneos" },
       { label: "Rankeds", to: "/rankeds" },
       { label: "Tienda", to: "/tienda" },
+      { label: "Servicios", to: "/servicios" },
       { label: "Patrocinantes", to: "/patrocinadores" },
     ],
   );
