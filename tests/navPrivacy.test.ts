@@ -261,5 +261,10 @@ test("Header muestra solo el icono de Android (sin 'Instalar app') y créditos/d
   const perfil = fs.readFileSync(path.resolve("client/src/pages/Perfil.tsx"), "utf8");
   assert.ok(perfil.includes('to: "/perfil/creditos"'), "Perfil.tsx debe mantener la pestaña de Créditos");
   assert.ok(perfil.includes('data-testid="perfil-card-creditos"'), "Perfil.tsx debe mostrar el resumen de créditos dentro del perfil");
+
+  assert.ok(home.includes("CATALOGO_VANTS"), "Home.tsx debe usar el catálogo real CATALOGO_VANTS de /tienda");
+  assert.ok(home.includes('data-testid="home-tienda-grid"'), "Home.tsx debe mostrar el preview real de Tienda VANTS");
+  assert.equal(home.includes("Diamantes, UC, CP"), false, "Home.tsx no debe mostrar el preview antiguo de recargas");
+  assert.equal(home.includes("clashroyale"), false, "Home.tsx no debe mostrar Clash Royale en el preview de tienda");
 });
 
