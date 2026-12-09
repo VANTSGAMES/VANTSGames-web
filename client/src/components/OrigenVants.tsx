@@ -43,7 +43,7 @@ function Radar() {
       <div className="v4-barrido" />
       <span className="v4-blip b1" /><span className="v4-blip b2" /><span className="v4-blip b3" />
       <div className="v4-nucleo">
-        <div ref={ref} className="v4-logo3d">{sin3d && <img src={pub("brand/vants-mark.svg")} alt="" className="v4-logo-svg" />}</div>
+        <div ref={ref} className="v4-logo3d">{sin3d && <img src={pub("brand/vants-emblema-v.png")} alt="" className="v4-logo-svg" style={{ objectFit: "contain" }} />}</div>
         <div className="v4-marca">VANTS <span>GAMES</span></div>
       </div>
     </div>

@@ -15,7 +15,7 @@ import { useAuth, AUTH0_DOMAIN, AUTH0_CLIENT_ID } from "@/lib/auth";
 import { buildDiscordStartUrl } from "@/lib/vantsIdentity";
 import { useMembresia } from "@/lib/useMembresia";
 import { rangoDeXp } from "@/lib/rangos";
-import { Empty, AuthGate, Initials, AvatarImg, Mark } from "@/components/ui-vants";
+import { Empty, AuthGate, Initials, AvatarImg, Mark, VANTS_DEFAULT_BANNER } from "@/components/ui-vants";
 import { GoogleIcon } from "@/components/LoginGateOverlay";
 import { BanderaPais } from "@/components/BanderaPais";
 import {
@@ -198,7 +198,7 @@ function CabeceraPerfil() {
   const v = valo.data?.valorant;
   return (
     <section className="pf-cab" data-testid="perfil-cabecera">
-      {banner ? <img className="pf-cab-fondo" src={banner} alt="Banner del perfil" data-testid="perfil-banner-img" /> : <span className="pf-cab-fondo pf-cab-fondo-def" aria-hidden />}
+      <img className="pf-cab-fondo" src={banner || pub(VANTS_DEFAULT_BANNER)} alt="Banner del perfil" data-testid="perfil-banner-img" />
       <div className="wrap pf-cab-in">
         <FotoPerfil nombre={nombre || "?"} picture={user?.picture || null} size={104} sello={selloAvatar} />
         <div className="min-w-0 grid gap-2">
@@ -518,9 +518,15 @@ function PerfilPublicoForm() {
                   </span>
                 </>
               ) : (
-                <div className="h-[124px] px-4 flex flex-col items-center justify-center text-center gap-1.5">
-                  <span className="d-3 text-sm">{busyBanner ? "Procesando imagen…" : "Subir banner desde tu PC"}</span>
-                  <span className="text-xs muted">Haz clic o arrastra una imagen PNG, JPG o WEBP desde tu escritorio</span>
+                <div className="relative h-[124px] px-4 flex flex-col items-center justify-center text-center gap-1.5 overflow-hidden">
+                  <img
+                    src={pub(VANTS_DEFAULT_BANNER)}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute inset-0 w-full h-full object-cover opacity-35"
+                  />
+                  <span className="relative z-10 d-3 text-sm">{busyBanner ? "Procesando imagen…" : "Banner VANTS activo · subir uno propio"}</span>
+                  <span className="relative z-10 text-xs muted">Haz clic o arrastra una imagen PNG, JPG o WEBP desde tu escritorio</span>
                 </div>
               )}
               <input

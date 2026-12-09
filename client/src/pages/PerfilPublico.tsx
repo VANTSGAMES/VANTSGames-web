@@ -10,7 +10,7 @@ import { PanelFortnite, type StatsFortnite } from "@/components/Fortnite";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
 import { api, pub } from "@/lib/api";
-import { PageHead, Section, Empty, Skel, ErrorBox, GameTag, Initials, AvatarImg } from "@/components/ui-vants";
+import { PageHead, Section, Empty, Skel, ErrorBox, GameTag, Initials, AvatarImg, VANTS_DEFAULT_BANNER, VANTS_LOGO_PNG } from "@/components/ui-vants";
 import { useAuth } from "@/lib/auth";
 import { useFeedback } from "@/components/FeedbackProvider";
 import { NivelFaceit } from "./PerfilFaceit";
@@ -297,7 +297,7 @@ export function CuentasRegistradas({ extraJugadores = [], loadingExtra = false }
 
       <div className="v5-mem-discord">
         <div className="flex items-center gap-3.5 min-w-0">
-          <img src={pub("brand/vants-mark.svg")} alt="" width={34} height={34} className="shrink-0" />
+          <img src={pub(VANTS_LOGO_PNG)} alt="" width={34} height={34} className="shrink-0" style={{ objectFit: "contain" }} />
           <div className="min-w-0">
             <div className="v5-soc-bento-title">ÚNETE A NUESTRA COMUNIDAD</div>
             <p className="text-xs muted">Conecta con jugadores, arma equipo y compite en VANTS.</p>
@@ -421,18 +421,17 @@ export function PerfilPublicoPagina() {
   return (
     <>
       <header className="border-b" style={{ borderColor: "var(--linea-suave)", background: "var(--grafito-1)" }}>
-        {/* Banner del jugador (o retícula técnica si no configuró uno o falla la carga) */}
+        {/* Banner del jugador (si no subió uno, usa el banner oficial de VANTS por defecto) */}
         <div className="relative overflow-hidden" style={{ height: 176 }}>
-          {p.banner && !bannerError ? (
-            <img
-              src={p.banner}
-              alt=""
-              className="absolute inset-0 w-full h-full object-cover"
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              onError={() => setBannerError(true)}
-            />
-          ) : <div className="hero-fondo absolute inset-0" aria-hidden="true" />}
+          <img
+            src={p.banner && !bannerError ? p.banner : pub(VANTS_DEFAULT_BANNER)}
+            alt=""
+            className="absolute inset-0 w-full h-full object-cover"
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => { if (p.banner && !bannerError) setBannerError(true); }}
+            data-testid="perfil-publico-banner-img"
+          />
           <div className="absolute inset-0" style={{ background: "linear-gradient(0deg, var(--grafito-1) 0%, rgba(17,17,19,.55) 55%, rgba(17,17,19,.15) 100%)" }} />
         </div>
         <div className="wrap relative z-10 pb-10 flex flex-wrap items-end gap-6" style={{ marginTop: -56 }}>

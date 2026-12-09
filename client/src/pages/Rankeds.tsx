@@ -2,13 +2,13 @@ import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { useAuth } from "@/lib/auth";
-import { assetUrl, type Team } from "@/lib/api";
+import { assetUrl, pub, type Team } from "@/lib/api";
 import { RANGOS, rangoDeXp, rangoTextoXp, type Rango } from "@/lib/rangos";
 import { EmblemaRango, VisorRango3D } from "@/components/EmblemaRango";
 import { PodioTarjetas } from "@/components/PodioRanked";
 import { BanderaPais } from "@/components/BanderaPais";
 import { DEFAULT_COUNTRY_CODE, normalizeCountryCode } from "@/lib/playerProfileMeta";
-import { Empty, Skel } from "@/components/ui-vants";
+import { Empty, Skel, VANTS_LOGO_PNG } from "@/components/ui-vants";
 
 /**
  * Rankeds VANTS:
@@ -498,7 +498,7 @@ export default function Rankeds() {
                         </span>
                         <span className="flex items-center gap-2.5 min-w-0">
                           <span className="v5-row-av">
-                            {av ? <img src={av} alt={row.nick} loading="lazy" referrerPolicy="no-referrer" /> : <span>{row.nick.slice(0, 2).toUpperCase()}</span>}
+                            {av ? <img src={av} alt={row.nick} loading="lazy" referrerPolicy="no-referrer" /> : <img src={pub(VANTS_LOGO_PNG)} alt={row.nick} style={{ width: 20, height: 20, objectFit: "contain" }} loading="lazy" />}
                           </span>
                           <BanderaPais code={row.pais} size={18} />
                           <span className="font-semibold truncate">{row.nick}</span>

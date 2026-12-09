@@ -454,10 +454,9 @@ export function Comunidad() {
               />
             ) : (
               <div className="v5-soc-stream-grid" data-testid="social-stream-cards">
-                {canalesVitrina.map((ch, idx) => {
+                {canalesVitrina.map((ch) => {
                   const isKick = ch.plataforma === "kick";
                   const brandLogo = pub(isKick ? "brand/logo-kick.svg" : "brand/logo-twitch.svg");
-                  const usarBannerHorizontal = idx % 2 === 0;
                   const cardInner = (
                     <>
                       <div className="v5-soc-thumb">
@@ -476,9 +475,9 @@ export function Comunidad() {
                               aria-hidden="true"
                             >
                               <img
-                                src={pub(usarBannerHorizontal ? "brand/vants-banner-logo.png" : "brand/vants-emblema-v.png")}
+                                src={pub("brand/vants-emblema-v.png")}
                                 alt=""
-                                className={usarBannerHorizontal ? "v5-soc-vants-wordmark" : "v5-soc-vants-mark"}
+                                className="v5-soc-vants-mark"
                                 loading="lazy"
                               />
                             </div>
@@ -578,7 +577,7 @@ export function Comunidad() {
                         {av ? (
                           <img src={av} alt={j.nick} loading="lazy" referrerPolicy="no-referrer" />
                         ) : (
-                          <span>{j.nick.slice(0, 2).toUpperCase()}</span>
+                          <img src={pub("brand/vants-emblema-v.png")} alt={j.nick} style={{ width: 26, height: 26, objectFit: "contain" }} loading="lazy" />
                         )}
                       </Link>
                     );

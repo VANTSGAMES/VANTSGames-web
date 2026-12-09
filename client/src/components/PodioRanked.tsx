@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
-import { assetUrl } from "@/lib/api";
+import { assetUrl, pub } from "@/lib/api";
 import { rangoDeXp } from "@/lib/rangos";
 import { EmblemaRango } from "./EmblemaRango";
-import { Skel } from "./ui-vants";
+import { Skel, VANTS_LOGO_PNG } from "./ui-vants";
 
 export type PodioJugador = {
   pos: number;
@@ -111,7 +111,7 @@ export function PodioTarjetas({
               {avatar ? (
                 <img src={avatar} alt={nick} loading="lazy" referrerPolicy="no-referrer" />
               ) : (
-                <span>{nick.slice(0, 2).toUpperCase()}</span>
+                <img src={pub(VANTS_LOGO_PNG)} alt={nick} style={{ width: "68%", height: "68%", objectFit: "contain" }} loading="lazy" />
               )}
             </div>
             <div className="v5-pod-nick" title={nick}>{nick}</div>

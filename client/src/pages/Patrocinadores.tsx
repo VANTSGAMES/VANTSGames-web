@@ -485,7 +485,7 @@ export default function Patrocinadores() {
           <div className="v5-pat-final-scrim" aria-hidden="true" />
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <img src={pub("brand/vants-mark.svg")} alt="" width={40} height={40} className="shrink-0" />
+              <img src={pub("brand/vants-emblema-v.png")} alt="" width={40} height={40} className="shrink-0" style={{ objectFit: "contain" }} />
               <div>
                 <h2 className="v5-pat-final-title">
                   FORMA PARTE DE <span style={{ color: "var(--rojo)" }}>VANTS</span>

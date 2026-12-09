@@ -5,8 +5,20 @@ import { useAuth } from "@/lib/auth";
 import { gameLabel } from "@/lib/format";
 import { pub } from "@/lib/api";
 
+export const VANTS_LOGO_PNG = "brand/vants-emblema-v.png";
+export const VANTS_DEFAULT_BANNER = "img/patrocinadores-arena.jpg";
+
 export function Mark({ size = 28 }: { size?: number }) {
-  return <img src={pub("brand/vants-mark.svg")} width={size} height={size} alt="" aria-hidden="true" />;
+  return (
+    <img
+      src={pub(VANTS_LOGO_PNG)}
+      width={size}
+      height={size}
+      alt=""
+      aria-hidden="true"
+      style={{ width: size, height: size, objectFit: "contain" }}
+    />
+  );
 }
 
 export function Wordmark() {
@@ -154,7 +166,7 @@ export function Initials({ name, size = 40 }: { name: string; size?: number }) {
   );
 }
 
-/** Foto de jugador con referrerPolicy="no-referrer" (requerido para Google) y respaldo automático a iniciales. */
+/** Foto de jugador con referrerPolicy="no-referrer" (requerido para Google) y respaldo automático al logo PNG de VANTS. */
 export function AvatarImg({
   src,
   name,
@@ -173,26 +185,42 @@ export function AvatarImg({
     setLoaded(false);
   }, [src]);
   const shapeClass = shape === "round" ? "rounded-full" : "chamfer";
+  const logoSize = Math.max(16, Math.round(size * 0.68));
+  const fallbackBg = "radial-gradient(circle at 50% 35%, rgba(255,13,46,0.22), #0f0f16 78%)";
   if (!src || broken) {
     return (
       <span
-        aria-hidden="true"
+        aria-label={name ? `Avatar VANTS de ${name}` : "Avatar VANTS"}
         className={`inline-grid place-items-center shrink-0 ${shapeClass}`}
-        style={{ width: size, height: size, background: "var(--grafito-3)", fontFamily: "var(--f-display)", fontWeight: 800, fontSize: size * 0.4, color: "var(--gris-1)" }}
+        style={{ width: size, height: size, background: fallbackBg, border: "1px solid rgba(255,255,255,0.08)" }}
+        data-testid="avatar-vants-default"
       >
-        {(name || "?").replace(/[^A-Za-z0-9ÁÉÍÓÚÑ ]/gi, "").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?"}
+        <img
+          src={pub(VANTS_LOGO_PNG)}
+          alt=""
+          width={logoSize}
+          height={logoSize}
+          style={{ width: logoSize, height: logoSize, objectFit: "contain" }}
+          draggable={false}
+        />
       </span>
     );
   }
   return (
-    <span className={`relative inline-block shrink-0 overflow-hidden ${shapeClass}`} style={{ width: size, height: size, background: "var(--grafito-3)" }}>
+    <span className={`relative inline-block shrink-0 overflow-hidden ${shapeClass}`} style={{ width: size, height: size, background: fallbackBg }}>
       {!loaded && (
         <span
           aria-hidden="true"
           className="absolute inset-0 grid place-items-center"
-          style={{ fontFamily: "var(--f-display)", fontWeight: 800, fontSize: size * 0.4, color: "var(--gris-1)" }}
         >
-          {(name || "?").replace(/[^A-Za-z0-9ÁÉÍÓÚÑ ]/gi, "").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?"}
+          <img
+            src={pub(VANTS_LOGO_PNG)}
+            alt=""
+            width={logoSize}
+            height={logoSize}
+            style={{ width: logoSize, height: logoSize, objectFit: "contain", opacity: 0.8 }}
+            draggable={false}
+          />
         </span>
       )}
       <img
