@@ -1,21 +1,29 @@
 /**
- * Rangos VANTS por XP de plataforma (torneos, misiones, comunidad).
- * Cada rango tiene su emblema en el motor de insignias V1 (lib/emblemaV1.ts, código "RANGO …").
+ * Rangos VANTS por XP de plataforma (torneos, misiones, comunidad y partidas).
+ * Nueve rangos: Hierro, Bronce, Plata, Oro, Platino, Diamante, Maestro, Legend e Inmortal.
+ * Cada rango tiene su emblema en EmblemaRango y en el motor V1 (lib/emblemaV1.ts).
  */
-export type Rango = { code: string; nombre: string; desde: number; color: string; lema: string };
+export type Rango = { code: string; nombre: string; desde: number; hasta: number | null; color: string; lema: string };
 
 export const RANGOS: Rango[] = [
-  { code: "RANGO RECLUTA", nombre: "Recluta", desde: 0, color: "#8d949e", lema: "Tu primera partida en el circuito." },
-  { code: "RANGO BRONCE", nombre: "Bronce", desde: 250, color: "#D08A52", lema: "Ya compites con regularidad." },
-  { code: "RANGO PLATA", nombre: "Plata", desde: 750, color: "#C9D3DE", lema: "Constancia en torneos y misiones." },
-  { code: "RANGO ORO", nombre: "Oro", desde: 1500, color: "#F5C044", lema: "Referente de tu comunidad." },
-  { code: "RANGO PLATINO", nombre: "Platino", desde: 3000, color: "#3FE0C5", lema: "Competidor de alto nivel." },
-  { code: "RANGO DIAMANTE", nombre: "Diamante", desde: 6000, color: "#4CC9F0", lema: "Élite del circuito VANTS." },
-  { code: "RANGO MAESTRO", nombre: "Maestro", desde: 10000, color: "#B44CFF", lema: "Pocos llegan hasta aquí." },
-  { code: "RANGO LEYENDA", nombre: "Leyenda VANTS", desde: 20000, color: "#FF0D2E", lema: "Historia viva de VANTS." },
+  { code: "RANGO HIERRO", nombre: "Hierro", desde: 0, hasta: 799, color: "#98A2B3", lema: "Tu primera partida en el circuito." },
+  { code: "RANGO BRONCE", nombre: "Bronce", desde: 800, hasta: 1199, color: "#D08A52", lema: "Ya compites con regularidad." },
+  { code: "RANGO PLATA", nombre: "Plata", desde: 1200, hasta: 1599, color: "#D0DAE5", lema: "Constancia en torneos y misiones." },
+  { code: "RANGO ORO", nombre: "Oro", desde: 1600, hasta: 1999, color: "#F5C044", lema: "Referente de tu comunidad." },
+  { code: "RANGO PLATINO", nombre: "Platino", desde: 2000, hasta: 2599, color: "#3FE0C5", lema: "Competidor de alto nivel." },
+  { code: "RANGO DIAMANTE", nombre: "Diamante", desde: 2600, hasta: 3199, color: "#A855F7", lema: "Élite táctica del circuito VANTS." },
+  { code: "RANGO MAESTRO", nombre: "Maestro", desde: 3200, hasta: 3999, color: "#22C55E", lema: "Dominio competitivo comprobado." },
+  { code: "RANGO LEGEND", nombre: "Legend", desde: 4000, hasta: 4999, color: "#F43F5E", lema: "Pocos jugadores alcanzan esta cima." },
+  { code: "RANGO INMORTAL", nombre: "Inmortal", desde: 5000, hasta: null, color: "#FFD166", lema: "La cumbre absoluta de VANTS." },
 ];
 
 export type EstadoRango = { actual: Rango; siguiente: Rango | null; progreso: number; faltan: number };
+
+/** Formatea el rango de XP (ej. "2.600 - 3.199 XP" o "5.000+ XP"). */
+export function rangoTextoXp(r: Rango): string {
+  const fmt = (n: number) => n.toLocaleString("es-VE");
+  return r.hasta != null ? `${fmt(r.desde)} - ${fmt(r.hasta)} XP` : `${fmt(r.desde)}+ XP`;
+}
 
 /** Rango para una XP dada, con progreso (0–1) hacia el siguiente. */
 export function rangoDeXp(xp: number): EstadoRango {

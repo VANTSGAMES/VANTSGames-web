@@ -17,7 +17,7 @@ export function usePasosGuia(): { pasos: Paso[]; hechos: number; cargando: boole
     { t: "Vincula tus cuentas", d: "Conecta FACEIT, Riot, Discord o Twitch para que tus estadísticas y directos cuenten.", href: "/perfil/cuentas", cta: "Vincular cuentas", hecho: sesion && (perfil.data?.vinculos?.length ?? 0) > 0 },
     { t: "Arma o únete a un equipo", d: "Crea tu equipo e invita con un código, o busca equipo en el LFG de la comunidad.", href: "/equipos", cta: "Ir a equipos", hecho: sesion && (equipos.data?.equipos?.length ?? 0) > 0 },
     { t: "Inscríbete en un torneo", d: "Revisa formato, cupos y premio, e inscribe a tu equipo antes de que se llenen.", href: "/torneos", cta: "Ver torneos" },
-    { t: "Sube de rango", d: "Cada torneo, misión y logro te da XP. Ocho rangos, de Recluta a Leyenda VANTS.", href: "/rankeds", cta: "Ver rangos" },
+    { t: "Sube de rango", d: "Cada torneo, misión y logro te da XP. Nueve rangos, de Hierro a Inmortal.", href: "/rankeds", cta: "Ver rangos" },
     { t: "Lleva VANTS contigo", d: "VANTS PC con Clipper para grabar tus jugadas y la app para Android.", href: "/clipper", cta: "Descargar VANTS PC" },
   ];
   return { pasos, hechos: pasos.filter((p) => p.hecho).length, cargando: sesion && (perfil.isLoading || equipos.isLoading) };

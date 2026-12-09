@@ -28,14 +28,17 @@ export const DEF_V1: Record<string, DefV1> = {
   CLIPPER: { n: "CLIPPER", r: "RANGO", col: "#41d98d", trim: "#a9f2cf", sh: "circle", gl: "clip", glow: 0.45 },
   FORTNITE: { n: "FORTNITE", r: "RARA", col: "#9D4DFF", trim: "#d9b8ff", sh: "shield", gl: "f", glow: 0.55 },
   // Rangos VANTS por XP (lib/rangos.ts). Mismo motor 3D y PNG que las insignias.
-  "RANGO RECLUTA": { n: "RECLUTA", r: "RANGO", col: "#8d949e", trim: "#b8c0ca", sh: "hex", gl: "ch1", glow: 0.35 },
+  "RANGO HIERRO": { n: "HIERRO", r: "RANGO", col: "#98A2B3", trim: "#cbd5e1", sh: "hex", gl: "ch1", glow: 0.35 },
+  "RANGO RECLUTA": { n: "HIERRO", r: "RANGO", col: "#98A2B3", trim: "#cbd5e1", sh: "hex", gl: "ch1", glow: 0.35 },
   "RANGO BRONCE": { n: "BRONCE", r: "RANGO", col: "#D08A52", trim: "#f0c29a", sh: "shield", gl: "ch2", glow: 0.45 },
-  "RANGO PLATA": { n: "PLATA", r: "RANGO", col: "#C9D3DE", trim: "#ffffff", sh: "shield", gl: "ch3", glow: 0.45 },
+  "RANGO PLATA": { n: "PLATA", r: "RANGO", col: "#D0DAE5", trim: "#ffffff", sh: "shield", gl: "ch3", glow: 0.45 },
   "RANGO ORO": { n: "ORO", r: "RANGO", col: "#F5C044", trim: "#ffe6a1", sh: "shield", gl: "star", glow: 0.55 },
   "RANGO PLATINO": { n: "PLATINO", r: "RANGO", col: "#3FE0C5", trim: "#b5fff1", sh: "hex", gl: "gem", glow: 0.55 },
-  "RANGO DIAMANTE": { n: "DIAMANTE", r: "RANGO", col: "#4CC9F0", trim: "#bfeaff", sh: "oct", gl: "gem", glow: 0.6 },
-  "RANGO MAESTRO": { n: "MAESTRO", r: "RANGO", col: "#B44CFF", trim: "#dcaaff", sh: "oct", gl: "laurel", glow: 0.6 },
-  "RANGO LEYENDA": { n: "LEYENDA VANTS", r: "RANGO", col: "#FF0D2E", trim: "#F5C044", sh: "star", gl: "v", glow: 0.65 },
+  "RANGO DIAMANTE": { n: "DIAMANTE", r: "RANGO", col: "#A855F7", trim: "#e9d5ff", sh: "oct", gl: "gem", glow: 0.6 },
+  "RANGO MAESTRO": { n: "MAESTRO", r: "RANGO", col: "#22C55E", trim: "#bbf7d0", sh: "oct", gl: "laurel", glow: 0.6 },
+  "RANGO LEGEND": { n: "LEGEND", r: "RANGO", col: "#F43F5E", trim: "#fecdd3", sh: "star", gl: "crown", glow: 0.65 },
+  "RANGO INMORTAL": { n: "INMORTAL", r: "RANGO", col: "#FFD166", trim: "#fff7d6", sh: "star", gl: "v", glow: 0.7 },
+  "RANGO LEYENDA": { n: "INMORTAL", r: "RANGO", col: "#FFD166", trim: "#fff7d6", sh: "star", gl: "v", glow: 0.7 },
 };
 /** Diseño bloqueado (gris) del V1. */
 export const bloqueada = (b: DefV1): DefV1 => ({ ...b, col: "#5f6873", trim: "#3c434d" });
