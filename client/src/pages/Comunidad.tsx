@@ -249,14 +249,6 @@ function readInitialComunidadTab(search: string): ComunidadTab {
   return "envivo";
 }
 
-const STREAM_BACKDROPS = [
-  "img/patrocinadores-arena.jpg",
-  "img/juegos/valorant.jpg",
-  "img/juegos/cs2.webp",
-  "img/juegos/fortnite.webp",
-  "img/juegos/warzone.webp",
-];
-
 function SocialVerified() {
   return (
     <svg width="13" height="13" viewBox="0 0 20 20" fill="none" aria-hidden="true" className="shrink-0">
@@ -464,17 +456,34 @@ export function Comunidad() {
               <div className="v5-soc-stream-grid" data-testid="social-stream-cards">
                 {canalesVitrina.map((ch, idx) => {
                   const isKick = ch.plataforma === "kick";
-                  const backdrop = pub(STREAM_BACKDROPS[idx % STREAM_BACKDROPS.length]);
                   const brandLogo = pub(isKick ? "brand/logo-kick.svg" : "brand/logo-twitch.svg");
+                  const usarBannerHorizontal = idx % 2 === 0;
                   const cardInner = (
                     <>
                       <div className="v5-soc-thumb">
-                        <img
-                          src={ch.miniatura || backdrop}
-                          alt=""
-                          loading="lazy"
-                          className={ch.miniatura ? "live" : "offline"}
-                        />
+                        {ch.enVivo && ch.miniatura ? (
+                          <img src={ch.miniatura} alt="" loading="lazy" className="live" />
+                        ) : (
+                          <>
+                            <img
+                              src={pub("img/patrocinadores-arena.jpg")}
+                              alt=""
+                              loading="lazy"
+                              className="offline-arena"
+                            />
+                            <div
+                              className={"v5-soc-thumb-vants " + (isKick ? "kick" : "twitch")}
+                              aria-hidden="true"
+                            >
+                              <img
+                                src={pub(usarBannerHorizontal ? "brand/vants-banner-logo.png" : "brand/vants-emblema-v.png")}
+                                alt=""
+                                className={usarBannerHorizontal ? "v5-soc-vants-wordmark" : "v5-soc-vants-mark"}
+                                loading="lazy"
+                              />
+                            </div>
+                          </>
+                        )}
                         <div className="v5-soc-thumb-grad" aria-hidden="true" />
                         {ch.enVivo ? (
                           <>
