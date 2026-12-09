@@ -1,16 +1,19 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link } from "wouter";
-import { useApi } from "@/lib/useApi";
-import { JUEGOS } from "@/lib/juegos";
-import { api, pub, type Team } from "@/lib/api";
-import { useDirectosLive } from "@/components/DirectosLive";
+import { api, pub } from "@/lib/api";
 
 /**
- * Patrocinadores VANTS: por qué patrocinar, alcance con cifras reales de la
- * plataforma, niveles de patrocinio y formulario de contacto para marcas
+ * Patrocinadores VANTS: vitrina destacada arriba con el ecosistema conectado,
+ * por qué patrocinar, niveles de patrocinio y formulario de contacto para marcas
  * (POST /int/marcas → D1 + canal de marcas del Discord de VANTS).
- * Sin marcas ni cifras inventadas: la vitrina se llena con acuerdos firmados.
  */
+
+const PATROCINADORES = [
+  { nombre: "Discord", rol: "Comunidad y voz", logo: "brand/logo-discord-blanco.png", color: "#5865F2" },
+  { nombre: "Epic Games", rol: "Juegos y cuentas", logo: "brand/logo-epic.svg", color: "#F4F4F5" },
+  { nombre: "FACEIT", rol: "Competitivo y rangos", logo: "brand/logo-faceit-hd.png", color: "#FF5500" },
+  { nombre: "Steam", rol: "Ecosistema PC", logo: "brand/logo-steam.svg", color: "#66C0F4" },
+] as const;
 
 const NIVELES = [
   { n: "Socio principal", c: "#FF1F3D", d: "Naming de la temporada y presencia en todo el ecosistema.", b: ["Nombre en el circuito y en cada torneo", "Logo en la web, VANTS PC y la app Android", "Activaciones en directos y redes", "Informe de alcance mensual"] },
@@ -89,14 +92,7 @@ function FormularioMarcas({ nivel, setNivel }: { nivel: string; setNivel: (v: st
   );
 }
 
-function Cifra({ n, l }: { n: string; l: string }) {
-  return <div className="a4-cifra"><div className="a4-cifra-n num">{n}</div><div className="small muted">{l}</div></div>;
-}
-
 export default function Patrocinadores() {
-  const teams = useApi<{ data: Team[] }>("/api/teams");
-  const jug = useApi<{ jugadores: unknown[] }>("/int/jugadores");
-  const { liveCount } = useDirectosLive();
   const contacto = "#contacto";
   const [nivel, setNivel] = useState<string>("Aún no lo sé");
 
@@ -114,14 +110,39 @@ export default function Patrocinadores() {
         </div>
       </section>
 
-      <div className="wrap a4-cifras-wrap">
-        <div className="a4-cifras" data-testid="pat-alcance">
-          <Cifra n={jug.data ? String(jug.data.jugadores.length) : "—"} l="Jugadores en la sala" />
-          <Cifra n={teams.data ? String(teams.data.data.length) : "—"} l="Equipos del circuito" />
-          <Cifra n={String(JUEGOS.length)} l="Juegos del circuito" />
-          <Cifra n={String(liveCount)} l="Directos ahora" />
+      <section className="wrap py-12" data-testid="pat-vitrina">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+          <div>
+            <div className="eyebrow mb-2">Nuestros patrocinadores</div>
+            <h2 className="d-2">Marcas y plataformas en <span style={{ color: "var(--rojo)" }}>VANTS</span></h2>
+          </div>
+          <a href={contacto} className="link-arrow">Sumar tu marca →</a>
         </div>
-      </div>
+        <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+          {PATROCINADORES.map((p) => (
+            <div
+              key={p.nombre}
+              className="v4-pat-marca"
+              style={{ "--c": p.color } as React.CSSProperties}
+              data-testid={"pat-marca-" + p.nombre.toLowerCase().replace(/\s+/g, "-")}
+            >
+              <img src={pub(p.logo)} alt={p.nombre} width={52} height={52} className="v4-pat-marca-logo" loading="eager" />
+              <div className="grid gap-0.5">
+                <div className="d-3" style={{ fontSize: "1.05rem" }}>{p.nombre}</div>
+                <div className="text-xs muted">{p.rol}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="v4-vitrina-cta">
+          <div>
+            <div className="small" style={{ fontWeight: 700 }}>Este espacio también es para tu marca</div>
+            <p className="text-xs muted">Patrocinadores oficiales de la temporada y plataformas conectadas al ecosistema VANTS.</p>
+          </div>
+          <a href={contacto} className="btn btn-sm btn-rojo">Reservar lugar</a>
+        </div>
+        <p className="text-xs muted mt-3">Las marcas y logotipos mostrados pertenecen a sus respectivos propietarios.</p>
+      </section>
 
       <section className="wrap py-14">
         <div className="eyebrow mb-2">Por qué VANTS</div>
@@ -154,15 +175,6 @@ export default function Patrocinadores() {
               <a href={contacto} onClick={() => setNivel(v.n)} className={"btn btn-sm mt-auto " + (i === 0 ? "btn-rojo" : "")} data-testid={"pat-consultar-" + i}>Consultar</a>
             </div>
           ))}
-        </div>
-      </section>
-
-      <section className="wrap py-10">
-        <div className="eyebrow mb-2">Nuestros patrocinadores</div>
-        <div className="v4-vitrina" data-testid="pat-vitrina">
-          <div className="d-3">Este espacio es para tu marca</div>
-          <p className="muted small">Los patrocinadores oficiales de la temporada aparecerán aquí.</p>
-          <a href={contacto} className="link-arrow">Reservar el primer lugar →</a>
         </div>
       </section>
 
