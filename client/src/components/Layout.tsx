@@ -283,6 +283,7 @@ export function Footer() {
           <ul className="grid gap-1.5 small" data-testid="footer-cuenta-jugador">
             <li><Link href="/perfil" className="muted hover:text-white">Mi perfil</Link></li>
             <li><Link href="/" className="muted hover:text-white">Explorar</Link></li>
+            <li><Link href="/servicios" className="muted hover:text-white">Servicios</Link></li>
             <li><Link href="/entrar" className="muted hover:text-white">Iniciar sesión</Link></li>
             <li><Link href="/registro" className="muted hover:text-white">Crear cuenta</Link></li>
           </ul>

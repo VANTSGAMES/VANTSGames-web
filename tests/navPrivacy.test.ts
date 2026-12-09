@@ -272,6 +272,7 @@ test("Header muestra solo el icono de Android (sin 'Instalar app') y créditos/d
   assert.deepEqual(ordenFooter, [
     ["/perfil", "Mi perfil"],
     ["/", "Explorar"],
+    ["/servicios", "Servicios"],
     ["/entrar", "Iniciar sesión"],
     ["/registro", "Crear cuenta"],
   ]);
