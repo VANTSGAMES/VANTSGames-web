@@ -316,5 +316,7 @@ test("Header muestra solo el icono de Android (sin 'Instalar app') y créditos/d
   assert.equal(layout.includes("twitch.tv/feisreal"), false, "Footer no debe conservar el enlace antiguo feisreal");
   assert.equal(layout.includes("youtube.com/@feispla"), false, "Footer no debe conservar el enlace antiguo @feispla");
   assert.ok(fs.existsSync(path.resolve("client/public/brand/logo-github.svg")), "Debe existir logo-github.svg");
+  assert.ok(layout.includes("VANTS Group Limited. Todos los derechos reservados."), "Footer debe mostrar el copyright de VANTS Group Limited");
+  assert.equal(layout.includes("son marcas de Riot Games"), false, "Footer no debe repetir el bloque de marcas que ya está en Términos");
 });
 

@@ -293,7 +293,7 @@ export function Footer() {
         </div>
       </div>
       <div className="wrap py-5 flex flex-wrap gap-x-6 gap-y-2 justify-between small muted border-t" style={{ borderColor: "var(--linea-suave)" }}>
-        <span style={{ maxWidth: "90ch" }}>© {new Date().getFullYear()} VANTS GAMES. VALORANT, League of Legends y Wild Rift son marcas de Riot Games; Counter-Strike 2 es marca de Valve; Fortnite es marca de Epic Games; EA SPORTS FC es marca de EA y Free Fire es marca de Garena.</span>
+        <span>© {new Date().getFullYear()} VANTS Group Limited. Todos los derechos reservados.</span>
         <span className="flex gap-4">
           <Link href="/privacidad" className="hover:text-white">Privacidad</Link>
           <Link href="/terminos" className="hover:text-white">Términos</Link>
