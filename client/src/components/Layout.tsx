@@ -287,10 +287,7 @@ export function Footer() {
           <div className="eyebrow mb-3">Plataforma</div>
           <ul className="grid gap-1.5 small">
             {NAV.map((g) => <li key={g.base}><Link href={g.base} className="muted hover:text-white">{g.label}</Link></li>)}
-            <li><Link href="/rankeds" className="muted hover:text-white">Rangos VANTS</Link></li>
-            <li><Link href="/track" className="muted hover:text-white">VANTS Track</Link></li>
             <li><Link href="/guia" className="muted hover:text-white">Guía del jugador</Link></li>
-            <li><Link href="/patrocinadores" className="muted hover:text-white">Patrocinadores</Link></li>
             <li><Link href="/servicios" className="muted hover:text-white">Servicios</Link></li>
           </ul>
         </div>
@@ -308,6 +305,8 @@ export function Footer() {
                 <li><Link href="/perfil" className="muted hover:text-white">Mi perfil</Link></li>
                 <li><Link href="/perfil/membresia" className="muted hover:text-white">Planes</Link></li>
                 <li><Link href="/track/mis-estadisticas" className="muted hover:text-white">Estadísticas</Link></li>
+                <li><Link href="/rankeds" className="muted hover:text-white">Rangos VANTS</Link></li>
+                <li><Link href="/track" className="muted hover:text-white">VANTS Track</Link></li>
                 <li><Link href="/perfil/ajustes" className="muted hover:text-white">Configuración</Link></li>
               </>
             ) : (
@@ -315,6 +314,8 @@ export function Footer() {
                 <li><Link href="/entrar" className="muted hover:text-white">Iniciar sesión</Link></li>
                 <li><Link href="/registro" className="muted hover:text-white">Crear cuenta</Link></li>
                 <li><Link href="/perfil" className="muted hover:text-white">Mi perfil</Link></li>
+                <li><Link href="/rankeds" className="muted hover:text-white">Rangos VANTS</Link></li>
+                <li><Link href="/track" className="muted hover:text-white">VANTS Track</Link></li>
               </>
             )}
           </ul>
