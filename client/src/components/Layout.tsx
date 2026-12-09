@@ -67,7 +67,7 @@ function Campana() {
 }
 
 /** Icono de cada grupo de la navegación (v5, estilo circuito). */
-function Dropdown({ label, base, links, path, num }: { label: string; base: string; links: { label: string; to: string; hint?: string; privado?: boolean }[]; path: string; num: string }) {
+function Dropdown({ label, base, links, path }: { label: string; base: string; links: { label: string; to: string; hint?: string; privado?: boolean }[]; path: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const { status } = useAuth();
@@ -92,7 +92,6 @@ function Dropdown({ label, base, links, path, num }: { label: string; base: stri
         onMouseEnter={() => setOpen(true)}
         data-testid={base === "/" ? "nav-inicio" : "nav-" + base.slice(1)}
       >
-        <span className="nav-hud-num" aria-hidden="true">{num}</span>
         {label}
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" stroke="currentColor" strokeWidth="1.5" fill="none" /></svg>
       </button>
@@ -186,23 +185,21 @@ export function Header() {
         {autenticado ? (
           <nav className="hidden lg:flex mx-auto" aria-label="Principal">
             <div className="nav-hud">
-              {NAV.map((g, i) => {
-                const num = String(i + 1).padStart(2, "0");
-                return g.links.length === 0 ? (
+              {NAV.map((g) =>
+                g.links.length === 0 ? (
                   <Link
                     key={g.base}
                     href={g.base}
                     className={"nav-hud-item" + (esActivo(path, g.base) ? " activo" : "")}
                     data-testid={g.base === "/" ? "nav-inicio" : "nav-" + g.base.slice(1)}
                   >
-                    <span className="nav-hud-num" aria-hidden="true">{num}</span>
                     {g.label}
                     {g.base === "/comunidad" ? liveBadge : null}
                   </Link>
                 ) : (
-                  <Dropdown key={g.base} {...g} path={path} num={num} />
-                );
-              })}
+                  <Dropdown key={g.base} {...g} path={path} />
+                ),
+              )}
             </div>
           </nav>
         ) : (
