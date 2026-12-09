@@ -158,7 +158,7 @@ export function EstadisticasCircuito() {
           ))}
         </div>
         {!vinculado && !yo.isLoading && !riot.isLoading && (
-          <p className="small muted mt-3">Sin cuentas vinculadas mostramos guiones. Conecta FACEIT, Discord/ValoTracker y Epic en <Link href="/perfil/cuentas" className="link-arrow">Cuentas vinculadas</Link> y tus estadísticas aparecen aquí.</p>
+          <p className="small muted mt-3">Sin cuentas vinculadas mostramos guiones. Conecta FACEIT, Discord/VantsTracker y Epic en <Link href="/perfil/cuentas" className="link-arrow">Cuentas vinculadas</Link> y tus estadísticas aparecen aquí.</p>
         )}
       </div>
 

@@ -293,9 +293,14 @@ test("Header muestra solo el icono de Android (sin 'Instalar app') y créditos/d
   for (const legalDoc of ["client/src/content/privacidad.html", "client/src/content/terminos.html"]) {
     const txt = fs.readFileSync(path.resolve(legalDoc), "utf8");
     assert.ok(txt.includes("VANTS Identity"), `${legalDoc} debe mencionar VANTS Identity`);
-    for (const obsoleto of ["Auth0", "Okta", "Neon", "vlr.gg", "GitHub Pages"]) {
+    for (const obsoleto of ["Auth0", "Okta", "Neon", "vlr.gg", "GitHub Pages", "ValoTracker"]) {
       assert.equal(txt.includes(obsoleto), false, `${legalDoc} no debe mencionar proveedor obsoleto: ${obsoleto}`);
     }
+  }
+  for (const f of ["client/src/pages/Juegos.tsx", "client/src/pages/Estadisticas.tsx", "client/src/pages/Track.tsx", "client/src/pages/PerfilPublico.tsx", "client/src/pages/Control.tsx", "client/src/pages/Perfil.tsx", "client/src/lib/valotrackerEstado.ts"]) {
+    const txt = fs.readFileSync(path.resolve(f), "utf8");
+    assert.equal(txt.includes("ValoTracker"), false, `${f} no debe mostrar ValoTracker (usar VantsTracker)`);
+    assert.ok(txt.includes("VantsTracker"), `${f} debe usar VantsTracker`);
   }
 
   for (const red of [

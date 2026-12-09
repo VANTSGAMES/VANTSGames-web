@@ -1,5 +1,5 @@
 /**
- * Estado de la sincronización de ValoTracker (rango de VALORANT desde los roles
+ * Estado de la sincronización de VantsTracker (rango de VALORANT desde los roles
  * del Discord de VANTS) para el panel de VANTS Control.
  * Datos de GET /int/valorant/estado (público, sin secretos).
  */
@@ -24,7 +24,7 @@ export function explicarErrorValotracker(error: string | null | undefined): stri
   if (e === "discord_403") return "El bot no tiene permiso en el servidor. Revisa que siga dentro de VANTS y que tenga activado Server Members Intent.";
   if (e === "discord_429") return "Discord está limitando las peticiones. Se reintenta solo en la próxima sincronización.";
   if (e === "falta_DISCORD_BOT_TOKEN") return "El Worker no tiene DISCORD_BOT_TOKEN configurado.";
-  if (e === "sin_roles_de_rango") return "No se reconoce ningún rol de rango. Puede que ValoTracker haya renombrado sus roles.";
+  if (e === "sin_roles_de_rango") return "No se reconoce ningún rol de rango. Puede que VantsTracker haya renombrado sus roles.";
   if (e.startsWith("discord_5")) return "Discord no responde. Se reintenta solo en la próxima sincronización.";
   return e ? "Error inesperado: " + e : "Error desconocido.";
 }

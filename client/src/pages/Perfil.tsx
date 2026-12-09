@@ -6,7 +6,7 @@ import { PlanesCatalogo, MisLogros, useMisInsignias } from "./Membresias";
 import { SelloAvatar } from "@/components/Insignia3D";
 import { useVitrinaGuardada } from "@/components/VitrinaInsignias";
 import { TarjetaEpic } from "@/components/Fortnite";
-import { ValorantValoTracker, DISCORD_VANTS } from "./Juegos";
+import { ValorantVantsTracker, DISCORD_VANTS } from "./Juegos";
 import { Link, useLocation, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
@@ -256,7 +256,7 @@ function Resumen() {
     <div className="wrap grid gap-6 pb-16">
       <div className="pf-kpis" data-testid="perfil-kpis">
         <Kpi t="XP · Rango VANTS" v={<span className="num">{xp ?? "—"}</span>} s={rango ? rango.actual.nombre + (rango.siguiente ? ` · faltan ${rango.faltan} XP` : "") : "Juega para sumar XP"} to="/perfil/logros" />
-        <Kpi t="Rango VALORANT" v={v?.tier || "—"} s={v?.tier ? "Sincronizado con ValoTracker" : "Conecta tu Discord y ValoTracker"} to="/perfil/cuentas" />
+        <Kpi t="Rango VALORANT" v={v?.tier || "—"} s={v?.tier ? "Sincronizado con VantsTracker" : "Conecta tu Discord y VantsTracker"} to="/perfil/cuentas" />
         <Kpi t="Créditos" v={<span className="num">{cred.data ? (cred.data.ilimitado ? "∞" : cred.data.saldo) : "—"}</span>} s={cred.data ? (cred.data.ilimitado ? "Ilimitados (organización)" : `de ${cred.data.tope}${cred.data.bono_hoy ? "" : " · bono diario disponible"}`) : "Saldo y bono diario"} to="/perfil/creditos" />
         <Kpi t="Insignias" v={<span className="num">{nIns ?? "—"}</span>} s="Conseguidas en VANTS" to="/perfil/logros" />
       </div>
@@ -264,7 +264,7 @@ function Resumen() {
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 items-start">
         <div className="pf-caja">
           <div className="pf-caja-t">Rango VALORANT</div>
-          <ValorantValoTracker compacto />
+          <ValorantVantsTracker compacto />
         </div>
         <div className="pf-caja">
           <div className="pf-caja-t">Resumen de cuenta</div>
@@ -670,7 +670,7 @@ function Cuentas() {
       <div key={p.id} className="p-5 grid gap-3 content-start" data-testid={"cuenta-" + p.id}>
         {p.id === "riot" && (
           <div className="pb-4 mb-1 border-b" style={{ borderColor: "var(--linea-suave)" }} data-testid="valorant-arriba-riot">
-            <ValorantValoTracker sinPanel />
+            <ValorantVantsTracker sinPanel />
           </div>
         )}
         <div className="flex items-center gap-3">

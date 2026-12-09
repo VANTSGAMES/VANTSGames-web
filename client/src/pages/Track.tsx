@@ -13,7 +13,7 @@ import { rangoDeXp } from "@/lib/rangos";
  *  - /track/:juego → tracker del juego: subnav, portada con buscador y podio,
  *                    tabla de clasificación + clips, «Lo último», funciones con
  *                    vista de perfil y llamada a descargar.
- * Todo vive en vants.cc. Los números salen de la API (ranking de ValoTracker para
+ * Todo vive en vants.cc. Los números salen de la API (ranking de VantsTracker para
  * VALORANT, XP de VANTS para el resto); el panel de perfil de ejemplo dice «Vista demo».
  */
 
@@ -28,7 +28,7 @@ type ClipCom = { id: string; titulo: string | null; juego: string | null; autor:
 
 /** Juegos con estadísticas conectadas en VANTS (el resto muestra el ranking de XP). */
 const CON_STATS: Record<string, string> = {
-  valorant: "Rango de ValoTracker",
+  valorant: "Rango de VantsTracker",
   cs2: "ELO y partidas de FACEIT",
   fortnite: "Estadísticas de Epic",
 };
@@ -226,7 +226,7 @@ function TrackerJuego({ j }: { j: DefJuego }) {
         <div id="estadisticas" className="jp-panel" data-testid="track-tabla">
           <div className="jp-panel-cab">
             <h2 className="tk-h2">Estadísticas</h2>
-            <p className="small muted">{esValo ? "Rangos de VALORANT de los jugadores de VANTS, sincronizados desde ValoTracker en Discord." : `Clasificación de jugadores de VANTS por experiencia. ${CON_STATS[j.slug] ? CON_STATS[j.slug] + " en tu perfil." : ""}`}</p>
+            <p className="small muted">{esValo ? "Rangos de VALORANT de los jugadores de VANTS, sincronizados desde VantsTracker en Discord." : `Clasificación de jugadores de VANTS por experiencia. ${CON_STATS[j.slug] ? CON_STATS[j.slug] + " en tu perfil." : ""}`}</p>
           </div>
           {filas.length ? (
             <table className="jp-tabla">

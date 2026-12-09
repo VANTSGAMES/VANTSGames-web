@@ -555,7 +555,7 @@ export function PerfilPublicoPagina() {
           {v && (v.tier || v.riot) ? (
             <div className="flex items-center gap-3">
               {v.icono && <img src={v.icono} alt="" width={48} height={48} />}
-              <div><div className="d-2">{v.tier || "Sin rango"}</div><div className="small muted">{v.rr != null ? v.rr + " RR" : ""}{v.riot ? (v.rr != null ? " · " : "") + v.riot : ""}</div>{v.pico && <div className="text-xs muted">Pico: {v.pico}</div>}{v.tier && v.fuente === "valotracker" && <div className="text-xs muted">Fuente: ValoTracker{v.region ? " · " + v.region.toUpperCase() : ""}</div>}</div>
+              <div><div className="d-2">{v.tier || "Sin rango"}</div><div className="small muted">{v.rr != null ? v.rr + " RR" : ""}{v.riot ? (v.rr != null ? " · " : "") + v.riot : ""}</div>{v.pico && <div className="text-xs muted">Pico: {v.pico}</div>}{v.tier && v.fuente === "valotracker" && <div className="text-xs muted">Fuente: VantsTracker{v.region ? " · " + v.region.toUpperCase() : ""}</div>}</div>
             </div>
           ) : <p className="small muted">Sin rango de VALORANT conectado.</p>}
         </div>

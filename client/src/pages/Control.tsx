@@ -108,7 +108,7 @@ function Salud() {
   );
 }
 
-/** Rango de VALORANT: estado de la sincronización con los roles de ValoTracker en Discord. */
+/** Rango de VALORANT: estado de la sincronización con los roles de VantsTracker en Discord. */
 function SincroValorant() {
   const q = useApi<EstadoValotracker>("/int/valorant/estado", { refetchMs: 120_000 });
   const a = q.data ? avisoValotracker(q.data) : null;
@@ -116,7 +116,7 @@ function SincroValorant() {
   return (
     <section className="panel panel-pad grid gap-2" data-testid="control-valotracker">
       <div className="flex items-center justify-between gap-2">
-        <div className="eyebrow">VALORANT · ValoTracker</div>
+        <div className="eyebrow">VALORANT · VantsTracker</div>
         {a && <span className={"tag " + (a.nivel === "ok" ? "tag-ok" : a.nivel === "error" ? "tag-rojo" : "tag-aviso")}>{a.titulo}</span>}
       </div>
       {q.isLoading ? <Skel h={20} n={2} /> : q.error ? <p className="small" style={{ color: "#ff5468" }}>No se pudo leer el estado.</p> : a && (

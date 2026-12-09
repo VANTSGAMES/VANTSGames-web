@@ -99,8 +99,8 @@ function ActivarJuego({ juego }: { juego: "faceit" | "valorant" }) {
     </div>
   ) : (
     <div className="panel panel-pad grid gap-3" data-testid="activar-valorant">
-      <p className="small muted">Los logros de rango de VALORANT se activan cuando ValoTracker te da tu rol de rango en el Discord de VANTS.</p>
-      <ValorantValoTracker compacto />
+      <p className="small muted">Los logros de rango de VALORANT se activan cuando VantsTracker te da tu rol de rango en el Discord de VANTS.</p>
+      <ValorantVantsTracker compacto />
     </div>
   );
 }
@@ -145,7 +145,7 @@ export function LogrosJuegos({ inicial = "faceit" as Juego }: { inicial?: Juego 
           )}
           {g && !g.activo && <ActivarJuego juego={juego} />}
           {juego === "valorant" && e?.valorant.activo && e.valorant.fuente === "bot" && (
-            <p className="small muted">Rango antiguo leído del bot de Discord. Conecta ValoTracker para que se actualice solo.</p>
+            <p className="small muted">Rango antiguo leído del bot de Discord. Conecta VantsTracker para que se actualice solo.</p>
           )}
           <div className="flex flex-wrap gap-3 items-end">
             <div className="field"><label htmlFor="lg-f">Mostrar</label><select id="lg-f" className="input" value={filtro} onChange={(ev) => setFiltro(ev.target.value as any)}><option value="todos">Todos</option><option value="ok">Conseguidos</option><option value="pend">Pendientes</option></select></div>
@@ -197,7 +197,7 @@ export function ResumenLogros() {
           const g = est.data![j];
           return (
             <Link key={j} href="/logros" className="panel panel-pad grid gap-2 hover:bg-[var(--grafito-2)] transition-colors">
-              <div className="flex justify-between items-center"><span className="eyebrow">{j === "faceit" ? "FACEIT CS2" : "VALORANT"}</span>{g.activo ? <span className="tag tag-ok">Activo</span> : <span className="tag">{j === "faceit" ? "Vincula FACEIT" : "Conecta ValoTracker"}</span>}</div>
+              <div className="flex justify-between items-center"><span className="eyebrow">{j === "faceit" ? "FACEIT CS2" : "VALORANT"}</span>{g.activo ? <span className="tag tag-ok">Activo</span> : <span className="tag">{j === "faceit" ? "Vincula FACEIT" : "Conecta VantsTracker"}</span>}</div>
               <div className="num d-3">{g.conseguidos}<span className="muted">/500</span></div>
               <div className="h-1.5 bg-[var(--grafito-2)]"><div className="h-1.5" style={{ width: (100 * g.conseguidos) / 500 + "%", background: "var(--rojo)" }} /></div>
             </Link>
@@ -249,8 +249,8 @@ export function InsigniasVants1000() {
   );
 }
 
-/* ------------------------------------------------------------- VALORANT · ValoTracker */
-// El rango de VALORANT sale de ValoTracker: el bot «Valorant Stats | ValoTracker»
+/* ------------------------------------------------------------- VALORANT · VantsTracker */
+// El rango de VALORANT sale de VantsTracker: el bot «Valorant Stats | VantsTracker»
 // reparte roles de rango en el Discord de VANTS y vants-integraciones los lee
 // cada 10 minutos para las cuentas que tienen Discord vinculado.
 export const DISCORD_VANTS = "https://discord.gg/ttskYESs";
@@ -272,8 +272,8 @@ function PasoValo({ n, hecho, titulo, children }: { n: number; hecho: boolean; t
   );
 }
 
-/** VALORANT en /perfil/cuentas y Mi progreso: rango de ValoTracker, pasos para conectarlo y Riot ID opcional. */
-export function ValorantValoTracker({ compacto = false, sinPanel = false }: { compacto?: boolean; sinPanel?: boolean }) {
+/** VALORANT en /perfil/cuentas y Mi progreso: rango de VantsTracker, pasos para conectarlo y Riot ID opcional. */
+export function ValorantVantsTracker({ compacto = false, sinPanel = false }: { compacto?: boolean; sinPanel?: boolean }) {
   const { status } = useAuth();
   const q = useApi<{ riot: string | null; valorant: ValoDatos }>(status === "autenticado" ? "/int/riot" : null, { auth: true, refetchMs: 120_000 });
   const d = q.data?.valorant ?? null;
@@ -287,7 +287,7 @@ export function ValorantValoTracker({ compacto = false, sinPanel = false }: { co
       {!compacto && (
         <div className="grid gap-1">
           <h2 className="d-3">Cuenta de VALORANT</h2>
-          <p className="small muted">Tu rango sale de <b style={{ color: "var(--gris-1)" }}>ValoTracker</b>, el bot de VALORANT de nuestro Discord. No tienes que escribir nada aquí: se actualiza solo.</p>
+          <p className="small muted">Tu rango sale de <b style={{ color: "var(--gris-1)" }}>VantsTracker</b>, el bot de VALORANT de nuestro Discord. No tienes que escribir nada aquí: se actualiza solo.</p>
         </div>
       )}
       {q.isLoading ? <div className="sk" style={{ height: 56 }} /> : conRango && d ? (
@@ -295,7 +295,7 @@ export function ValorantValoTracker({ compacto = false, sinPanel = false }: { co
           {iconoRango(d.tier_id) && <img src={iconoRango(d.tier_id)!} alt="" width={48} height={48} />}
           <div className="grid gap-0.5">
             <span className="d-3" data-testid="valorant-rango-cuenta">{d.tier}{d.region ? <span className="small muted"> · {d.region.toUpperCase()}</span> : null}</span>
-            <span className="text-xs muted">Fuente: {d.fuente === "valotracker" ? "ValoTracker" : "bot de Discord (antiguo)"}{d.actualizado ? " · actualizado " + hace(d.actualizado) : ""}</span>
+            <span className="text-xs muted">Fuente: {d.fuente === "valotracker" ? "VantsTracker" : "bot de Discord (antiguo)"}{d.actualizado ? " · actualizado " + hace(d.actualizado) : ""}</span>
           </div>
           <span className="tag tag-ok ml-auto">Conectado</span>
         </div>
@@ -303,7 +303,7 @@ export function ValorantValoTracker({ compacto = false, sinPanel = false }: { co
         <ol className="grid gap-3" data-testid="valorant-pasos">
           <PasoValo n={1} hecho={discord} titulo="Vincula tu Discord en VANTS">En esta misma página, en la tarjeta de Discord: «Conectar Discord».</PasoValo>
           <PasoValo n={2} hecho={servidor} titulo="Entra en el Discord de VANTS"><a href={DISCORD_VANTS} target="_blank" rel="noreferrer" className="link-arrow">Unirme al servidor →</a></PasoValo>
-          <PasoValo n={3} hecho={false} titulo="Vincula tu Riot ID en ValoTracker">En el servidor usa <code>/link</code> con tu Riot ID y después <code>/verify begin</code>.</PasoValo>
+          <PasoValo n={3} hecho={false} titulo="Vincula tu Riot ID en VantsTracker">En el servidor usa <code>/link</code> con tu Riot ID y después <code>/verify begin</code>.</PasoValo>
           <PasoValo n={4} hecho={false} titulo="Coge tu rol de rango">En el canal ⚡・ROLES pulsa «Añade/actualiza rol/es» o usa <code>/stats general</code>. Tu rango aparece aquí en unos 10 minutos.</PasoValo>
         </ol>
       )}
@@ -320,7 +320,7 @@ const ERR_RIOT: Record<string, string> = {
   riot_invalido: "Usa el formato Nombre#TAG (por ejemplo Kick Feispla#000).",
   sin_sesion: "Inicia sesión para guardar tu Riot ID.",
 };
-/** Riot ID opcional: solo se muestra en el perfil. El rango lo da ValoTracker. */
+/** Riot ID opcional: solo se muestra en el perfil. El rango lo da VantsTracker. */
 export function RiotIdForm({ compacto = false, sinPanel = false }: { compacto?: boolean; sinPanel?: boolean }) {
   const qc = useQueryClient();
   const { status } = useAuth();
@@ -342,7 +342,7 @@ export function RiotIdForm({ compacto = false, sinPanel = false }: { compacto?: 
   const formClass = compacto ? "grid gap-3" : sinPanel ? "grid gap-3" : "panel panel-pad grid gap-4 max-w-xl";
   return (
     <form onSubmit={guardar} className={formClass} data-testid="form-riot">
-      {!compacto && <><h2 className="d-3">Riot ID (opcional)</h2><p className="small muted">Solo para mostrarlo en tu perfil. Tu rango lo da ValoTracker.</p></>}
+      {!compacto && <><h2 className="d-3">Riot ID (opcional)</h2><p className="small muted">Solo para mostrarlo en tu perfil. Tu rango lo da VantsTracker.</p></>}
       <div className="flex flex-wrap gap-2 items-end">
         <div className="field grow"><label htmlFor="riot-id">Riot ID</label><input id="riot-id" className="input" value={v} onChange={(e) => setV(e.target.value)} placeholder="Nombre#TAG" maxLength={24} required data-testid="input-riot" /></div>
         <button className="btn" disabled={st.k === "guardando"} data-testid="button-guardar-riot">{st.k === "guardando" ? "Guardando…" : q.data?.riot ? "Actualizar" : "Guardar"}</button>
@@ -402,8 +402,8 @@ export function PanelValorantProgreso({ p }: { p: Progreso["valorant"] }) {
   if (!p.activo) return (
     <div className="panel panel-pad grid gap-3" data-testid="progreso-valorant-inactivo">
       <div className="eyebrow">VALORANT · inactivo</div>
-      <p className="small muted">Se activa cuando ValoTracker te da tu rol de rango en el Discord de VANTS.</p>
-      <ValorantValoTracker compacto />
+      <p className="small muted">Se activa cuando VantsTracker te da tu rol de rango en el Discord de VANTS.</p>
+      <ValorantVantsTracker compacto />
     </div>
   );
   return (
@@ -414,7 +414,7 @@ export function PanelValorantProgreso({ p }: { p: Progreso["valorant"] }) {
         <div>
           <div className="d-2" data-testid="valorant-rango">{p.tier || "Sin clasificar"}</div>
           <div className="small muted">{[p.riot, p.rr != null ? p.rr + " RR" : null, p.elo != null ? "ELO " + p.elo : null].filter(Boolean).join(" · ") || "Cuenta de Discord"}</div>
-          <div className="text-xs muted" data-testid="valorant-fuente">Fuente: {p.fuente === "valotracker" ? "ValoTracker" : p.fuente === "bot" ? "bot de Discord (antiguo)" : p.fuente}{p.actualizado ? " · actualizado " + hace(p.actualizado) : ""}</div>
+          <div className="text-xs muted" data-testid="valorant-fuente">Fuente: {p.fuente === "valotracker" ? "VantsTracker" : p.fuente === "bot" ? "bot de Discord (antiguo)" : p.fuente}{p.actualizado ? " · actualizado " + hace(p.actualizado) : ""}</div>
         </div>
         {p.pico && <div className="ml-auto flex items-center gap-2">{p.pico_icono && <img src={p.pico_icono} alt="" width={36} height={36} />}<div className="small"><div className="eyebrow">Pico</div>{p.pico}</div></div>}
       </div>
@@ -426,7 +426,7 @@ export function PanelValorantProgreso({ p }: { p: Progreso["valorant"] }) {
           ))}
         </div>
       )}
-      {p.fuente === "valotracker" && <p className="text-xs muted">ValoTracker da el rango sin división ni RR. Para actualizarlo usa <code>/stats general</code> en el Discord de VANTS.</p>}
+      {p.fuente === "valotracker" && <p className="text-xs muted">VantsTracker da el rango sin división ni RR. Para actualizarlo usa <code>/stats general</code> en el Discord de VANTS.</p>}
       {p.partidas.length > 0 && (
         <div className="overflow-x-auto" data-testid="valorant-partidas">
           <table className="w-full small">
