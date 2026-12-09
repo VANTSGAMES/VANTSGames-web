@@ -33,91 +33,91 @@ const CATALOGO_VANTS: ShopItem[] = [
   {
     id: "pase-s4",
     nombre: "PASE S4 · Temporada",
-    subtitulo: "250 créditos de tope · 10% dto. + insignia exclusiva",
+    subtitulo: "Recompensas de temporada, beneficios exclusivos e insignia oficial.",
     cat: "pases",
     juego: "valorant",
-    badge: "MÁS VENDIDO",
+    badge: "MUY PRONTO",
     badgeColor: "#FF1F3D",
     img: "img/juegos/valorant.jpg",
-    precio: "Ver plan",
+    precio: "Muy pronto",
     orden: 1,
     precioNum: 1,
-    cta: "Ver plan",
+    cta: "Muy pronto",
     href: "/perfil/membresia",
   },
   {
     id: "vants-pro",
     nombre: "VANTS PRO",
-    subtitulo: "500 créditos · Cola prioritaria y torneos propios",
+    subtitulo: "Cola prioritaria, torneos propios y ventajas competitivas.",
     cat: "pases",
     juego: "cs2",
-    badge: "RECOMENDADO",
+    badge: "MUY PRONTO",
     badgeColor: "#8B5CF6",
     img: "img/juegos/cs2.webp",
-    precio: "Ver plan",
+    precio: "Muy pronto",
     orden: 2,
     precioNum: 2,
-    cta: "Ver plan",
+    cta: "Muy pronto",
     href: "/perfil/membresia",
   },
   {
     id: "vants-creator",
     nombre: "VANTS CREATOR",
-    subtitulo: "1.000 créditos · 30% dto. en clips IA y YouTube",
+    subtitulo: "Herramientas para creadores, clips IA y recompensas especiales.",
     cat: "pases",
     juego: "fortnite",
-    badge: "NUEVO",
+    badge: "MUY PRONTO",
     badgeColor: "#22C55E",
     img: "img/juegos/fortnite.webp",
-    precio: "Ver plan",
+    precio: "Muy pronto",
     orden: 3,
     precioNum: 3,
-    cta: "Ver plan",
+    cta: "Muy pronto",
     href: "/perfil/membresia",
   },
   {
     id: "socio-vants",
     nombre: "SOCIO VANTS",
-    subtitulo: "2.000 créditos · 50% dto. y beneficios máximos",
+    subtitulo: "Beneficios máximos en todo el ecosistema competitivo VANTS.",
     cat: "pases",
     juego: "multi",
-    badge: "OFERTA",
+    badge: "MUY PRONTO",
     badgeColor: "#3B82F6",
     img: "img/patrocinadores-arena.jpg",
-    precio: "Ver plan",
+    precio: "Muy pronto",
     orden: 4,
     precioNum: 4,
-    cta: "Ver plan",
+    cta: "Muy pronto",
     href: "/perfil/membresia",
   },
   {
     id: "creditos-bono",
-    nombre: "Bono Diario y Créditos",
-    subtitulo: "Canjea créditos en transcripción, vidIQ y YouTube",
+    nombre: "Packs de Créditos VANTS",
+    subtitulo: "Créditos y recompensas digitales para tu cuenta de jugador.",
     cat: "recompensas",
     juego: "multi",
-    badge: "RECOMPENSA",
+    badge: "MUY PRONTO",
     badgeColor: "#F5C044",
     img: "img/social-connect-hero.jpg",
-    precio: "Gratis diario",
+    precio: "Muy pronto",
     orden: 5,
     precioNum: 0,
-    cta: "Ir a créditos",
+    cta: "Muy pronto",
     href: "/perfil/creditos",
   },
   {
     id: "insignias-3d",
-    nombre: "Catálogo de Insignias 3D",
-    subtitulo: "Desbloquea sellos oficiales para tu perfil VANTS",
+    nombre: "Insignias 3D Exclusivas",
+    subtitulo: "Sellos coleccionables y personalización para tu perfil VANTS.",
     cat: "recompensas",
     juego: "multi",
-    badge: "EXCLUSIVO",
+    badge: "MUY PRONTO",
     badgeColor: "#A855F7",
     img: "img/juegos/warzone.webp",
-    precio: "Por logros",
+    precio: "Muy pronto",
     orden: 6,
     precioNum: 0,
-    cta: "Ver catálogo",
+    cta: "Muy pronto",
     href: "/insignias",
   },
 ];
@@ -182,6 +182,35 @@ export function TiendaContenido({ embedded = false, cat }: { embedded?: boolean;
 
   return (
     <div id="catalogo-tienda" className={(embedded ? "" : "wrap ") + "grid gap-6 pb-12"} data-testid="tienda-contenido">
+      <div className="v5-shop-soon-hero" data-testid="tienda-muy-pronto">
+        <div className="flex items-start gap-4 min-w-0">
+          <span className="v5-shop-soon-mark" aria-hidden="true">
+            <img src={pub(VANTS_LOGO_PNG)} alt="" width={28} height={28} style={{ width: 28, height: 28, objectFit: "contain" }} />
+          </span>
+          <div className="grid gap-1.5 min-w-0">
+            <span className="v5-shop-soon-pill w-fit">
+              <span className="v5-shop-soon-dot" aria-hidden="true" />
+              <span>MUY PRONTO</span>
+            </span>
+            <h2 className="v5-soc-bento-title" style={{ fontSize: "1.35rem" }}>
+              TIENDA OFICIAL VANTS · <span style={{ color: "var(--rojo)" }}>MUY PRONTO</span>
+            </h2>
+            <p className="text-sm muted max-w-2xl">
+              Estamos preparando el lanzamiento oficial de la tienda con pases, skins, accesorios gaming y merch de VANTS.
+              Mientras tanto puedes revisar tus planes activos y créditos desde tu perfil.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2.5 shrink-0">
+          <Link href="/perfil/membresia" className="btn btn-rojo btn-sm">
+            Ver planes activos →
+          </Link>
+          <Link href="/perfil/creditos" className="v5-soc-outline-btn">
+            <span>Mis créditos</span>
+          </Link>
+        </div>
+      </div>
+
       <div className="v5-shop-shell">
         {/* SIDEBAR IZQUIERDO */}
         <aside className="v5-shop-sidebar">
@@ -219,12 +248,12 @@ export function TiendaContenido({ embedded = false, cat }: { embedded?: boolean;
                 </svg>
               </span>
               <div>
-                <div className="font-bold text-sm text-white">¿Tienes un plan o código?</div>
-                <p className="text-xs muted mt-0.5">Gestiona tu suscripción y recibe créditos diarios exclusivos.</p>
+                <div className="font-bold text-sm text-white">¿Tienes un código?</div>
+                <p className="text-xs muted mt-0.5">El canje de códigos promocionales se habilitará muy pronto junto a la tienda.</p>
               </div>
             </div>
             <Link href="/perfil/membresia" className="v5-soc-outline-btn w-full justify-center" data-testid="tienda-ir-planes">
-              <span>Ver mis planes</span>
+              <span>Ver planes activos</span>
               <span aria-hidden="true">→</span>
             </Link>
           </div>
@@ -273,12 +302,12 @@ export function TiendaContenido({ embedded = false, cat }: { embedded?: boolean;
 
           {activa === "merch" ? (
             <Empty
-              code="tienda · merch · próximamente"
-              title="Colección 01 de Merch físico próximamente"
-              text="Camisetas, hoodies y jerseys oficiales de VANTS se activarán aquí cuando se abra el sistema de envíos físicos. Mientras tanto puedes acceder a los pases y recompensas digitales."
+              code="tienda · merch · muy pronto"
+              title="Colección 01 de Merch oficial · Muy pronto"
+              text="Camisetas, hoodies y jerseys oficiales de VANTS llegarán muy pronto junto a la apertura de la tienda oficial."
               action={
                 <button type="button" className="btn btn-sm btn-rojo" onClick={() => setCatLocal("")}>
-                  Ver pases y recompensas →
+                  Ver adelanto de la tienda →
                 </button>
               }
             />
@@ -291,7 +320,7 @@ export function TiendaContenido({ embedded = false, cat }: { embedded?: boolean;
           ) : (
             <div className="v5-shop-grid" data-testid="tienda-catalogo-grid">
               {items.map((item) => (
-                <article key={item.id} className="v5-shop-card" data-testid={"tienda-item-" + item.id}>
+                <article key={item.id} className="v5-shop-card is-soon" data-testid={"tienda-item-" + item.id}>
                   <div className="v5-shop-thumb">
                     <img src={pub(item.img)} alt={item.nombre} loading="lazy" />
                     <div className="v5-shop-thumb-scrim" aria-hidden="true" />
@@ -307,9 +336,9 @@ export function TiendaContenido({ embedded = false, cat }: { embedded?: boolean;
                         <img src={pub(VANTS_LOGO_PNG)} alt="" width={18} height={18} style={{ width: 18, height: 18, objectFit: "contain" }} />
                         <span>{item.precio}</span>
                       </span>
-                      <Link href={item.href} className="v5-shop-buy-btn">
-                        <span>{item.cta}</span>
-                      </Link>
+                      <span className="v5-shop-soon-btn" aria-label={`${item.nombre} disponible muy pronto`}>
+                        {item.cta}
+                      </span>
                     </div>
                   </div>
                 </article>
@@ -352,25 +381,29 @@ export default function Tienda() {
         <div className="v5-soc-hero-scrim" aria-hidden="true" />
         <div className="wrap v5-soc-hero-in">
           <div className="v5-soc-hero-copy">
-            <div className="v5-rk-eyebrow">Tienda</div>
+            <div className="v5-rk-eyebrow">Tienda · Muy pronto</div>
             <h1 className="v5-soc-title">
               TIENDA <span style={{ color: "var(--rojo)" }}>VANTS</span>
             </h1>
             <p className="v5-soc-lead">
-              Consigue pases, recompensas, créditos y contenido exclusivo del ecosistema competitivo VANTS.
+              Muy pronto podrás conseguir pases, recompensas, accesorios gaming y contenido exclusivo del ecosistema competitivo VANTS.
             </p>
-            <div className="flex flex-wrap gap-3 mt-6">
-              <a href="#catalogo-tienda" className="btn btn-rojo">
-                Comprar ahora →
-              </a>
+            <div className="flex flex-wrap items-center gap-3 mt-6">
+              <span className="v5-shop-soon-pill" style={{ padding: "8px 16px", fontSize: "0.82rem" }}>
+                <span className="v5-shop-soon-dot" aria-hidden="true" />
+                <span>MUY PRONTO</span>
+              </span>
+              <Link href="/perfil/membresia" className="btn btn-rojo">
+                Ver planes activos →
+              </Link>
               <Link href="/perfil/creditos" className="v5-pat-ghost-btn">
                 Ver créditos
               </Link>
             </div>
           </div>
           <div className="v5-soc-callout" aria-hidden="true">
-            <span>COMPRA</span>
-            <span className="rojo">Y DISFRUTA</span>
+            <span>MUY</span>
+            <span className="rojo">PRONTO</span>
           </div>
         </div>
       </section>
