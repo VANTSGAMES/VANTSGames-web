@@ -66,7 +66,7 @@ function Campana() {
 }
 
 /** Icono de cada grupo de la navegación (v5, estilo circuito). */
-function Dropdown({ label, base, links, path }: { label: string; base: string; links: { label: string; to: string; hint?: string; privado?: boolean }[]; path: string }) {
+function Dropdown({ label, base, links, path, badge }: { label: string; base: string; links: { label: string; to: string; hint?: string; privado?: boolean }[]; path: string; badge?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const { status } = useAuth();
@@ -92,6 +92,7 @@ function Dropdown({ label, base, links, path }: { label: string; base: string; l
         data-testid={base === "/" ? "nav-inicio" : "nav-" + base.slice(1)}
       >
         {label}
+        {badge}
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" stroke="currentColor" strokeWidth="1.5" fill="none" /></svg>
       </button>
       {open && (
@@ -181,7 +182,7 @@ export function Header() {
                     {g.base === "/comunidad" ? liveBadge : null}
                   </Link>
                 ) : (
-                  <Dropdown key={g.base} {...g} path={path} />
+                  <Dropdown key={g.base} {...g} path={path} badge={g.base === "/comunidad" ? liveBadge : null} />
                 ),
               )}
             </div>

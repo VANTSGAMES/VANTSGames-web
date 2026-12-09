@@ -26,13 +26,21 @@ test("NAV v5 expone Explorar, Jugar, Social, Ranking, Miembros y Patrocinantes; 
     NAV.map((g) => ({ label: g.label, base: g.base, sublinks: g.links.length })),
     [
       { label: "Explorar", base: "/", sublinks: 0 },
-      { label: "Jugar", base: "/torneos", sublinks: 6 },
-      { label: "Social", base: "/comunidad", sublinks: 0 },
+      { label: "Jugar", base: "/torneos", sublinks: 5 },
+      { label: "Social", base: "/comunidad", sublinks: 3 },
       { label: "Ranking", base: "/rankeds", sublinks: 0 },
       { label: "Miembros", base: "/sala", sublinks: 0 },
       { label: "Patrocinantes", base: "/patrocinadores", sublinks: 0 },
     ],
-    "NAV v5 debe ser exactamente Explorar, Jugar (6 sublinks), Social, Ranking, Miembros y Patrocinantes",
+    "NAV v5 debe ser exactamente Explorar, Jugar (5 sublinks), Social (3 sublinks), Ranking, Miembros y Patrocinantes",
+  );
+  const jugar = NAV.find((g) => g.label === "Jugar")!;
+  const social = NAV.find((g) => g.label === "Social")!;
+  assert.equal(jugar.links.some((l) => l.to === "/comunidad/lfg"), false, "Buscar equipo no debe seguir en Jugar");
+  assert.deepEqual(
+    social.links.map((l) => l.to),
+    ["/comunidad", "/clips", "/comunidad/lfg"],
+    "Social debe incluir Comunidad, Clips y Buscar equipo en su desplegable",
   );
 });
 
