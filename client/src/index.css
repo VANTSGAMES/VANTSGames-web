@@ -1341,8 +1341,8 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 .v5-pat-sec-title h2 { font-family: var(--f-display); font-weight: 800; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1; color: #fff; letter-spacing: 0.03em; }
 .v5-pat-bar { width: 4px; height: 26px; border-radius: 4px; background: var(--rojo); flex-shrink: 0; }
 .v5-pat-brands { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 640px) { .v5-pat-brands { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 1024px) { .v5-pat-brands { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 640px) { .v5-pat-brands { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1080px) { .v5-pat-brands { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
 .v5-pat-brand-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); background: linear-gradient(180deg, rgba(20,20,30,0.85), rgba(11,11,16,0.95)); text-align: center; transition: transform var(--t-fast), border-color var(--t-fast), background var(--t-fast); }
 .v5-pat-brand-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--c, var(--rojo)) 60%, transparent); background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--c, var(--rojo)) 18%, transparent), transparent 72%), #12121a; }
 .v5-pat-brand-logo { width: 44px; height: 44px; object-fit: contain; }

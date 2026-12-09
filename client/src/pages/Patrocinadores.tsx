@@ -2,24 +2,16 @@ import { useRef, useState, type FormEvent } from "react";
 import { Link } from "wouter";
 import { api, pub } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
+import { MARCAS_VANTS } from "@/lib/marcas";
 
 /**
  * Patrocinadores VANTS:
  * 1) Hero CRECE CON LA ESCENA COMPETITIVA con arte VANTS + callout "JUNTOS SOMOS MÁS"
- * 2) Vitrina MARCAS Y PLATAFORMAS EN VANTS (Discord, Twitch, FACEIT, Riot Games, Epic Games, Steam)
+ * 2) Vitrina MARCAS Y PLATAFORMAS EN VANTS (Cloudflare, Discord, Twitch, FACEIT, Riot Games, Epic Games, Steam)
  * 3) TU MARCA DONDE SE COMPITE (3 pilares + estadio esports VANTS)
  * 4) ELIGE CÓMO PATROCINAR (4 niveles con acento rojo/oro/violeta/verde)
  * 5) ¿TIENES UNA IDEA? (POST /int/marcas → D1 + Discord) + cierre FORMA PARTE DE VANTS.
  */
-
-const PATROCINADORES = [
-  { nombre: "Discord", rol: "Comunidad oficial", logo: "brand/logo-discord-blanco.png", color: "#5865F2" },
-  { nombre: "Twitch", rol: "Streaming en VANTS", logo: "brand/logo-twitch.svg", color: "#A970FF" },
-  { nombre: "FACEIT", rol: "Competitivo", logo: "brand/logo-faceit-hd.png", color: "#FF5500" },
-  { nombre: "Riot Games", rol: "Esports", logo: "brand/logo-riot.svg", color: "#FF1F3D" },
-  { nombre: "Epic Games", rol: "Juegos y cuentas", logo: "brand/logo-epic.svg", color: "#F4F4F5" },
-  { nombre: "Steam", rol: "Ecosistema PC", logo: "brand/logo-steam.svg", color: "#66C0F4" },
-] as const;
 
 const NIVELES = [
   {
@@ -245,14 +237,21 @@ export default function Patrocinadores() {
         </div>
 
         <div className="v5-pat-brands">
-          {PATROCINADORES.map((p) => (
+          {MARCAS_VANTS.map((p) => (
             <div
               key={p.nombre}
               className="v5-pat-brand-card"
               style={{ "--c": p.color } as React.CSSProperties}
               data-testid={"pat-marca-" + p.nombre.toLowerCase().replace(/\s+/g, "-")}
             >
-              <img src={pub(p.logo)} alt={p.nombre} width={44} height={44} className="v5-pat-brand-logo" loading="eager" />
+              <img
+                src={pub(p.logo)}
+                alt={p.nombre}
+                width={44}
+                height={44}
+                className={"v5-pat-brand-logo" + (p.redondeado ? " rounded-xl" : "")}
+                loading="eager"
+              />
               <div className="grid gap-0.5">
                 <div className="font-bold text-sm text-white">{p.nombre}</div>
                 <div className="text-[11px] muted">{p.rol}</div>

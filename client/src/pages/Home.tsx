@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { pub, type Tournament } from "@/lib/api";
@@ -7,6 +7,7 @@ import { compacto } from "@/lib/portada";
 import { rangoDeXp } from "@/lib/rangos";
 import { useAuth } from "@/lib/auth";
 import { JUEGOS, ordenarJuegos, torneosPorJuego, type OrdenJuegos } from "@/lib/juegos";
+import { MARCAS_VANTS } from "@/lib/marcas";
 
 /* ============================================================
    Portada VANTS · v5 (estilo "arena de país")
@@ -205,21 +206,32 @@ function Respaldan() {
       <div className="grid justify-items-center gap-2 mb-8">
         <span className="a5-ceja">Nos respaldan</span>
       </div>
-      <div className="a5-respaldan">
-        <a
-          href="https://www.cloudflare.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="a5-marca-slot a5-marca-logo"
-          data-testid="marca-cloudflare"
-          title="Cloudflare"
-        >
-          <img src={pub("brand/cloudflare.png")} alt="Cloudflare" width={28} height={28} className="a5-marca-ico" loading="lazy" />
-          <span>Cloudflare</span>
-        </a>
-        <span className="a5-marca-slot">VANTS Servicios</span>
-        <span className="a5-marca-slot">VANTS PC</span>
-        <Link href="/patrocinadores" className="a5-marca-slot dash">¿Tu marca aquí?</Link>
+      <div className="v5-pat-brands">
+        {MARCAS_VANTS.map((p) => (
+          <Link
+            key={p.nombre}
+            href="/patrocinadores"
+            className="v5-pat-brand-card"
+            style={{ "--c": p.color } as CSSProperties}
+            data-testid={"marca-" + p.nombre.toLowerCase().replace(/\s+/g, "-")}
+          >
+            <img
+              src={pub(p.logo)}
+              alt={p.nombre}
+              width={44}
+              height={44}
+              className={"v5-pat-brand-logo" + (p.redondeado ? " rounded-xl" : "")}
+              loading="lazy"
+            />
+            <div className="grid gap-0.5">
+              <div className="font-bold text-sm text-white">{p.nombre}</div>
+              <div className="text-[11px] muted">{p.rol}</div>
+            </div>
+          </Link>
+        ))}
+      </div>
+      <div className="flex justify-center mt-6">
+        <Link href="/patrocinadores" className="a5-marca-slot dash">¿Tu marca aquí? →</Link>
       </div>
     </section>
   );
