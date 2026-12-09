@@ -776,6 +776,9 @@ section[id] { scroll-margin-top: 84px; }
 .a5-respaldan { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: clamp(20px, 5vw, 56px); }
 .a5-marca-slot { display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: var(--r); font-family: var(--f-display); font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.95rem; color: var(--gris-2); background: var(--grafito-1); border: 1px solid var(--linea-suave); transition: color var(--t-base), border-color var(--t-base); }
 a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
+.a5-marca-logo { color: #fff; border-color: rgba(243,128,32,0.34); background: linear-gradient(180deg, rgba(243,128,32,0.08), var(--grafito-1)); }
+.a5-marca-logo:hover { border-color: rgba(243,128,32,0.72); box-shadow: 0 8px 24px -14px rgba(243,128,32,0.6); }
+.a5-marca-ico { width: 28px; height: 28px; border-radius: 7px; object-fit: cover; flex-shrink: 0; }
 .a5-marca-slot.dash { border-style: dashed; color: var(--gris-2); }
 
 /* Dashboard del jugador (autenticado) */
@@ -1430,3 +1433,27 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 .v5-shop-soon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 7px 14px; border-radius: 8px; border: 1px solid rgba(255,13,46,0.34); background: rgba(255,13,46,0.12); color: #ff6b81; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .v5-shop-card.is-soon .v5-shop-thumb img { opacity: 0.78; }
 .v5-shop-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 22px; border-radius: 14px; border: 1px solid rgba(255,13,46,0.28); background: radial-gradient(320px 140px at 10% 50%, rgba(255,13,46,0.16), transparent 72%), #111018; }
+
+/* ---------- v5 · Clips Hub ---------- */
+.v5-clip-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.v5-clips-grid { display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 600px) { .v5-clips-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 980px) { .v5-clips-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1240px) { .v5-clips-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.v5-clip-card { display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); background: #101018; transition: transform var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast); }
+.v5-clip-card:hover { transform: translateY(-3px); border-color: rgba(255,13,46,0.55); box-shadow: 0 18px 34px -20px rgba(255,13,46,0.45); }
+.v5-clip-thumb { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #09090e; }
+.v5-clip-thumb-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s var(--ease); }
+.v5-clip-card:hover .v5-clip-thumb-img { transform: scale(1.05); }
+.v5-clip-thumb-empty { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, rgba(255,13,46,0.22), #0a0a10 72%); }
+.v5-clip-thumb-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,8,12,0.45) 0%, transparent 38%, rgba(8,8,12,0.88) 100%); pointer-events: none; }
+.v5-clip-dur-pill { position: absolute; left: 10px; top: 10px; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 6px; background: rgba(10,10,16,0.8); border: 1px solid rgba(255,255,255,0.12); color: #fff; font-size: 0.68rem; font-weight: 700; }
+.v5-clip-hot-pill { position: absolute; right: 10px; top: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 6px; background: linear-gradient(180deg, #ff1f3d, #c80a26); color: #fff; font-size: 0.68rem; font-weight: 800; box-shadow: 0 4px 12px rgba(255,13,46,0.45); }
+.v5-clip-play-btn { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(0.92); width: 46px; height: 46px; border-radius: 999px; display: grid; place-items: center; background: rgba(255,13,46,0.88); color: #fff; box-shadow: 0 0 24px rgba(255,13,46,0.6); opacity: 0.88; transition: transform var(--t-fast), opacity var(--t-fast); }
+.v5-clip-card:hover .v5-clip-play-btn { transform: translate(-50%, -50%) scale(1.04); opacity: 1; }
+.v5-clip-game-pill { position: absolute; left: 10px; bottom: 10px; padding: 3px 8px; border-radius: 6px; background: rgba(12,12,18,0.86); border: 1px solid rgba(255,255,255,0.14); color: #fff; font-family: var(--f-display); font-weight: 800; font-size: 0.66rem; letter-spacing: 0.08em; }
+.v5-clip-body { display: flex; flex-direction: column; gap: 8px; padding: 13px 14px; flex: 1; }
+.v5-clip-title { font-size: 0.92rem; font-weight: 700; color: #fff; line-height: 1.25; }
+.v5-clip-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
+.v5-clip-av { width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; background: #191924; border: 1px solid rgba(255,255,255,0.14); flex-shrink: 0; }
+.v5-clip-creator-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px; border-radius: 16px; border: 1px solid rgba(255,13,46,0.34); background: radial-gradient(400px 150px at 14% 50%, rgba(255,13,46,0.2), transparent 72%), linear-gradient(180deg, #13111c, #0c0b12); }

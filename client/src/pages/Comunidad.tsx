@@ -121,21 +121,62 @@ export function Clips({ vista, embedded = false }: { vista: "destacados" | "reci
 }
 
 export function ClipsPrivado({ vista }: { vista: "publicar" | "biblioteca" }) {
+  const [modo, setModo] = useState<"todos" | "biblioteca" | "publicar">(vista === "publicar" ? "publicar" : "todos");
   return (
-    <>
-      <PageHead
-        eyebrow="Clips"
-        title={vista === "publicar" ? "Publicar clip" : "Mi biblioteca"}
-        lead={vista === "publicar" ? "Los clips se graban y se suben desde VANTS PC. Así funciona." : "Tus clips subidos a VANTS: desde el launcher VANTS PC y desde la web."}
-        actions={vista === "publicar" ? <Link href="/clips/biblioteca" className="btn btn-sm">Mi biblioteca</Link> : <Link href="/clips/publicar" className="btn btn-sm btn-rojo">Cómo publicar</Link>}
-      />
+    <div className="v5-soc-page">
+      <section className="v5-soc-hero v5-mem-hero mb-6" data-testid="clips-hero">
+        <img src={pub("img/social-connect-hero.jpg")} alt="" className="v5-soc-hero-bg" aria-hidden="true" />
+        <div className="v5-soc-hero-scrim" aria-hidden="true" />
+        <div className="wrap v5-soc-hero-in">
+          <div className="v5-soc-hero-copy">
+            <div className="v5-rk-eyebrow">Conectado con VANTS</div>
+            <h1 className="v5-soc-title">
+              CONNECT<span style={{ color: "var(--rojo)" }}>.</span>
+            </h1>
+            <p className="v5-soc-lead">
+              Comparte tus mejores momentos, clips y contenido épico con la comunidad gamer más grande de VANTS.
+            </p>
+            <div className="flex flex-wrap gap-2.5 mt-6">
+              <button
+                type="button"
+                className={modo === "todos" ? "btn btn-rojo" : "v5-pat-ghost-btn"}
+                onClick={() => setModo("todos")}
+                data-testid="clips-btn-todos"
+              >
+                Ver todos los clips →
+              </button>
+              <button
+                type="button"
+                className={modo === "biblioteca" ? "btn btn-rojo" : "v5-pat-ghost-btn"}
+                onClick={() => setModo("biblioteca")}
+                data-testid="clips-btn-biblioteca"
+              >
+                Mi biblioteca
+              </button>
+              <button
+                type="button"
+                className={modo === "publicar" ? "btn btn-rojo" : "v5-pat-ghost-btn"}
+                onClick={() => setModo("publicar")}
+                data-testid="clips-btn-crear"
+              >
+                Crear clip
+              </button>
+            </div>
+          </div>
+          <div className="v5-soc-callout" aria-hidden="true">
+            <span>COMPARTE</span>
+            <span className="rojo">TUS CLIPS</span>
+          </div>
+        </div>
+      </section>
+
       <AuthGate what={vista === "publicar" ? "la publicación de clips" : "tu biblioteca"}>
-        <div className="wrap grid gap-10">
-          {vista === "publicar" && <GuiaLauncher />}
-          <MiBiblioteca />
+        <div className="wrap grid gap-10 pb-12">
+          {modo === "publicar" && <GuiaLauncher />}
+          <MiBiblioteca mostrarComunidad={modo === "todos"} />
         </div>
       </AuthGate>
-    </>
+    </div>
   );
 }
 

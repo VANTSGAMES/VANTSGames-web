@@ -206,6 +206,17 @@ function Respaldan() {
         <span className="a5-ceja">Nos respaldan</span>
       </div>
       <div className="a5-respaldan">
+        <a
+          href="https://www.cloudflare.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="a5-marca-slot a5-marca-logo"
+          data-testid="marca-cloudflare"
+          title="Cloudflare"
+        >
+          <img src={pub("brand/cloudflare.png")} alt="Cloudflare" width={28} height={28} className="a5-marca-ico" loading="lazy" />
+          <span>Cloudflare</span>
+        </a>
         <span className="a5-marca-slot">VANTS Servicios</span>
         <span className="a5-marca-slot">VANTS PC</span>
         <Link href="/patrocinadores" className="a5-marca-slot dash">¿Tu marca aquí?</Link>
