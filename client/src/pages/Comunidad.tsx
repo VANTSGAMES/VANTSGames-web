@@ -310,9 +310,9 @@ export function Comunidad() {
       items.push({
         id: "yt-" + v.id,
         titulo: v.titulo,
-        thumb: v.miniatura || null,
-        href: v.url,
-        externo: true,
+        thumb: v.mini || (v.id ? `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg` : null),
+        href: v.id ? `https://www.youtube.com/watch?v=${v.id}` : "/clips/recientes",
+        externo: Boolean(v.id),
         badge: "YouTube",
       });
     }
