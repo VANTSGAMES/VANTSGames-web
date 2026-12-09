@@ -1,14 +1,15 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useParams, useSearch } from "wouter";
 import { useApi } from "@/lib/useApi";
-import type { Article, Paged, YtVideo, Creator } from "@/lib/api";
+import { assetUrl, pub, type Article, type Paged, type YtVideo, type Creator } from "@/lib/api";
 import { PageHead, Section, Empty, Skel, ErrorBox, AuthGate, GameTag } from "@/components/ui-vants";
 import { VideoTile } from "@/components/domain";
-import { AlertaLiveRoja, DirectosComunidad, useDirectosLive } from "@/components/DirectosLive";
+import { AlertaLiveRoja, DirectosComunidad, ReproductorEnVivo, useDirectosLive } from "@/components/DirectosLive";
 import type { LiveChannelItem } from "@/lib/liveStreams";
 import { fecha, gameLabel, hace } from "@/lib/format";
 import { JUEGOS } from "@/lib/juegos";
-import { MiBiblioteca, ClipsComunidad, GuiaLauncher } from "./MisClips";
+import { DISCORD_VANTS } from "./Juegos";
+import { MiBiblioteca, ClipsComunidad, GuiaLauncher, type Clip } from "./MisClips";
 import { TorneosLista, UpsellPlan } from "./Torneos";
 import { TiendaContenido } from "./Tienda";
 import { MisInscripciones } from "./Vants";
@@ -248,26 +249,167 @@ function readInitialComunidadTab(search: string): ComunidadTab {
   return "envivo";
 }
 
+const STREAM_BACKDROPS = [
+  "img/juegos/cs2.webp",
+  "img/juegos/valorant.webp",
+  "img/juegos/fortnite.webp",
+  "img/juegos/warzone.webp",
+  "img/juegos/lol.webp",
+];
+
+function SocialVerified() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 20 20" fill="none" aria-hidden="true" className="shrink-0">
+      <circle cx="10" cy="10" r="8.5" fill="#7c3aed" />
+      <path d="M6.5 10.2L8.9 12.6L13.8 7.6" stroke="#fff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function Comunidad() {
   const search = useSearch();
   const [tab, setTab] = useState<ComunidadTab>(() => readInitialComunidadTab(search));
-  const { liveChannels, liveCount } = useDirectosLive();
+  const { channels, liveChannels, liveCount, isLoading: loadingLive } = useDirectosLive();
   const [watching, setWatching] = useState<LiveChannelItem | null>(null);
+  const jugadoresQ = useApi<{ jugadores: { pid: string; nick: string; avatar: string | null; fundador?: boolean }[] }>("/int/jugadores");
+  const clipsQ = useApi<{ clips: Clip[] }>("/int/clips/comunidad");
+  const ytQ = useApi<{ videos: YtVideo[] }>("/api/youtube/ultimos");
 
   const handleWatchInVants = (stream: LiveChannelItem) => {
     setWatching(stream);
     setTab("envivo");
   };
 
+  // Canales destacados: primero los que están en vivo, luego los registrados de la comunidad (hasta 5 en la vitrina).
+  const canalesVitrina = useMemo(() => {
+    const vivos = channels.filter((c) => c.enVivo);
+    const resto = channels.filter((c) => !c.enVivo);
+    return [...vivos, ...resto].slice(0, 5);
+  }, [channels]);
+
+  const jugadores = jugadoresQ.data?.jugadores || [];
+  const avatarLista = jugadores.slice(0, 6);
+  const extraMiembros = Math.max(0, jugadores.length - avatarLista.length);
+
+  // Últimos 4 clips reales: clips subidos de la comunidad + respaldo de YouTube oficial de VANTS.
+  const ultimosClips = useMemo(() => {
+    const items: { id: string; titulo: string; thumb: string | null; href: string; externo: boolean; badge: string }[] = [];
+    for (const c of clipsQ.data?.clips || []) {
+      if (items.length >= 4) break;
+      items.push({
+        id: "clip-" + c.id,
+        titulo: c.titulo || "Clip VANTS",
+        thumb: c.miniatura || null,
+        href: "/clips/recientes",
+        externo: false,
+        badge: c.juego ? gameLabel(c.juego) : "Clip",
+      });
+    }
+    for (const v of ytQ.data?.videos || []) {
+      if (items.length >= 4) break;
+      items.push({
+        id: "yt-" + v.id,
+        titulo: v.titulo,
+        thumb: v.miniatura || null,
+        href: v.url,
+        externo: true,
+        badge: "YouTube",
+      });
+    }
+    return items;
+  }, [clipsQ.data?.clips, ytQ.data?.videos]);
+
   return (
-    <>
-      <PageHead
-        eyebrow="Comunidad"
-        title={<>Connect<span style={{ color: "var(--rojo)" }}>.</span></>}
-        lead="Directos de Twitch y Kick en vivo, tus clips privados, torneos del circuito y tienda oficial en un solo lugar."
-      />
+    <div className="v5-soc-page">
+      {/* HERO SOCIAL · CONNECT. */}
+      <section className="v5-soc-hero">
+        <img
+          src={pub("img/social-connect-hero.jpg")}
+          alt=""
+          className="v5-soc-hero-bg"
+          aria-hidden="true"
+        />
+        <div className="v5-soc-hero-scrim" aria-hidden="true" />
+
+        <div className="wrap v5-soc-hero-in">
+          <div className="v5-soc-hero-copy">
+            <div className="v5-rk-eyebrow">Comunidad</div>
+            <h1 className="v5-soc-title">
+              CONNECT<span style={{ color: "var(--rojo)" }}>.</span>
+            </h1>
+            <p className="v5-soc-lead">
+              Directos, clips y toda la experiencia de VANTS en comunidad. Conecta, comparte y forma parte de algo más grande.
+            </p>
+
+            <div className="v5-soc-tabs" role="tablist" aria-label="Secciones de Comunidad">
+              <button
+                type="button"
+                role="tab"
+                className={"v5-soc-tab" + (tab === "envivo" ? " activo" : "")}
+                aria-selected={tab === "envivo"}
+                onClick={() => setTab("envivo")}
+                data-testid="comunidad-tab-envivo"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" aria-hidden="true">
+                  <path d="M5 12.55a11 11 0 0114.08 0M8.53 16.11a6 6 0 016.95 0M12 20h.01" strokeLinecap="round" />
+                </svg>
+                <span>EN VIVO</span>
+                {liveCount > 0 && <span className="v5-soc-live-pill num">{liveCount}</span>}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                className={"v5-soc-tab" + (tab === "clips" ? " activo" : "")}
+                aria-selected={tab === "clips"}
+                onClick={() => setTab("clips")}
+                data-testid="comunidad-tab-clips"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <circle cx="6" cy="6" r="3" />
+                  <circle cx="6" cy="18" r="3" />
+                  <path d="M20 4L8.12 15.88M14.47 14.48L20 20M8.12 8.12L12 12" strokeLinecap="round" />
+                </svg>
+                <span>MIS CLIPS</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                className={"v5-soc-tab" + (tab === "torneos" ? " activo" : "")}
+                aria-selected={tab === "torneos"}
+                onClick={() => setTab("torneos")}
+                data-testid="comunidad-tab-torneos"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span>TORNEOS</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                className={"v5-soc-tab" + (tab === "tienda" ? " activo" : "")}
+                aria-selected={tab === "tienda"}
+                onClick={() => setTab("tienda")}
+                data-testid="comunidad-tab-tienda"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M3 9l1.5-5h15L21 9M4 9h16v11H4zM9 20v-6h6v6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span>TIENDA</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="v5-soc-callout" aria-hidden="true">
+            <span>CONECTA</span>
+            <span>CON LA</span>
+            <span className="rojo">COMUNIDAD</span>
+          </div>
+        </div>
+      </section>
+
       {liveChannels.length > 0 && (
-        <div className="wrap mb-6">
+        <div className="wrap pt-6">
           <AlertaLiveRoja
             channels={liveChannels}
             context="comunidad"
@@ -275,64 +417,255 @@ export function Comunidad() {
           />
         </div>
       )}
-      <div className="wrap mb-6">
-        <div className="tabs" role="tablist" aria-label="Secciones de Comunidad">
-          <button
-            type="button"
-            role="tab"
-            className="tab flex items-center gap-2"
-            aria-selected={tab === "envivo"}
-            onClick={() => setTab("envivo")}
-            data-testid="comunidad-tab-envivo"
-          >
-            {liveCount > 0 && <span className="dot-live" aria-hidden="true" />}
-            <span>En vivo</span>
-            {liveCount > 0 && (
-              <span
-                className="text-[11px] px-1.5 py-0.5 font-bold num"
-                style={{ background: "rgba(255,13,46,.2)", color: "#ff5468", border: "1px solid rgba(255,13,46,.55)" }}
-              >
-                {liveCount}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            className="tab"
-            aria-selected={tab === "clips"}
-            onClick={() => setTab("clips")}
-            data-testid="comunidad-tab-clips"
-          >
-            Mis clips
-          </button>
-          <button
-            type="button"
-            role="tab"
-            className="tab"
-            aria-selected={tab === "torneos"}
-            onClick={() => setTab("torneos")}
-            data-testid="comunidad-tab-torneos"
-          >
-            Torneos
-          </button>
-          <button
-            type="button"
-            role="tab"
-            className="tab"
-            aria-selected={tab === "tienda"}
-            onClick={() => setTab("tienda")}
-            data-testid="comunidad-tab-tienda"
-          >
-            Tienda
-          </button>
-        </div>
-      </div>
 
       {tab === "envivo" && (
-        <Section id="directos-comunidad" eyebrow="Twitch y Kick" title="Directos en vivo">
-          <DirectosComunidad activeStream={watching} onSelectStream={setWatching} />
-        </Section>
+        <div className="wrap py-8 grid gap-6" id="directos-comunidad" data-testid="social-envivo-hub">
+          {watching && (
+            <ReproductorEnVivo stream={watching} onClose={() => setWatching(null)} />
+          )}
+
+          {/* DIRECTOS EN VIVO */}
+          <section className="grid gap-4">
+            <div className="v5-soc-sec-head">
+              <div>
+                <div className="v5-soc-live-title">
+                  <span className="dot-live" aria-hidden="true" />
+                  <h2>
+                    DIRECTOS EN <span style={{ color: "var(--rojo)" }}>VIVO</span>
+                  </h2>
+                </div>
+                <p className="small muted mt-0.5">No te pierdas ningún stream de tus creadores favoritos.</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href="/perfil/ajustes" className="btn btn-sm btn-ghost">
+                  Vincular canal
+                </Link>
+                <Link href="/en-vivo" className="v5-soc-outline-btn" data-testid="link-ver-todos-directos">
+                  <span className="dot-live" aria-hidden="true" />
+                  <span>Ver todos los directos</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+              </div>
+            </div>
+
+            {loadingLive ? (
+              <Skel h={180} n={2} />
+            ) : canalesVitrina.length === 0 ? (
+              <Empty
+                code="directos · 0"
+                title="Aún no hay canales registrados"
+                text="Vincula tu canal de Twitch o Kick desde tu perfil para aparecer aquí."
+                action={<Link href="/perfil/ajustes" className="link-arrow">Conectar mi canal →</Link>}
+              />
+            ) : (
+              <div className="v5-soc-stream-grid" data-testid="social-stream-cards">
+                {canalesVitrina.map((ch, idx) => {
+                  const isKick = ch.plataforma === "kick";
+                  const backdrop = pub(STREAM_BACKDROPS[idx % STREAM_BACKDROPS.length]);
+                  const brandLogo = pub(isKick ? "brand/logo-kick.svg" : "brand/logo-twitch.svg");
+                  const cardInner = (
+                    <>
+                      <div className="v5-soc-thumb">
+                        <img
+                          src={ch.miniatura || backdrop}
+                          alt=""
+                          loading="lazy"
+                          className={ch.miniatura ? "live" : "offline"}
+                        />
+                        <div className="v5-soc-thumb-grad" aria-hidden="true" />
+                        {ch.enVivo ? (
+                          <>
+                            <span className="v5-soc-badge-live">
+                              <span className="dot-live" aria-hidden="true" /> EN VIVO
+                            </span>
+                            {ch.espectadores != null && (
+                              <span className="v5-soc-badge-viewers num">
+                                {ch.espectadores.toLocaleString("es-VE")}
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <span className="v5-soc-badge-plat" style={{ color: isKick ? "#53fc18" : "#c084fc" }}>
+                              <img src={brandLogo} alt="" width={12} height={12} />
+                              {isKick ? "KICK" : "TWITCH"}
+                            </span>
+                            <span className="v5-soc-badge-viewers">Ver canal ↗</span>
+                          </>
+                        )}
+                      </div>
+                      <div className="v5-soc-card-foot">
+                        <span className="v5-soc-ch-av">
+                          <img src={brandLogo} alt="" width={18} height={18} />
+                        </span>
+                        <div className="min-w-0 grow">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-bold text-sm truncate text-white">{ch.nombre}</span>
+                            <SocialVerified />
+                          </div>
+                          <div className="text-xs muted truncate">
+                            {ch.enVivo
+                              ? ch.juego
+                                ? `Jugando ${ch.juego}`
+                                : "En directo ahora"
+                              : `Canal oficial · ${isKick ? "Kick" : "Twitch"}`}
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  );
+
+                  return ch.enVivo ? (
+                    <button
+                      key={ch.key}
+                      type="button"
+                      onClick={() => setWatching(ch)}
+                      className="v5-soc-stream-card live text-left"
+                      data-testid={"social-stream-" + ch.plataforma + "-" + ch.canal}
+                    >
+                      {cardInner}
+                    </button>
+                  ) : (
+                    <a
+                      key={ch.key}
+                      href={ch.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="v5-soc-stream-card"
+                      data-testid={"social-stream-" + ch.plataforma + "-" + ch.canal}
+                    >
+                      {cardInner}
+                    </a>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* 2 COLUMNAS: COMUNIDAD ACTIVA + ÚLTIMOS CLIPS */}
+          <div className="v5-soc-bento">
+            <div className="v5-soc-bento-card" data-testid="social-comunidad-activa">
+              <div className="flex items-start gap-3">
+                <span className="v5-soc-bento-ico" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20 2H4a2 2 0 00-2 2v18l4-4h14a2 2 0 002-2V4a2 2 0 00-2-2z" />
+                  </svg>
+                </span>
+                <div>
+                  <h3 className="v5-soc-bento-title">COMUNIDAD ACTIVA</h3>
+                  <p className="text-xs muted">Únete a la conversación con los jugadores de VANTS.</p>
+                </div>
+              </div>
+
+              <div className="v5-soc-members-row">
+                <div className="v5-soc-avatars">
+                  {avatarLista.map((j) => {
+                    const av = j.avatar ? assetUrl(j.avatar) || j.avatar : null;
+                    return (
+                      <Link key={j.pid} href={"/u/" + j.pid} className="v5-soc-av-ring" title={j.nick}>
+                        {av ? (
+                          <img src={av} alt={j.nick} loading="lazy" referrerPolicy="no-referrer" />
+                        ) : (
+                          <span>{j.nick.slice(0, 2).toUpperCase()}</span>
+                        )}
+                      </Link>
+                    );
+                  })}
+                  {extraMiembros > 0 && (
+                    <Link href="/sala" className="v5-soc-av-more num" title="Ver todos los miembros">
+                      +{extraMiembros}
+                    </Link>
+                  )}
+                </div>
+
+                <a
+                  href={DISCORD_VANTS}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="v5-soc-outline-btn"
+                  data-testid="btn-unirse-chat"
+                >
+                  <span>Unirse al chat</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+              </div>
+            </div>
+
+            <div className="v5-soc-bento-card" data-testid="social-ultimos-clips">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <span className="v5-soc-bento-ico" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h3 className="v5-soc-bento-title">ÚLTIMOS CLIPS</h3>
+                    <p className="text-xs muted">Los mejores momentos de la comunidad.</p>
+                  </div>
+                </div>
+                <Link href="/clips/recientes" className="v5-soc-outline-btn shrink-0" data-testid="btn-ver-mas-clips">
+                  <span>Ver más clips</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+              </div>
+
+              {ultimosClips.length === 0 ? (
+                <div className="text-xs muted pt-2">
+                  Todavía no hay clips públicos. Graba tus jugadas con <Link href="/clipper" className="underline text-white">VANTS PC</Link>.
+                </div>
+              ) : (
+                <div className="v5-soc-clips-grid">
+                  {ultimosClips.map((c) => {
+                    const inner = (
+                      <>
+                        {c.thumb ? (
+                          <img src={c.thumb} alt={c.titulo} loading="lazy" />
+                        ) : (
+                          <div className="v5-soc-clip-fallback">{c.badge}</div>
+                        )}
+                        <span className="v5-soc-clip-play" aria-hidden="true">▶</span>
+                        <span className="v5-soc-clip-badge">{c.badge}</span>
+                      </>
+                    );
+                    return c.externo ? (
+                      <a key={c.id} href={c.href} target="_blank" rel="noopener noreferrer" className="v5-soc-clip-tile" title={c.titulo}>
+                        {inner}
+                      </a>
+                    ) : (
+                      <Link key={c.id} href={c.href} className="v5-soc-clip-tile" title={c.titulo}>
+                        {inner}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* BANNER DISCORD */}
+          <div className="v5-soc-discord" data-testid="social-discord-banner">
+            <div className="flex items-center gap-4 min-w-0">
+              <span className="v5-soc-discord-ico" aria-hidden="true">
+                <img src={pub("brand/logo-discord-blanco.png")} alt="" width={34} height={34} />
+              </span>
+              <div className="min-w-0">
+                <h3 className="v5-soc-discord-title">ÚNETE A NUESTRO DISCORD</h3>
+                <p className="small muted">Participa, comparte y recibe novedades en tiempo real.</p>
+              </div>
+            </div>
+            <a
+              href={DISCORD_VANTS}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="v5-soc-discord-btn"
+              data-testid="btn-entrar-discord"
+            >
+              <span>Entrar al Discord</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
       )}
 
       {tab === "clips" && (
@@ -361,6 +694,6 @@ export function Comunidad() {
           </AuthGate>
         </Section>
       )}
-    </>
+    </div>
   );
 }

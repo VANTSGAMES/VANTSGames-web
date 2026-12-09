@@ -1214,3 +1214,75 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 .v5-stat-item { display: grid; justify-items: center; gap: 4px; padding: 12px 6px; border-radius: 10px; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.05); }
 .v5-stat-val { font-family: var(--f-display); font-weight: 800; font-size: 1.5rem; line-height: 1; color: #fff; }
 .v5-stat-lbl { font-size: 0.72rem; color: var(--gris-2); }
+
+/* ---------- v5 · Social / Comunidad (CONNECT. Hero + Directos + Comunidad Activa + Clips + Discord) ---------- */
+.v5-soc-page { background: radial-gradient(760px 360px at 100% 95%, rgba(255,13,46,0.14), transparent 65%), var(--negro); }
+.v5-soc-hero { position: relative; overflow: hidden; isolation: isolate; border-bottom: 1px solid rgba(255,13,46,0.22); min-height: 290px; display: flex; align-items: flex-end; }
+.v5-soc-hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 78% 22%; z-index: -2; }
+.v5-soc-hero-scrim { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(7,7,11,0.96) 0%, rgba(7,7,11,0.82) 42%, rgba(7,7,11,0.25) 72%, rgba(7,7,11,0.55) 100%), linear-gradient(0deg, #07070b 0%, transparent 45%); }
+.v5-soc-hero-in { width: 100%; padding-block: 2.5rem 1.75rem; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.5rem; }
+.v5-soc-hero-copy { max-width: 600px; }
+.v5-soc-title { font-family: var(--f-display); font-weight: 800; font-size: clamp(2.8rem, 6vw, 4.4rem); line-height: 0.94; letter-spacing: 0.02em; color: #fff; margin-top: 8px; }
+.v5-soc-lead { margin-top: 10px; max-width: 470px; font-size: 0.94rem; line-height: 1.5; color: var(--gris-1); }
+.v5-soc-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.v5-soc-tab { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.1); background: rgba(12,12,18,0.78); color: var(--gris-1); font-family: var(--f-display); font-weight: 700; font-size: 0.88rem; letter-spacing: 0.07em; text-transform: uppercase; cursor: pointer; backdrop-filter: blur(8px); transition: all var(--t-fast); }
+.v5-soc-tab:hover { color: #fff; border-color: rgba(255,255,255,0.26); }
+.v5-soc-tab.activo { background: linear-gradient(180deg, #ff1738, #c80a26); border-color: rgba(255,90,110,0.8); color: #fff; box-shadow: 0 0 24px rgba(255,13,46,0.48); }
+.v5-soc-live-pill { padding: 1px 6px; border-radius: 999px; background: rgba(0,0,0,0.38); font-size: 0.7rem; }
+.v5-soc-callout { display: none; flex-direction: column; align-items: flex-end; text-align: right; font-family: var(--f-display); font-weight: 800; font-style: italic; font-size: 1.85rem; line-height: 0.95; letter-spacing: 0.04em; color: rgba(255,255,255,0.92); transform: rotate(-6deg); text-shadow: 0 8px 24px rgba(0,0,0,0.85); pointer-events: none; padding-right: 10px; }
+.v5-soc-callout .rojo { color: var(--rojo); }
+@media (min-width: 1024px) { .v5-soc-callout { display: flex; } }
+
+/* Sección Directos en Vivo */
+.v5-soc-sec-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
+.v5-soc-live-title { display: flex; align-items: center; gap: 10px; }
+.v5-soc-live-title h2 { font-family: var(--f-display); font-weight: 800; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1; letter-spacing: 0.03em; color: #fff; }
+.v5-soc-outline-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 15px; border-radius: 9px; border: 1px solid rgba(255,13,46,0.58); background: rgba(255,13,46,0.08); color: #fff; font-size: 0.8rem; font-weight: 700; transition: all var(--t-fast); white-space: nowrap; }
+.v5-soc-outline-btn:hover { background: rgba(255,13,46,0.22); border-color: var(--rojo); box-shadow: 0 0 18px rgba(255,13,46,0.28); }
+.v5-soc-stream-grid { display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 560px) { .v5-soc-stream-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 960px) { .v5-soc-stream-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1240px) { .v5-soc-stream-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }
+.v5-soc-stream-card { display: flex; flex-direction: column; border-radius: 13px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); background: #101017; color: #fff; transition: transform var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast); cursor: pointer; }
+.v5-soc-stream-card:hover { transform: translateY(-3px); border-color: rgba(255,13,46,0.55); box-shadow: 0 16px 32px -18px rgba(255,13,46,0.45); }
+.v5-soc-stream-card.live { border-color: rgba(255,13,46,0.55); }
+.v5-soc-thumb { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #09090e; }
+.v5-soc-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s var(--ease); }
+.v5-soc-thumb img.offline { opacity: 0.65; filter: saturate(0.85); }
+.v5-soc-stream-card:hover .v5-soc-thumb img { transform: scale(1.05); }
+.v5-soc-thumb-grad { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(10,10,16,0.88) 0%, transparent 55%); }
+.v5-soc-badge-live { position: absolute; left: 10px; top: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 6px; background: #e11d48; color: #fff; font-family: var(--f-display); font-weight: 800; font-size: 0.72rem; letter-spacing: 0.06em; box-shadow: 0 4px 12px rgba(225,29,72,0.5); }
+.v5-soc-badge-plat { position: absolute; left: 10px; top: 10px; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 6px; background: rgba(9,9,14,0.85); border: 1px solid rgba(255,255,255,0.14); font-family: var(--f-display); font-weight: 800; font-size: 0.7rem; letter-spacing: 0.06em; }
+.v5-soc-badge-viewers { position: absolute; right: 10px; top: 10px; padding: 3px 8px; border-radius: 6px; background: rgba(9,9,14,0.82); border: 1px solid rgba(255,255,255,0.12); color: #fff; font-size: 0.7rem; font-weight: 700; }
+.v5-soc-card-foot { display: flex; align-items: center; gap: 10px; padding: 12px 13px; background: linear-gradient(180deg, #12121b, #0e0e15); }
+.v5-soc-ch-av { width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; background: #1a1a26; border: 1.5px solid rgba(255,13,46,0.45); flex-shrink: 0; }
+
+/* 2 Columnas: Comunidad Activa + Últimos Clips */
+.v5-soc-bento { display: grid; gap: 16px; }
+@media (min-width: 960px) { .v5-soc-bento { grid-template-columns: 1fr 1.15fr; } }
+.v5-soc-bento-card { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; padding: 20px 22px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08); background: linear-gradient(180deg, rgba(20,16,24,0.92), rgba(11,11,16,0.96)); }
+.v5-soc-bento-ico { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,13,46,0.14); color: var(--rojo); border: 1px solid rgba(255,13,46,0.32); flex-shrink: 0; }
+.v5-soc-bento-title { font-family: var(--f-display); font-weight: 800; font-size: 1.15rem; letter-spacing: 0.05em; color: #fff; line-height: 1.1; }
+.v5-soc-members-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+.v5-soc-avatars { display: flex; align-items: center; }
+.v5-soc-av-ring, .v5-soc-av-more { width: 44px; height: 44px; border-radius: 999px; overflow: hidden; display: grid; place-items: center; border: 2px solid #0c0c12; background: #1a1a26; color: #fff; font-weight: 800; font-size: 0.78rem; margin-left: -10px; transition: transform var(--t-fast), border-color var(--t-fast); }
+.v5-soc-av-ring:first-child { margin-left: 0; }
+.v5-soc-av-ring:hover, .v5-soc-av-more:hover { transform: translateY(-3px) scale(1.06); border-color: var(--rojo); z-index: 2; }
+.v5-soc-av-ring img { width: 100%; height: 100%; object-fit: cover; }
+.v5-soc-av-more { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.2); margin-left: 6px; font-size: 0.76rem; }
+.v5-soc-clips-grid { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 640px) { .v5-soc-clips-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.v5-soc-clip-tile { position: relative; aspect-ratio: 16 / 10; border-radius: 9px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); background: #09090e; display: block; transition: transform var(--t-fast), border-color var(--t-fast); }
+.v5-soc-clip-tile:hover { transform: translateY(-2px); border-color: var(--rojo); }
+.v5-soc-clip-tile img { width: 100%; height: 100%; object-fit: cover; }
+.v5-soc-clip-fallback { width: 100%; height: 100%; display: grid; place-items: center; font-size: 0.72rem; color: var(--gris-2); }
+.v5-soc-clip-play { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,0.25); color: #fff; font-size: 1rem; opacity: 0.8; transition: opacity var(--t-fast), background var(--t-fast); }
+.v5-soc-clip-tile:hover .v5-soc-clip-play { opacity: 1; background: rgba(255,13,46,0.22); }
+.v5-soc-clip-badge { position: absolute; right: 6px; bottom: 6px; padding: 2px 6px; border-radius: 5px; background: rgba(7,7,11,0.85); color: #fff; font-size: 0.62rem; font-weight: 700; }
+
+/* Banner Discord */
+.v5-soc-discord { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 26px; border-radius: 16px; border: 1px solid rgba(139,92,246,0.38); background: radial-gradient(420px 200px at 15% 50%, rgba(88,101,242,0.34), transparent 70%), radial-gradient(460px 220px at 88% 50%, rgba(255,13,46,0.28), transparent 70%), linear-gradient(90deg, #161029 0%, #110d1b 55%, #1d0a13 100%); box-shadow: 0 20px 44px -26px rgba(88,101,242,0.5); }
+.v5-soc-discord-ico { width: 58px; height: 58px; border-radius: 14px; display: grid; place-items: center; background: linear-gradient(135deg, #5865F2, #4752C4); box-shadow: 0 10px 24px rgba(88,101,242,0.45); flex-shrink: 0; }
+.v5-soc-discord-title { font-family: var(--f-display); font-weight: 800; font-size: clamp(1.3rem, 2.6vw, 1.65rem); letter-spacing: 0.04em; color: #fff; line-height: 1.05; }
+.v5-soc-discord-btn { display: inline-flex; align-items: center; gap: 10px; padding: 11px 22px; border-radius: 10px; border: 1px solid rgba(255,13,46,0.75); background: linear-gradient(180deg, rgba(255,13,46,0.26), rgba(255,13,46,0.1)); color: #fff; font-weight: 700; font-size: 0.88rem; transition: all var(--t-fast); white-space: nowrap; }
+.v5-soc-discord-btn:hover { background: var(--rojo); border-color: var(--rojo); box-shadow: 0 0 24px rgba(255,13,46,0.45); }
