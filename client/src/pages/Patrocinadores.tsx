@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link } from "wouter";
 import { api, pub } from "@/lib/api";
+import { useApi } from "@/lib/useApi";
 
 /**
  * Patrocinadores VANTS:
@@ -170,9 +171,24 @@ function FormularioMarcas({ nivel, setNivel }: { nivel: string; setNivel: (v: st
   );
 }
 
+type ClipSubido = {
+  id: string;
+  titulo?: string | null;
+  video?: string | null;
+  url?: string | null;
+  miniatura?: string | null;
+  autor?: string | null;
+  juego?: string | null;
+};
+
 export default function Patrocinadores() {
   const contacto = "#contacto";
   const [nivel, setNivel] = useState<string>("Aún no lo sé");
+  const clipsQ = useApi<{ clips: ClipSubido[] }>("/int/clips/comunidad");
+  const clipsSubidos = (clipsQ.data?.clips || []).filter((c) => Boolean(c.video || c.url));
+  const [reproduciendo, setReproduciendo] = useState(false);
+  const [clipIdx, setClipIdx] = useState(0);
+  const clipActual = clipsSubidos.length > 0 ? clipsSubidos[clipIdx % clipsSubidos.length] : null;
 
   return (
     <div className="v5-soc-page">
@@ -306,15 +322,78 @@ export default function Patrocinadores() {
             </div>
           </div>
 
-          <Link href="/torneos" className="v5-pat-arena-card" data-testid="pat-ecosistema-card">
-            <img src={pub("img/patrocinadores-arena.jpg")} alt="Ecosistema competitivo VANTS" loading="lazy" />
-            <div className="v5-pat-arena-scrim" aria-hidden="true" />
-            <div className="v5-pat-arena-overlay">
-              <span className="v5-pat-play" aria-hidden="true">▶</span>
-              <div className="font-bold text-base text-white">Descubre el ecosistema VANTS</div>
-              <span className="text-xs" style={{ color: "#ff5468" }}>Ver torneos y circuito ›</span>
+          {reproduciendo && clipActual ? (
+            <div className="grid gap-2.5" data-testid="pat-clip-player">
+              <div className="relative aspect-video rounded-[14px] overflow-hidden border" style={{ borderColor: "rgba(255,13,46,0.5)", background: "#000" }}>
+                <video
+                  key={clipActual.id}
+                  src={clipActual.video || clipActual.url || undefined}
+                  poster={clipActual.miniatura || undefined}
+                  controls
+                  autoPlay
+                  playsInline
+                  className="w-full h-full object-contain bg-black"
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="truncate text-white font-semibold">
+                  {clipActual.titulo || "Clip de la comunidad"}
+                  {clipActual.autor ? <span className="muted font-normal"> · {clipActual.autor}</span> : null}
+                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  {clipsSubidos.length > 1 && (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => setClipIdx((i) => (i + 1) % clipsSubidos.length)}
+                      data-testid="pat-clip-siguiente"
+                    >
+                      Siguiente clip →
+                    </button>
+                  )}
+                  <Link href="/clips/recientes" className="btn btn-sm btn-ghost">
+                    Ver todos
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-ghost"
+                    onClick={() => setReproduciendo(false)}
+                    data-testid="pat-clip-cerrar"
+                  >
+                    Cerrar
+                  </button>
+                </div>
+              </div>
             </div>
-          </Link>
+          ) : clipActual ? (
+            <button
+              type="button"
+              onClick={() => setReproduciendo(true)}
+              className="v5-pat-arena-card cursor-pointer text-left w-full"
+              data-testid="pat-ecosistema-card"
+              aria-label={`Reproducir clip subido: ${clipActual.titulo || "Clip de la comunidad"}`}
+            >
+              <img src={pub("img/patrocinadores-arena.jpg")} alt="Ecosistema competitivo VANTS" loading="lazy" />
+              <div className="v5-pat-arena-scrim" aria-hidden="true" />
+              <div className="v5-pat-arena-overlay">
+                <span className="v5-pat-play" aria-hidden="true">▶</span>
+                <div className="font-bold text-base text-white">Descubre el ecosistema VANTS</div>
+                <span className="text-xs" style={{ color: "#ff5468" }}>
+                  Ver clip subido{clipActual.autor ? ` · ${clipActual.autor}` : ""} ›
+                </span>
+              </div>
+            </button>
+          ) : (
+            <Link href="/clips/recientes" className="v5-pat-arena-card" data-testid="pat-ecosistema-card">
+              <img src={pub("img/patrocinadores-arena.jpg")} alt="Ecosistema competitivo VANTS" loading="lazy" />
+              <div className="v5-pat-arena-scrim" aria-hidden="true" />
+              <div className="v5-pat-arena-overlay">
+                <span className="v5-pat-play" aria-hidden="true">▶</span>
+                <div className="font-bold text-base text-white">Descubre el ecosistema VANTS</div>
+                <span className="text-xs" style={{ color: "#ff5468" }}>Ver clips de la comunidad ›</span>
+              </div>
+            </Link>
+          )}
         </div>
       </section>
 
