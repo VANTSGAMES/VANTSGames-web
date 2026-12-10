@@ -26,8 +26,6 @@ const EquipoDetalle = lazy(() => import("./pages/Sala").then((m) => ({ default: 
 const EquipoVants = lazy(() => import("./pages/Sala").then((m) => ({ default: m.EquipoVants })));
 const JugadorDetalle = lazy(() => import("./pages/Sala").then((m) => ({ default: m.JugadorDetalle })));
 const ClipsPrivado = lazy(() => import("./pages/Comunidad").then((m) => ({ default: m.ClipsPrivado })));
-const Noticias = lazy(() => import("./pages/Comunidad").then((m) => ({ default: m.Noticias })));
-const NoticiaDetalle = lazy(() => import("./pages/Comunidad").then((m) => ({ default: m.NoticiaDetalle })));
 const EnVivo = lazy(() => import("./pages/Comunidad").then((m) => ({ default: m.EnVivo })));
 const Creadores = lazy(() => import("./pages/Comunidad").then((m) => ({ default: m.Creadores })));
 const Comunidad = lazy(() => import("./pages/Comunidad").then((m) => ({ default: m.Comunidad })));
@@ -46,7 +44,6 @@ const BuscadorEquipo = lazy(() => import("./pages/BuscadorEquipo"));
 const ForoComunidad = lazy(() => import("./pages/ForoComunidad"));
 const MisionesComunidad = lazy(() => import("./pages/MisionesComunidad"));
 const VotacionesComunidad = lazy(() => import("./pages/VotacionesComunidad"));
-const EventosComunidad = lazy(() => import("./pages/EventosComunidad"));
 const NubeFirebase = lazy(() => import("./pages/NubeFirebase"));
 const Control = lazy(() => import("./pages/Control"));
 const JuegoPagina = lazy(() => import("./pages/JuegoPagina"));
@@ -129,10 +126,11 @@ function Rutas() {
           <Route path="/comunidad/foro" component={ForoComunidad} />
           <Route path="/comunidad/misiones" component={MisionesComunidad} />
           <Route path="/comunidad/votaciones" component={VotacionesComunidad} />
-          <Route path="/comunidad/eventos" component={EventosComunidad} />
-          <Route path="/noticias" component={Noticias} />
-          <Route path="/noticias/:slug" component={NoticiaDetalle} />
-          <Route path="/eventos" component={EventosComunidad} />
+          {/* Eventos y Noticias ya no existen: las novedades van en la campaña de noticias de la portada */}
+          <Route path="/comunidad/eventos">{() => <Redirect to="/comunidad" replace />}</Route>
+          <Route path="/eventos">{() => <Redirect to="/comunidad" replace />}</Route>
+          <Route path="/noticias/:slug">{() => <Redirect to="/" replace />}</Route>
+          <Route path="/noticias">{() => <Redirect to="/" replace />}</Route>
           <Route path="/publicar" component={Publicar} />
           <Route path="/en-vivo" component={EnVivo} />
           <Route path="/creadores" component={Creadores} />

@@ -43,8 +43,6 @@ export const NAV: NavGroup[] = [
     links: [
       { label: "Comunidad", to: "/comunidad", hint: "Directos y actividad" },
       { label: "Buscar equipo", to: "/comunidad/lfg", hint: "Encuentra compañeros" },
-      { label: "Eventos", to: "/comunidad/eventos", hint: "Showmatches y RSVP" },
-      { label: "Noticias", to: "/noticias", hint: "Anuncios oficiales" },
       { label: "Patrocinantes", to: "/patrocinadores", hint: "Marcas del circuito" },
     ],
   },

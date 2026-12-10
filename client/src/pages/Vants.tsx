@@ -934,7 +934,7 @@ export function Publicar() {
                   <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr] items-start">
                     <FormAnuncio refrescar={refrescar} />
                     <div className="panel">{r.anuncios.length === 0 ? <Empty code="anuncios · 0" title="Sin anuncios" /> : r.anuncios.map((a) => (
-                      <div key={a.slug} className="row grid-cols-[1fr_auto] items-center"><Link href={"/noticias/" + a.slug} className="min-w-0"><span className="font-semibold truncate block">{a.titulo}</span><span className="small muted">{fecha(a.publicado_at)}</span></Link><button className="btn btn-sm btn-ghost" onClick={() => borrar("anuncio", a.slug, a.titulo)}>Borrar</button></div>
+                      <div key={a.slug} className="row grid-cols-[1fr_auto] items-center"><div className="min-w-0"><span className="font-semibold truncate block">{a.titulo}</span><span className="small muted">{fecha(a.publicado_at)}</span></div><button className="btn btn-sm btn-ghost" onClick={() => borrar("anuncio", a.slug, a.titulo)}>Borrar</button></div>
                     ))}</div>
                   </div>
                 )}

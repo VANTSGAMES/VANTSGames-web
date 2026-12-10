@@ -34,7 +34,7 @@ export function proximoDestacado(torneos: Tournament[] | undefined, eventos: Eve
     };
   }
   const e = (eventos || []).filter((x) => Date.parse(x.empieza) > ahora).sort((a, b) => Date.parse(a.empieza) - Date.parse(b.empieza))[0];
-  return e ? { tipo: "evento", titulo: e.titulo, juego: e.juego, empieza: e.empieza, href: "/comunidad/eventos", premio: null, formato: null, plazas: null } : null;
+  return e ? { tipo: "evento", titulo: e.titulo, juego: e.juego, empieza: e.empieza, href: "/comunidad", premio: null, formato: null, plazas: null } : null;
 }
 
 export type ItemCinta = { k: string; texto: string; vivo: boolean; href: string };

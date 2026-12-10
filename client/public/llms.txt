@@ -16,7 +16,7 @@ VANTS GAMES organiza torneos oficiales y comunitarios con bracket en servidor, c
 - [Ranking global](https://vants.cc/ranking): clasificación de jugadores VANTS por ELO verificado.
 - [Sala y Equipos](https://vants.cc/sala): jugadores registrados, equipos del circuito y roster oficial de VANTS.
 - [Clips](https://vants.cc/clips): jugadas destacadas, recientes y filtradas por videojuego.
-- [Comunidad](https://vants.cc/comunidad): noticias, eventos, creadores y canales en directo (Twitch y Kick).
+- [Comunidad](https://vants.cc/comunidad): creadores y canales en directo (Twitch y Kick).
 - [Centro Workspace](https://vants.cc/workspace): integración Pro con Google Drive, Docs, Sheets, Slides, Forms, Calendar, Meet, Tasks, Gmail y Chat.
 - [Membresías](https://vants.cc/membresias): planes VANTS PLUS, VANTS PRO, VANTS ELITE y VANTS CREATOR, insignias y catálogo de logros.
 - [Tienda oficial](https://vants.cc/tienda): catálogo de identidad y merch (Colección 01 en preparación).
