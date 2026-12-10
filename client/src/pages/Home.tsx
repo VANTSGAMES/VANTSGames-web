@@ -74,7 +74,15 @@ function HeroSaludo({ nick, slides }: { nick: string; slides: Slide[] }) {
   }, [slides.length]);
   const s = slides[Math.min(i, slides.length - 1)];
   return (
-    <div className="a6-hero" data-testid="home-banners">
+    <div
+      className="a6-hero"
+      data-testid="home-banners"
+      style={{
+        ["--cta-izq" as string]: `url(${pub("img/panel/cta-izq.webp")})`,
+        ["--cta-centro" as string]: `url(${pub("img/panel/cta-centro.webp")})`,
+        ["--cta-der" as string]: `url(${pub("img/panel/cta-der.webp")})`,
+      }}
+    >
       <img className="a6-hero-fondo" src={pub("img/home-trofeo-fondo.webp")} alt="" aria-hidden />
       <img className="a6-hero-trofeo" src={pub("img/home-trofeo.webp")} alt="" aria-hidden />
       <div className="a6-hero-txt">
@@ -364,26 +372,15 @@ function HeroInvitado({ equipos, jugadores, torneos, cargando, directos }: { equ
 }
 
 /* ---------- Dashboard del jugador (autenticado) ---------- */
-/** Mira de «Buscar ranked», como en el diseño (anillo, punto y marcas). */
-function IconoMira({ size = 64 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth={5} strokeLinecap="round" aria-hidden>
-      <circle cx="32" cy="32" r="18" />
-      <circle cx="32" cy="32" r="5.5" fill="currentColor" stroke="none" />
-      <path d="M32 4v12M32 48v12M4 32h12M48 32h12" />
-    </svg>
-  );
-}
-
 /** Rangos oficiales que se ven dentro de la tarjeta «Rangos» (como en el diseño). */
 const RANGOS_TARJETA = ["RANGO BRONCE", "RANGO PLATA", "RANGO ORO", "RANGO DIAMANTE", "RANGO MAESTRO"];
 
-type Accion = { t: string; s: string; href: string; arte: string; Icono?: (p: { size?: number }) => JSX.Element; rangos?: boolean };
+type Accion = { t: string; s: string; href: string; arte: string; icono?: string; rangos?: boolean };
 const ACCIONES: Accion[] = [
-  { t: "Buscar ranked", s: "Encuentra partidas competitivas", href: "/rankeds", arte: "img/panel/accion-mecha-1.webp", Icono: IconoMira },
-  { t: "Torneos", s: "Participa en eventos globales", href: "/torneos", arte: "img/panel/accion-mecha-2.webp", Icono: ({ size }) => <Trophy size={size} strokeWidth={1.6} fill="currentColor" /> },
+  { t: "Buscar ranked", s: "Encuentra partidas competitivas", href: "/rankeds", arte: "img/panel/accion-mecha-1.webp", icono: "img/panel/icono-mira.webp" },
+  { t: "Torneos", s: "Participa en eventos globales", href: "/torneos", arte: "img/panel/accion-mecha-2.webp", icono: "img/panel/icono-trofeo.webp" },
   { t: "Rangos", s: "Ver todos", href: "/rankeds", arte: "img/panel/accion-mecha-3.webp", rangos: true },
-  { t: "Buscar equipo", s: "Forma tu squad", href: "/comunidad/lfg", arte: "img/panel/accion-mecha-3.webp", Icono: ({ size }) => <Users size={size} strokeWidth={1.6} fill="currentColor" /> },
+  { t: "Buscar equipo", s: "Forma tu squad", href: "/comunidad/lfg", arte: "img/panel/accion-mecha-3.webp", icono: "img/panel/icono-equipo.webp" },
 ];
 
 function TarjetaAccion({ a, k }: { a: Accion; k: number }) {
@@ -407,7 +404,7 @@ function TarjetaAccion({ a, k }: { a: Accion; k: number }) {
             </span>
           </span>
         ) : (
-          a.Icono && <span className="pv-accion2-ico"><a.Icono size={64} /></span>
+          a.icono && <img className="pv-accion2-ico" src={pub(a.icono)} alt="" width={84} height={84} loading="lazy" />
         )}
       </span>
       <span className="pv-accion2-t">{a.t}</span>

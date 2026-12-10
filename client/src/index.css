@@ -1734,7 +1734,7 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 }
 .pv-accion2:hover .pv-accion2-arte { transform: scale(1.04); opacity: 1; }
 .pv-accion2-vis { display: flex; align-items: flex-end; min-height: 0; }
-.pv-accion2-ico { color: #ff1f3d; filter: drop-shadow(0 0 14px rgba(255, 20, 50, 0.75)) drop-shadow(0 0 2px rgba(255, 60, 80, 0.9)); line-height: 0; margin-bottom: 18px; }
+.pv-accion2-ico { display: block; width: 84px; height: 84px; object-fit: contain; margin: 0 0 14px -10px; }
 .pv-accion2-t { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; font-size: clamp(1.7rem, 2.3vw, 2.3rem); line-height: 0.98; letter-spacing: 0.01em; max-width: 9ch; overflow-wrap: break-word; }
 .pv-accion2-s { font-size: 1rem; color: #a3a6b0; line-height: 1.35; max-width: 18ch; }
 .pv-accion2-flecha {
@@ -1755,7 +1755,27 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 @media (max-width: 720px) {
   .pv-accion2 { min-height: 250px; padding: 22px 20px 74px; }
   .pv-accion2-arte { width: 70%; height: 100%; }
-  .pv-accion2-ico svg { width: 52px; height: 52px; }
+  .pv-accion2-ico { width: 68px; height: 68px; }
   .pv-accion2-t { max-width: none; font-size: 1.9rem; }
 }
 @media (prefers-reduced-motion: reduce) { .pv-accion2, .pv-accion2-arte, .pv-accion2-flecha, .pv-accion2-emb svg { transition: none; } .pv-accion2:hover, .pv-accion2:hover .pv-accion2-arte { transform: none; } }
+
+/* ── Botón del saludo con el marco del diseño Google Flow (3 piezas: izquierda, centro estirable y derecha) ── */
+.a6-cta {
+  --h: clamp(54px, 4.6vw, 64px);
+  min-height: var(--h); padding: 0 calc(var(--h) * 0.46) 0 calc(var(--h) * 0.42); gap: calc(var(--h) * 0.2);
+  background:
+    var(--cta-izq) left center / auto 100% no-repeat,
+    var(--cta-der) right center / auto 100% no-repeat,
+    var(--cta-centro) calc(var(--h) * 0.92 - 1px) center / calc(100% - var(--h) * 1.92 + 2px) 100% no-repeat;
+  clip-path: none; box-shadow: none; filter: none;
+  text-shadow: 0 0 14px rgba(255, 60, 80, 0.55), 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.a6-cta svg { filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.5)); }
+.a6-cta:hover, .a6-cta:focus-visible { filter: drop-shadow(0 0 14px rgba(255, 13, 46, 0.7)) brightness(1.08); }
+.pv-a-hero .a6-cta { padding: 0 calc(var(--h) * 0.46) 0 calc(var(--h) * 0.42); --h: clamp(50px, 4vw, 58px); }
+/* Trofeo metálico del diseño (fondo transparente) sobre el fondo del saludo */
+.a6-hero-trofeo { object-fit: contain; object-position: 70% 50%; top: 5%; height: 90%; filter: drop-shadow(0 0 28px rgba(255, 20, 50, 0.45)) drop-shadow(0 18px 30px rgba(0, 0, 0, 0.6)); }
+@media (max-width: 720px) { .a6-hero-trofeo { top: 2%; height: 62%; object-position: 50% 0; } }
+.a6-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(42% 75% at 72% 48%, rgba(255, 20, 50, 0.38) 0%, rgba(150, 0, 20, 0.22) 45%, transparent 75%), radial-gradient(30% 60% at 100% 50%, rgba(120, 0, 16, 0.55), transparent 80%); }
+.a6-hero-fondo { max-width: none; }
