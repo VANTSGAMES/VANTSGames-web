@@ -1,31 +1,29 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
-import {
-  ChevronRight,
-  Clapperboard,
-  Cloud,
-  Minus,
-  Send,
-  Sparkles,
-  Trash2,
-  Trophy,
-  User,
-  X,
-  Zap,
-} from "lucide-react";
+import { Minus, SendHorizontal, Trash2, Trophy, Users, X, Zap, type LucideProps } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { pub } from "@/lib/api";
 import { VANTS_LOGO_PNG } from "@/components/ui-vants";
-import {
-  askVantsAssistant,
-  getSuggestedQuestions,
-  type AssistantMessage,
-} from "@/lib/vantsAssistant";
+import { askVantsAssistant, type AssistantMessage } from "@/lib/vantsAssistant";
 import { EVENTO_IA } from "@/lib/panel";
 
 const ROUTE_TOKEN_RE = /(\/(?:perfil(?:\/[a-z-]+)?|ranked|equipos|equipo-vants|sala|comunidad|torneos(?:\/[a-z-]+)?|agenda|bracket|ligas|clips|tienda|nube|entrar|registro|membresias|privacidad|terminos|eula))/g;
 
+/** Quita el formato Markdown simple de las respuestas: `código` sin comillas y **negrita** real. */
 function renderMessageWithRoutes(text: string, onNavigate: () => void) {
+  const limpio = text.replace(/`([^`\n]+)`/g, "$1");
+  return limpio.split(/\*\*([^*\n]+)\*\*/g).map((trozo, i) =>
+    i % 2 === 1 ? (
+      <strong key={i} className="text-white">
+        {renderRoutes(trozo, onNavigate)}
+      </strong>
+    ) : (
+      <span key={i}>{renderRoutes(trozo, onNavigate)}</span>
+    ),
+  );
+}
+
+function renderRoutes(text: string, onNavigate: () => void) {
   const parts = text.split(ROUTE_TOKEN_RE);
   return parts.map((part, idx) => {
     if (part.startsWith("/") && ROUTE_TOKEN_RE.test(part)) {
@@ -63,24 +61,41 @@ function renderMessageWithRoutes(text: string, onNavigate: () => void) {
   });
 }
 
-function SuggestionIcon({ text, index }: { text: string; index: number }) {
-  const low = text.toLowerCase();
-  if (low.includes("vinc") || low.includes("cuenta") || low.includes("faceit") || low.includes("riot") || low.includes("sesión")) {
-    return <User size={15} style={{ color: "#ff2946" }} aria-hidden="true" />;
-  }
-  if (low.includes("torneo") || low.includes("bracket") || low.includes("rank")) {
-    return <Trophy size={15} style={{ color: "#ff2946" }} aria-hidden="true" />;
-  }
-  if (low.includes("clip") || low.includes("insignia")) {
-    return <Clapperboard size={15} style={{ color: "#ff2946" }} aria-hidden="true" />;
-  }
-  if (low.includes("cloud") || low.includes("nube") || low.includes("perfil")) {
-    return <Cloud size={15} style={{ color: "#ff2946" }} aria-hidden="true" />;
-  }
-  const icons = [User, Trophy, Clapperboard, Cloud];
-  const Icon = icons[index % icons.length];
-  return <Icon size={15} style={{ color: "#ff2946" }} aria-hidden="true" />;
+/** Barras sólidas (estadísticas), como en el diseño. */
+function IconoBarras({ size = 17 }: LucideProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <rect x="3" y="11" width="4.5" height="10" rx="1" />
+      <rect x="9.75" y="4" width="4.5" height="17" rx="1" />
+      <rect x="16.5" y="8" width="4.5" height="13" rx="1" />
+    </svg>
+  );
 }
+
+/** Círculo rojo con «?» blanco (ayuda), como en el diseño. */
+function IconoAyuda({ size = 17 }: LucideProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="11" fill="currentColor" />
+      <path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="12" cy="18" r="1.3" fill="#fff" />
+    </svg>
+  );
+}
+
+const IconoTrofeo = (p: LucideProps) => <Trophy {...p} fill="currentColor" />;
+const IconoGente = (p: LucideProps) => <Users {...p} fill="currentColor" />;
+
+/** Sugerencias rápidas del diseño «VANTS AI» (Google Flow). */
+const SUGERENCIAS = [
+  { texto: "Crear torneo", pregunta: "¿Cómo creo un torneo en VANTS?", Icono: IconoTrofeo },
+  { texto: "Analizar estadísticas", pregunta: "¿Cómo analizo mis estadísticas y mi rango?", Icono: IconoBarras },
+  { texto: "Gestionar comunidad", pregunta: "¿Cómo gestiono mi equipo y mi comunidad?", Icono: IconoGente },
+  { texto: "Ayuda", pregunta: "Necesito ayuda con VANTS", Icono: IconoAyuda },
+] as const;
+
+const ROBOT = "img/vants-ai-robot.webp";
+const LOGO_AI = "img/vants-ai-logo.webp";
 
 const WELCOME_MESSAGE: AssistantMessage = {
   id: "welcome",
@@ -92,7 +107,7 @@ const WELCOME_MESSAGE: AssistantMessage = {
 
 export function VantsAiAssistant() {
   const [path] = useLocation();
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -101,7 +116,7 @@ export function VantsAiAssistant() {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const suggestions = useMemo(() => getSuggestedQuestions(path), [path]);
+  const nombre = status === "autenticado" ? (user?.nickname || "").trim().split(/\s+/)[0] : "";
 
   useEffect(() => {
     if (!open) return;
@@ -181,12 +196,7 @@ export function VantsAiAssistant() {
     setLastSource(null);
   };
 
-  const subtitleLabel =
-    lastSource === "firebase_ai_logic"
-      ? "Tu asistente inteligente · Firebase AI"
-      : lastSource === "cloudflare_gemini"
-        ? "Tu asistente inteligente · VANTS AI"
-        : "Tu asistente inteligente";
+  const subtitleLabel = lastSource === "firebase_ai_logic" ? "Tu asistente inteligente · Firebase AI" : "Tu asistente inteligente";
 
   return (
     <>
@@ -209,137 +219,108 @@ export function VantsAiAssistant() {
         <aside
           aria-label="Asistente IA de VANTS GAMES"
           data-testid="vants-ai-assistant-panel"
-          className="v5-ai-panel"
+          className="v5-ai-panel vai"
         >
-          {/* HEADER */}
-          <div className="v5-ai-head">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="v5-ai-head-orb" aria-hidden="true">
-                <img src={pub(VANTS_LOGO_PNG)} alt="" width={22} height={22} />
-              </span>
-              <span className="v5-ai-head-sep" aria-hidden="true" />
-              <div className="min-w-0">
-                <div className="v5-ai-head-title">
-                  VANTS <span style={{ color: "#ff2142" }}>AI</span>
-                </div>
-                <div className="text-[11px] muted truncate">{subtitleLabel}</div>
-              </div>
+          {/* CABECERA */}
+          <div className="vai-head">
+            <img src={pub(LOGO_AI)} alt="" className="vai-logo" width={40} height={36} aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <div className="vai-title">VANTS AI</div>
+              <div className="vai-sub truncate">{subtitleLabel}</div>
             </div>
-            <div className="flex items-center gap-1 shrink-0">
-              {messages.length > 1 && (
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  title="Nueva conversación"
-                  aria-label="Reiniciar conversación"
-                  className="v5-ai-icon-btn"
-                >
-                  <Trash2 size={14} />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                title="Minimizar asistente"
-                aria-label="Minimizar asistente IA"
-                className="v5-ai-icon-btn"
-              >
-                <Minus size={16} />
+            {messages.length > 1 && (
+              <button type="button" onClick={handleReset} title="Nueva conversación" aria-label="Reiniciar conversación" className="vai-icon">
+                <Trash2 size={15} />
               </button>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                title="Cerrar asistente"
-                aria-label="Cerrar asistente IA"
-                data-testid="vants-ai-assistant-close"
-                className="v5-ai-icon-btn"
-              >
-                <X size={16} />
-              </button>
-            </div>
+            )}
+            <button type="button" onClick={() => setOpen(false)} title="Minimizar" aria-label="Minimizar asistente IA" className="vai-icon">
+              <Minus size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              title="Cerrar"
+              aria-label="Cerrar asistente IA"
+              data-testid="vants-ai-assistant-close"
+              className="vai-icon"
+            >
+              <X size={18} />
+            </button>
           </div>
 
           {/* CONVERSACIÓN */}
-          <div ref={scrollRef} className="v5-ai-body">
-            {messages.map((m) => (
-              <div
-                key={m.id}
-                className={m.role === "user" ? "flex justify-end" : "flex items-start gap-2.5 justify-start"}
-              >
-                {m.role === "assistant" && (
-                  <span className="v5-ai-msg-orb" aria-hidden="true">
-                    <img src={pub(VANTS_LOGO_PNG)} alt="" width={16} height={16} />
-                  </span>
-                )}
-                <div className={m.role === "user" ? "v5-ai-bubble-user" : "v5-ai-bubble-bot"}>
-                  {m.role === "assistant"
-                    ? renderMessageWithRoutes(m.text, () => setOpen(false))
-                    : m.text}
+          <div ref={scrollRef} className="vai-body">
+            {messages.map((m) =>
+              m.role === "user" ? (
+                <div key={m.id} className="vai-fila vai-fila-yo">
+                  <div className="vai-burbuja vai-burbuja-yo">{m.text}</div>
                 </div>
-              </div>
-            ))}
-
-            {busy && (
-              <div className="flex items-start gap-2.5 justify-start">
-                <span className="v5-ai-msg-orb" aria-hidden="true">
-                  <img src={pub(VANTS_LOGO_PNG)} alt="" width={16} height={16} />
-                </span>
-                <div className="v5-ai-bubble-bot muted">Pensando respuesta…</div>
-              </div>
+              ) : (
+                <div key={m.id} className="vai-fila">
+                  <img src={pub(ROBOT)} alt="" className="vai-robot" width={58} height={65} aria-hidden="true" />
+                  <div className="vai-burbuja">
+                    {m.id === "welcome" ? (
+                      <>
+                        ¡Hola{nombre ? `, ${nombre}` : ""}! 👋
+                        <br />
+                        ¿En qué puedo ayudarte?
+                      </>
+                    ) : (
+                      renderMessageWithRoutes(m.text, () => setOpen(false))
+                    )}
+                  </div>
+                </div>
+              ),
             )}
-
-            {messages.length <= 1 && !busy && (
-              <div className="grid gap-2 pt-2 min-w-0" style={{ gridTemplateColumns: "minmax(0, 1fr)" }} data-testid="vants-ai-suggestions">
-                <div className="v5-ai-sugg-head">
-                  <Zap size={13} fill="#ff2142" color="#ff2142" aria-hidden="true" />
-                  <span>PREGUNTAS RÁPIDAS</span>
-                  <span className="v5-ai-sugg-line" aria-hidden="true" />
+            {busy && (
+              <div className="vai-fila">
+                <img src={pub(ROBOT)} alt="" className="vai-robot" width={58} height={65} aria-hidden="true" />
+                <div className="vai-burbuja vai-pensando" aria-live="polite">
+                  <span /><span /><span />
+                  <span className="sr-only">Pensando respuesta…</span>
                 </div>
-                {suggestions.map((q, idx) => (
-                  <button
-                    key={q}
-                    type="button"
-                    onClick={() => void sendQuestion(q)}
-                    className="v5-ai-sugg-pill"
-                  >
-                    <span className="shrink-0">
-                      <SuggestionIcon text={q} index={idx} />
-                    </span>
-                    <span className="flex-1 text-left truncate">{q}</span>
-                    <ChevronRight size={14} className="shrink-0 opacity-60" aria-hidden="true" />
-                  </button>
-                ))}
               </div>
             )}
           </div>
 
-          {/* INPUT INFERIOR */}
-          <form onSubmit={handleSubmit} className="v5-ai-foot">
-            <div className="v5-ai-input-pill">
-              <Sparkles size={14} style={{ color: "#ff2142" }} className="shrink-0" aria-hidden="true" />
-              <span className="v5-ai-input-sep" aria-hidden="true" />
-              <input
-                ref={inputRef}
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Escribe tu duda sobre VANTS..."
-                maxLength={600}
-                disabled={busy}
-                data-testid="vants-ai-assistant-input"
-                className="v5-ai-input"
-              />
-            </div>
+          {/* ENTRADA */}
+          <form onSubmit={handleSubmit} className="vai-form">
+            <Zap size={18} className="vai-rayo" fill="currentColor" aria-hidden="true" />
+            <input
+              ref={inputRef}
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="¿Qué necesitas hacer?"
+              aria-label="Escribe tu pregunta para VANTS AI"
+              maxLength={600}
+              disabled={busy}
+              data-testid="vants-ai-assistant-input"
+              className="vai-input"
+            />
             <button
               type="submit"
               disabled={busy || !input.trim()}
               aria-label="Enviar pregunta"
               data-testid="vants-ai-assistant-send"
-              className="v5-ai-send-btn"
+              className="vai-enviar"
             >
-              <Send size={15} />
+              <SendHorizontal size={20} fill="currentColor" />
             </button>
           </form>
+
+          {/* SUGERENCIAS RÁPIDAS */}
+          <div className={`vai-sugs${messages.length > 1 ? " vai-sugs-charla" : ""}`} data-testid="vants-ai-suggestions">
+            <div className="vai-sugs-t">Sugerencias rápidas:</div>
+            <div className="vai-chips">
+              {SUGERENCIAS.map(({ texto, pregunta, Icono }) => (
+                <button key={texto} type="button" className="vai-chip" disabled={busy} onClick={() => void sendQuestion(pregunta)}>
+                  <Icono size={17} aria-hidden="true" />
+                  <span>{texto}</span>
+                </button>
+              ))}
+            </div>
+          </div>
         </aside>
       )}
     </>
