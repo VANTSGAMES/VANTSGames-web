@@ -2,13 +2,15 @@
  * Página de cada juego (/juegos/:slug), traída de nueva.vants.cc (astro/src/components/PaginaJuego.astro)
  * para que viva dentro de vants.cc: portada con buscador, podio, torneos activos, clips y «lo último».
  */
-import { useMemo, useState, type FormEvent } from "react";
+import { lazy, Suspense, useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { pub, type Tournament } from "@/lib/api";
 import { JUEGOS } from "@/lib/juegos";
 import { rangoDeXp } from "@/lib/rangos";
 import { Empty } from "@/components/ui-vants";
+
+const MisEstadisticasJuego = lazy(() => import("./Estadisticas").then((m) => ({ default: m.MisEstadisticasJuego })));
 
 type FilaXp = { pos: number; nick: string; xp: number; pid?: string | null };
 type ClipCom = { id: string; titulo: string | null; juego: string | null; autor: string | null; miniatura: string | null; video?: string | null };
@@ -51,7 +53,7 @@ export default function JuegoPagina() {
     <>
       <nav className="jp-subnav" aria-label={`Secciones de ${j.nombre}`}>
         <div className="wrap jp-subnav-in">
-          {[["Inicio", "#inicio"], ["Torneos", "#torneos"], ["Clips", "#clips"], ["Lo último", "#ultimo"]].map(([t, h]) => (
+          {[["Inicio", "#inicio"], ["Mis estadísticas", "#mis-estadisticas"], ["Torneos", "#torneos"], ["Clips", "#clips"], ["Lo último", "#ultimo"]].map(([t, h]) => (
             <a key={h} href={h}>{t}</a>
           ))}
           <Link href="/rankeds">Ranking</Link>
@@ -104,6 +106,10 @@ export default function JuegoPagina() {
           </div>
         </div>
       </section>
+
+      <Suspense fallback={null}>
+        <MisEstadisticasJuego slug={j.slug} />
+      </Suspense>
 
       <section className="wrap jp-dos">
         <div id="torneos" className="jp-panel">

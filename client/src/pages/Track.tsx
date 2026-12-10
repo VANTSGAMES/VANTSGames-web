@@ -1,9 +1,12 @@
 import { lazy, Suspense, useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams } from "wouter";
 import { useApi } from "@/lib/useApi";
+import { useAuth } from "@/lib/auth";
 import { pub, type Tournament } from "@/lib/api";
 import { JUEGOS, ordenarJuegos, torneosPorJuego, type DefJuego, type OrdenJuegos } from "@/lib/juegos";
 import { rangoDeXp } from "@/lib/rangos";
+
+const MisEstadisticasJuego = lazy(() => import("./Estadisticas").then((m) => ({ default: m.MisEstadisticasJuego })));
 
 /**
  * VANTS TRACK (/track y /track/:juego), con el diseño del Figma «Game Tracker»
@@ -163,6 +166,8 @@ function Portada() {
 type FilaPodio = { nick: string; sub: string; valor: string; avatar?: string | null; icono?: string | null; pid?: string | null };
 
 function TrackerJuego({ j }: { j: DefJuego }) {
+  const { status } = useAuth();
+  const autenticado = status === "autenticado";
   const esValo = j.slug === "valorant";
   const ranking = useApi<{ xp: FilaXp[] }>(esValo ? null : "/int/ranking");
   const valo = useApi<{ jugadores: FilaValo[] }>(esValo ? "/int/valorant/ranking" : null);
@@ -180,7 +185,7 @@ function TrackerJuego({ j }: { j: DefJuego }) {
     <>
       <nav className="jp-subnav tk-subnav" aria-label={`Secciones de ${j.nombre}`}>
         <div className="wrap jp-subnav-in">
-          {[["Inicio", "#inicio"], ["Estadísticas", "#estadisticas"], ["Clasificación", "#clasificacion"], ["Clips", "#clips"], ["Lo último", "#ultimo"], ["Tu perfil", "#perfil"]].map(([t, h], i) => (
+          {[["Inicio", "#inicio"], ["Mis estadísticas", "#mis-estadisticas"], ["Clasificación", "#estadisticas"], ["Clips", "#clips"], ["Lo último", "#ultimo"]].map(([t, h], i) => (
             <a key={h} href={h} className={i === 0 ? "on" : undefined}>{t}</a>
           ))}
         </div>
@@ -221,6 +226,10 @@ function TrackerJuego({ j }: { j: DefJuego }) {
           </div>
         </div>
       </section>
+
+      <Suspense fallback={null}>
+        <MisEstadisticasJuego slug={j.slug} />
+      </Suspense>
 
       <section className="wrap jp-dos">
         <div id="estadisticas" className="jp-panel" data-testid="track-tabla">
@@ -288,7 +297,7 @@ function TrackerJuego({ j }: { j: DefJuego }) {
         </div>
       </section>
 
-      <Funciones j={j} />
+      {autenticado ? null : <Funciones j={j} />}
       <Cta />
     </>
   );

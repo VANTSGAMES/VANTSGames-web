@@ -15,6 +15,7 @@ import { Section } from "@/components/ui-vants";
 import { PanelFaceit, useYo, type Partida } from "./PerfilFaceit";
 import { PanelValorantPerfil } from "./Juegos";
 import { PanelFortnite, useCuentaEpic } from "@/components/Fortnite";
+import { useAuth } from "@/lib/auth";
 import { useApi } from "@/lib/useApi";
 import { JUEGOS } from "@/lib/juegos";
 import { pub } from "@/lib/api";
@@ -208,5 +209,105 @@ export function EstadisticasCircuito() {
         </div>
       </section>
     </div>
+  );
+}
+
+function EstadisticasCs2Juego() {
+  const yo = useYo();
+  const faceit = yo.data?.faceit ?? null;
+  const e = faceit?.estadisticas ?? null;
+  const cifras: [ReactNode, string][] = [
+    [<>{fmt(e?.partidas)}</>, "Partidas de CS2 · FACEIT"],
+    [<>{fmt(e?.winrate, " %")}</>, "Victorias en CS2"],
+    [<>{fmt(e?.kd)}</>, "K/D medio en CS2"],
+    [<>{fmt(e?.racha)}</>, "Racha actual"],
+  ];
+  return (
+    <Section id="mis-estadisticas" eyebrow="Counter-Strike 2 · FACEIT" title={<>CS2 con <span style={{ color: "var(--rojo)" }}>FACEIT</span></>} more={{ to: "/track/mis-estadisticas", label: "Ver todas mis estadísticas" }}>
+      <div className="grid gap-4" data-testid="juego-stats-cs2">
+        {yo.data?.faceit_vinculado && (
+          <div className="a4-cifras">
+            {cifras.map(([v, l], i) => (
+              <div key={i} className="a4-cifra"><div className="a4-cifra-n">{v}</div><div className="small muted">{l}</div></div>
+            ))}
+          </div>
+        )}
+        <PanelFaceit />
+        {e && e.recientes.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 items-center" data-testid="stats-recientes">
+            <span className="small muted mr-2">Últimos resultados</span>
+            {e.recientes.map((w, i) => <span key={i} className={"tag " + (w ? "tag-ok" : "tag-rojo")}>{w ? "V" : "D"}</span>)}
+          </div>
+        )}
+        {faceit && <HistorialPartidas partidas={faceit.partidas} />}
+      </div>
+    </Section>
+  );
+}
+
+/** Estadísticas reales del jugador para un juego concreto (/juegos/:slug y /track/:juego). */
+export function MisEstadisticasJuego({ slug }: { slug: string }) {
+  const { status } = useAuth();
+  const autenticado = status === "autenticado";
+  const j = JUEGOS.find((x) => x.slug === slug);
+  const epic = useCuentaEpic(autenticado && slug === "fortnite");
+
+  if (!j) return null;
+
+  if (!autenticado) {
+    return (
+      <Section id="mis-estadisticas" eyebrow={`Tus números · ${j.label}`} title={<>Mis estadísticas de <span style={{ color: "var(--rojo)" }}>{j.label}</span></>}>
+        <div className="panel panel-pad flex flex-wrap items-center justify-between gap-4" data-testid="juego-stats-guest">
+          <div className="grid gap-1">
+            <div className="font-semibold text-white">Conecta tu cuenta para ver tus estadísticas reales de {j.nombre}</div>
+            <p className="small muted">Inicia sesión y vincula FACEIT, Riot/VantsTracker o Epic Games para seguir tu progreso en vivo.</p>
+          </div>
+          <Link href="/entrar" className="btn btn-rojo btn-sm">Iniciar sesión</Link>
+        </div>
+      </Section>
+    );
+  }
+
+  if (slug === "valorant") {
+    return (
+      <Section id="mis-estadisticas" eyebrow="VALORANT · Riot Games" title={<>Progreso de <span style={{ color: "var(--rojo)" }}>VALORANT</span></>} more={{ to: "/track/mis-estadisticas", label: "Ver todas mis estadísticas" }}>
+        <div className="grid gap-4" data-testid="juego-stats-valorant">
+          <PanelValorantPerfil />
+          <p className="small muted">Conecta tu Riot ID para activar rango, RR y estadísticas: <Link href="/perfil/cuentas" className="link-arrow">Cuentas vinculadas →</Link></p>
+        </div>
+      </Section>
+    );
+  }
+
+  if (slug === "cs2") {
+    return <EstadisticasCs2Juego />;
+  }
+
+  if (slug === "fortnite") {
+    return (
+      <Section id="mis-estadisticas" eyebrow="Fortnite · Epic Games" title="Fortnite" more={{ to: "/track/mis-estadisticas", label: "Ver todas mis estadísticas" }}>
+        <div data-testid="juego-stats-fortnite">
+          {epic.isLoading ? <div className="panel panel-pad"><div className="sk" style={{ height: 120 }} /></div> : <PanelFortnite c={epic.data} propio />}
+        </div>
+      </Section>
+    );
+  }
+
+  return (
+    <Section id="mis-estadisticas" eyebrow={`${j.nombre} · VANTS Track`} title={<>Tus estadísticas de <span style={{ color: "var(--rojo)" }}>{j.label}</span></>} more={{ to: "/track/mis-estadisticas", label: "Ver todas mis estadísticas" }}>
+      <div className="panel panel-pad flex flex-wrap items-center justify-between gap-4" data-testid={"juego-stats-" + slug}>
+        <div className="grid gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-white">Integración directa para {j.nombre}</span>
+            <span className="tag">Próximamente</span>
+          </div>
+          <p className="small muted">Tus torneos y XP del circuito ya suman en tu rango VANTS. Puedes ver tus cuentas vinculadas de VALORANT, CS2 y Fortnite en Mis estadísticas.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/track/mis-estadisticas" className="btn btn-rojo btn-sm">Mis estadísticas</Link>
+          <Link href="/perfil/cuentas" className="btn btn-sm">Vincular cuentas</Link>
+        </div>
+      </div>
+    </Section>
   );
 }
