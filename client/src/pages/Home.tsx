@@ -9,6 +9,10 @@ import { torneosPorJuego } from "@/lib/juegos";
 import { MARCAS_VANTS } from "@/lib/marcas";
 import { CATALOGO_VANTS } from "@/lib/tiendaCatalogo";
 import { VANTS_LOGO_PNG } from "@/components/ui-vants";
+import { ArrowRight, Crosshair, Gamepad2, Radio, Send, Trophy, Users } from "lucide-react";
+import { EmblemaRango } from "@/components/EmblemaRango";
+import { RANGOS } from "@/lib/rangos";
+import { abrirAsistente, cifraCorta, useCifrasGlobales, useRangoVants, type Cifra } from "@/lib/panel";
 
 /* ============================================================
    Portada VANTS · v5 (estilo "arena de país")
@@ -360,11 +364,134 @@ function HeroInvitado({ equipos, jugadores, torneos, cargando, directos }: { equ
 }
 
 /* ---------- Dashboard del jugador (autenticado) ---------- */
-const TARJETAS = [
-  { t: "Buscar ranked", s: "Sube en la escalera de rangos", href: "/rankeds", img: "img/juegos/valorant.webp" },
-  { t: "Torneos", s: "Bracket en vivo y resultados", href: "/torneos", img: "img/juegos/cs2.webp" },
-  { t: "Buscar equipo", s: "O raide un hueco en la sala", href: "/comunidad/lfg", img: "img/juegos/wildrift.webp" },
+const ACCIONES = [
+  { t: "Buscar ranked", s: "Sube en la escalera de rangos", href: "/rankeds", img: "img/juegos/valorant.webp", Icono: Crosshair },
+  { t: "Torneos", s: "Bracket en vivo y resultados", href: "/torneos", img: "img/juegos/cs2.webp", Icono: Trophy },
+  { t: "Buscar equipo", s: "Forma tu escuadra y entra a los brackets", href: "/comunidad/lfg", img: "img/juegos/wildrift.webp", Icono: Users },
 ];
+
+function CifraTile({ c, etiqueta, Icono, tono, extra }: { c: Cifra; etiqueta: string; Icono: typeof Trophy; tono: string; extra?: string }) {
+  return (
+    <div className={"pv-cifra pv-tono-" + tono}>
+      <span className="pv-cifra-ico" aria-hidden><Icono size={20} strokeWidth={2.2} /></span>
+      <span className="pv-cifra-num num">{c.cargando ? "…" : cifraCorta(c.valor)}</span>
+      <span className="pv-cifra-lbl">{etiqueta}</span>
+      {extra && <span className="pv-cifra-extra">{extra}</span>}
+    </div>
+  );
+}
+
+/** Cifras reales del circuito: jugadores, torneos, equipos y canales en directo. */
+function EstadisticasGlobales() {
+  const c = useCifrasGlobales();
+  return (
+    <div className="pv-card pv-a-stats" data-testid="home-estadisticas">
+      <h2 className="pv-card-t"><span className="pv-barras" aria-hidden><i /><i /><i /></span>Estadísticas globales</h2>
+      <div className="pv-cifras">
+        <CifraTile c={c.jugadores} etiqueta="Jugadores" Icono={Gamepad2} tono="rojo" />
+        <CifraTile c={c.torneos} etiqueta="Torneos" Icono={Trophy} tono="oro" />
+        <CifraTile c={c.equipos} etiqueta="Equipos" Icono={Users} tono="azul" />
+        <CifraTile c={c.enDirecto} etiqueta="En directo" Icono={Radio} tono="verde" extra="Twitch y Kick" />
+      </div>
+    </div>
+  );
+}
+
+/** Asistente VANTS IA dentro del panel: la pregunta se abre en el chat flotante (Gemini). */
+function PanelIA({ nick }: { nick: string }) {
+  const [texto, setTexto] = useState("");
+  const chips: { t: string; Icono: typeof Trophy; accion: () => void }[] = [
+    { t: "Crear torneo", Icono: Trophy, accion: () => abrirAsistente("¿Cómo creo mi torneo y lo transmito?") },
+    { t: "Analizar stats", Icono: Gamepad2, accion: () => abrirAsistente("Analiza mis estadísticas y dime en qué mejorar") },
+    { t: "Gestionar equipo", Icono: Users, accion: () => abrirAsistente("¿Cómo creo o gestiono mi equipo?") },
+    { t: "Ayuda", Icono: Crosshair, accion: () => abrirAsistente() },
+  ];
+  return (
+    <div className="pv-card pv-ia pv-a-ia" data-testid="home-ia">
+      <div className="pv-ia-cab">
+        <img src={pub(VANTS_LOGO_PNG)} alt="" aria-hidden width={34} height={34} />
+        <div><div className="pv-ia-nombre">VANTS IA</div><div className="pv-ia-sub">Tu asistente inteligente</div></div>
+      </div>
+      <div className="pv-ia-chat">
+        <div className="pv-ia-burbuja">Hola, {nick} 👋<br />¿En qué te ayudo hoy?</div>
+      </div>
+      <form className="pv-ia-form" onSubmit={(e) => { e.preventDefault(); abrirAsistente(texto); setTexto(""); }}>
+        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Pregunta algo o busca un torneo…" aria-label="Pregunta a VANTS IA" maxLength={500} />
+        <button type="submit" aria-label="Enviar a VANTS IA"><Send size={16} /></button>
+      </form>
+      <div className="pv-ia-chips">
+        {chips.map(({ t, Icono, accion }) => (
+          <button key={t} type="button" onClick={accion}><Icono size={13} aria-hidden /> {t}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Los rangos VANTS con su emblema; el del jugador, destacado. */
+function RangosCompetitivos() {
+  const { estado } = useRangoVants();
+  return (
+    <div className="pv-card pv-a-rangos" data-testid="home-rangos">
+      <div className="pv-card-cab">
+        <h2 className="pv-card-t"><Trophy size={15} aria-hidden /> Rangos competitivos</h2>
+        <Link href="/rankeds" className="pv-ver">Ver todos <ArrowRight size={13} aria-hidden /></Link>
+      </div>
+      <div className="pv-rangos">
+        {RANGOS.map((r) => (
+          <Link key={r.code} href="/rankeds" className={"pv-rango" + (estado?.actual.code === r.code ? " actual" : "")} title={r.lema}>
+            <EmblemaRango code={r.code} size={44} />
+            <span>{r.nombre}</span>
+          </Link>
+        ))}
+      </div>
+      {estado && (
+        <div className="pv-mi-rango">
+          <span>Tu rango: <b style={{ color: estado.actual.color }}>{estado.actual.nombre}</b></span>
+          <span className="pv-barra" aria-hidden><i style={{ width: Math.round(estado.progreso * 100) + "%", background: estado.actual.color }} /></span>
+          <span className="num">{estado.siguiente ? Math.round(estado.progreso * 100) + "% a " + estado.siguiente.nombre : "Rango máximo"}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const ESTADO_TORNEO: Record<string, string> = { live: "En vivo", ongoing: "En vivo", upcoming: "Próximo", open: "Inscripciones", finished: "Finalizado" };
+
+/** Torneos del circuito (los dos primeros de /api/tournaments). */
+function TorneosDestacados() {
+  const q = useApi<{ data?: { items?: Tournament[] } }>("/api/tournaments");
+  const items = (q.data?.data?.items || []).slice(0, 2) as any[];
+  return (
+    <div className="pv-card pv-a-torneos" data-testid="home-torneos-destacados">
+      <div className="pv-card-cab">
+        <h2 className="pv-card-t"><Trophy size={15} aria-hidden /> Torneos destacados</h2>
+        <Link href="/torneos" className="pv-ver">Ver todos <ArrowRight size={13} aria-hidden /></Link>
+      </div>
+      <div className="pv-torneos">
+        {q.isLoading && <div className="pv-vacio">Cargando torneos…</div>}
+        {!q.isLoading && !items.length && <div className="pv-vacio">Inscripciones de la Temporada S4 próximamente.</div>}
+        {items.map((t) => {
+          const vivo = t.estado === "live" || t.estado === "ongoing";
+          return (
+            <Link key={t.slug} href={"/torneos/" + t.slug} className="pv-torneo">
+              <span className="pv-torneo-art" aria-hidden>
+                <img src={pub(t.logo_url || "img/home-trofeo.webp")} alt="" loading="lazy" />
+                <b>VANTS</b>
+              </span>
+              <span className="pv-torneo-info">
+                <span className={"pv-chip" + (vivo ? " vivo" : "")}>{ESTADO_TORNEO[t.estado] || t.estado}</span>
+                <span className="pv-torneo-n">{t.nombre}</span>
+                <span className="pv-torneo-m">{[t.game?.nombre, t.formato, t.max_teams ? t.max_teams + " equipos" : null].filter(Boolean).join(" · ")}</span>
+              </span>
+              <span className="pv-torneo-cta">{vivo ? "Ver directo" : "Ver torneo"}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 function Dashboard() {
   const { user } = useAuth();
@@ -377,19 +504,22 @@ function Dashboard() {
   ];
 
   return (
-    <section className="wrap py-10 md:py-14" data-testid="home-dash">
-      <div className="a5-dash">
-        <HeroSaludo nick={nick} slides={banners} />
-
-        <div className="a5-dash-cards">
-          {TARJETAS.map((c) => (
-            <Link key={c.href} href={c.href} className="a5-card">
-              <img src={pub(c.img)} alt="" aria-hidden loading="lazy" />
-              <span className="a5-card-t">{c.t}</span>
-              <span className="a5-card-s">{c.s}</span>
-            </Link>
-          ))}
-        </div>
+    <section className="wrap py-8 md:py-10" data-testid="home-dash">
+      <div className="pv-grid">
+        <div className="pv-a-hero"><HeroSaludo nick={nick} slides={banners} /></div>
+        <EstadisticasGlobales />
+        {ACCIONES.map(({ t, s, href, img, Icono }, k) => (
+          <Link key={href} href={href} className={"pv-card pv-accion pv-a-c" + (k + 1)}>
+            <img src={pub(img)} alt="" aria-hidden loading="lazy" />
+            <span className="pv-accion-ico" aria-hidden><Icono size={30} strokeWidth={2} /></span>
+            <span className="pv-accion-t">{t}</span>
+            <span className="pv-accion-s">{s}</span>
+            <ArrowRight className="pv-accion-flecha" size={18} aria-hidden />
+          </Link>
+        ))}
+        <PanelIA nick={user?.nickname || "jugador"} />
+        <RangosCompetitivos />
+        <TorneosDestacados />
       </div>
     </section>
   );

@@ -2,36 +2,56 @@ export interface NavLink { label: string; to: string; hint?: string; privado?: b
 export interface NavGroup { label: string; base: string; links: NavLink[] }
 
 /**
- * Navegación superior estilo circuito (v5): EXPLORAR, JUGAR (desplegable),
- * SOCIAL, RANKING, MIEMBROS y PATROCINANTES.
- * Las rutas privadas (Torneos, Clips, Planes, Tienda) llevan `privado: true`
- * y solo se muestran con la sesión iniciada.
+ * Navegación superior con sesión (panel VANTS): Inicio, Torneos, Estadísticas, Clips, Comunidad,
+ * Marketplace, Soporte y VANTS Pro. Los grupos con `links` se abren como desplegable.
+ * Las rutas privadas (Torneos, Clips, Planes, Tienda) llevan `privado: true` en los desplegables.
  */
 export const NAV: NavGroup[] = [
-  { label: "Explorar", base: "/", links: [] },
+  { label: "Inicio", base: "/", links: [] },
   {
-    label: "Jugar",
+    label: "Torneos",
     base: "/torneos",
     links: [
       { label: "Torneos", to: "/torneos", hint: "Bracket en vivo", privado: true },
+      { label: "Crear torneo", to: "/torneos/crear", hint: "Organiza y transmite", privado: true },
+      { label: "Agenda", to: "/agenda", hint: "Partidos en directo y próximos" },
+      { label: "Resultados", to: "/resultados", hint: "Últimos resultados oficiales" },
       { label: "Rangos", to: "/rankeds", hint: "Escalera por XP" },
       { label: "Equipos", to: "/equipos", hint: "Plantillas del circuito" },
-      { label: "VANTS PC", to: "/clipper", hint: "PC, Clipper y Android" },
-      { label: "Track", to: "/track", hint: "Stats de 5 juegos" },
     ],
   },
   {
-    label: "Social",
+    label: "Estadísticas",
+    base: "/track",
+    links: [
+      { label: "Mis estadísticas", to: "/track/mis-estadisticas", hint: "Tus partidas reales" },
+      { label: "VANTS Track", to: "/track", hint: "Stats de 5 juegos" },
+      { label: "Ranking", to: "/ranking", hint: "ELO, K/D y XP" },
+      { label: "Miembros", to: "/sala", hint: "Jugadores del circuito" },
+    ],
+  },
+  {
+    label: "Clips",
+    base: "/clips",
+    links: [
+      { label: "Clips", to: "/clips", hint: "Jugadas y biblioteca", privado: true },
+      { label: "VANTS PC", to: "/clipper", hint: "PC, Clipper y Android" },
+    ],
+  },
+  {
+    label: "Comunidad",
     base: "/comunidad",
     links: [
       { label: "Comunidad", to: "/comunidad", hint: "Directos y actividad" },
-      { label: "Clips", to: "/clips", hint: "Jugadas y biblioteca", privado: true },
       { label: "Buscar equipo", to: "/comunidad/lfg", hint: "Encuentra compañeros" },
+      { label: "Eventos", to: "/comunidad/eventos", hint: "Showmatches y RSVP" },
+      { label: "Noticias", to: "/noticias", hint: "Anuncios oficiales" },
+      { label: "Patrocinantes", to: "/patrocinadores", hint: "Marcas del circuito" },
     ],
   },
-  { label: "Ranking", base: "/rankeds", links: [] },
-  { label: "Miembros", base: "/sala", links: [] },
-  { label: "Patrocinantes", base: "/patrocinadores", links: [] },
+  { label: "Marketplace", base: "/tienda", links: [] },
+  { label: "Soporte", base: "/perfil/soporte", links: [] },
+  { label: "VANTS Pro", base: "/membresias", links: [] },
 ];
 
 /** Barra simple para visitantes sin sesión (las rutas privadas piden iniciar sesión al entrar). */

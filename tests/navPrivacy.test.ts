@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { NAV, PERFIL_LINKS } from "../client/src/lib/nav";
 
-test("NAV v5 expone Explorar, Jugar, Social, Ranking, Miembros y Patrocinantes; rutas privadas solo con privado:true", () => {
+test("NAV del panel expone Inicio, Torneos, Estadísticas, Clips, Comunidad, Marketplace, Soporte y VANTS Pro; rutas privadas solo con privado:true", () => {
   const forbidden = ["/clips", "/membresias", "/tienda"];
 
   // Sin sesión no se expone ninguna ruta privada (los enlaces marcados privado:true se filtran en el Header).
@@ -25,23 +25,21 @@ test("NAV v5 expone Explorar, Jugar, Social, Ranking, Miembros y Patrocinantes; 
   assert.deepEqual(
     NAV.map((g) => ({ label: g.label, base: g.base, sublinks: g.links.length })),
     [
-      { label: "Explorar", base: "/", sublinks: 0 },
-      { label: "Jugar", base: "/torneos", sublinks: 5 },
-      { label: "Social", base: "/comunidad", sublinks: 3 },
-      { label: "Ranking", base: "/rankeds", sublinks: 0 },
-      { label: "Miembros", base: "/sala", sublinks: 0 },
-      { label: "Patrocinantes", base: "/patrocinadores", sublinks: 0 },
+      { label: "Inicio", base: "/", sublinks: 0 },
+      { label: "Torneos", base: "/torneos", sublinks: 6 },
+      { label: "Estadísticas", base: "/track", sublinks: 4 },
+      { label: "Clips", base: "/clips", sublinks: 2 },
+      { label: "Comunidad", base: "/comunidad", sublinks: 5 },
+      { label: "Marketplace", base: "/tienda", sublinks: 0 },
+      { label: "Soporte", base: "/perfil/soporte", sublinks: 0 },
+      { label: "VANTS Pro", base: "/membresias", sublinks: 0 },
     ],
-    "NAV v5 debe ser exactamente Explorar, Jugar (5 sublinks), Social (3 sublinks), Ranking, Miembros y Patrocinantes",
+    "NAV del panel: Inicio, Torneos, Estadísticas, Clips, Comunidad, Marketplace, Soporte y VANTS Pro",
   );
-  const jugar = NAV.find((g) => g.label === "Jugar")!;
-  const social = NAV.find((g) => g.label === "Social")!;
-  assert.equal(jugar.links.some((l) => l.to === "/comunidad/lfg"), false, "Buscar equipo no debe seguir en Jugar");
-  assert.deepEqual(
-    social.links.map((l) => l.to),
-    ["/comunidad", "/clips", "/comunidad/lfg"],
-    "Social debe incluir Comunidad, Clips y Buscar equipo en su desplegable",
-  );
+  const comunidad = NAV.find((g) => g.label === "Comunidad")!;
+  assert.ok(comunidad.links.some((l) => l.to === "/comunidad/lfg"), "Buscar equipo sigue en Comunidad");
+  assert.ok(NAV.flatMap((g) => g.links).some((l) => l.to === "/sala"), "Miembros sigue accesible");
+  assert.ok(NAV.flatMap((g) => g.links).some((l) => l.to === "/patrocinadores"), "Patrocinantes sigue accesible");
 });
 
 test("PERFIL_LINKS mantiene solo Mi perfil, Estadísticas, Planes, Créditos e Insignias y logros", () => {
