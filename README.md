@@ -4,6 +4,85 @@
 
 Plataforma competitiva oficial de **VANTS GAMES** en **[https://vants.cc](https://vants.cc)**: circuito de 9 juegos competitivos (VALORANT, Counter-Strike 2, Fortnite, EA SPORTS FC 27, Warzone, Free Fire, League of Legends, Wild Rift y Mobile Legends), **Rangos VANTS** de 9 niveles con emblemas metálicos/3D, **Top 100 Jugadores**, hub **Social (`CONNECT.`)**, directorio **Miembros (`DOMINATE.`)**, **Patrocinantes**, **VANTS PC + Android** (`/clipper`), **VANTS Track** (`/track`), perfiles públicos con insignias 3D y **VANTS Control / AI Gateway**.
 
+<!-- ecosistema-vants:inicio -->
+## Ecosistema VANTS
+
+Estás en **`VANTSGAMES/VANTSGames-web`** (en rojo en el diagrama). Todos los productos se llaman **VANTS** o **VANTS GAMES**.
+
+```mermaid
+flowchart LR
+  jug(["Jugadores"])
+  subgraph PC["En el PC o el móvil"]
+    desktop["VANTS PC · Windows<br/>VANTS-desktop"]
+    clipper["VANTS Clipper<br/>VANTS-Clipper"]
+    mobile["VANTS Android<br/>VANTSmobile"]
+  end
+  subgraph NUBE["Cloudflare"]
+    web["vants.cc + int.vants.cc<br/>VANTSGames-web"]
+    core["ai.vants.cc · gateway<br/>vantscore"]
+    bot["Bot Discord · bot.vants.cc<br/>VANTS-Bus"]
+    cloud["clips.vants.cc<br/>VANTScloud"]
+    faceit["Webhook FACEIT<br/>VANTS-faceit-webhook"]
+    bus[("vants-bus<br/>bus de eventos")]
+    d1[("D1 vants-db")]
+  end
+  subgraph APARTE["Proyectos aparte"]
+    studio["servicios.vants.cc<br/>VANTSstudio"]
+    track["VANTS Track<br/>VANTStrack"]
+  end
+  releases["Descargas<br/>Vants-Releases"]
+  store["Microsoft Store"]
+  discord["Discord"]
+  fit["FACEIT"]
+
+  jug --> desktop & web & mobile & discord
+  clipper -.->|va dentro del instalador| desktop
+  desktop -->|tag vX.Y.Z| releases
+  clipper -->|tag clipper-vX.Y.Z| releases
+  releases -->|descarga y auto-actualización| desktop
+  desktop -.->|paquete MSIX| store
+  desktop -->|login, Shield, perfiles| web
+  desktop & clipper -->|subir clips| cloud
+  cloud --> web
+  mobile --> web
+  web --> d1
+  web -->|consola IA| core
+  core <--> bus
+  bot <--> bus
+  bot <--> discord
+  fit --> faceit --> bus
+  faceit --> d1
+
+  classDef actual fill:#dc2626,stroke:#fff,color:#fff,stroke-width:2px
+  class web actual
+```
+
+| Repositorio | Qué es | Dónde corre | Cómo se publica |
+| --- | --- | --- | --- |
+| **[`VANTSGAMES/VANTSGames-web`](https://github.com/VANTSGAMES/VANTSGames-web)** | Web oficial y API: torneos, perfiles, clips, VANTS Control | vants.cc · int.vants.cc (Workers `vants` y `vants-integraciones`) | Push a `main` → despliega vants.cc |
+| [`VANTSGAMES/VANTS-desktop`](https://github.com/VANTSGAMES/VANTS-desktop) | VANTS PC: app de escritorio para Windows (Electron), incluye VANTS Clipper y VANTS Shield | PC del jugador (`VANTS.exe`) | Tag `vX.Y.Z` → instalador en Vants-Releases · MSIX a mano en Partner Center |
+| [`VANTSGAMES/VANTS-Clipper`](https://github.com/VANTSGAMES/VANTS-Clipper) | VANTS Clipper: Instant Replay F8, clips y Shorts (Python) | PC del jugador, dentro de VANTS PC | Tag `vX.Y.Z` → `clipper-vX.Y.Z` en Vants-Releases |
+| [`feispla/Vants-Releases`](https://github.com/feispla/Vants-Releases) | Descargas públicas: instaladores, `latest.yml` y checksums | GitHub Releases | Lo rellenan los workflows de VANTS-desktop y VANTS-Clipper |
+| [`feispla/vantscore`](https://github.com/feispla/vantscore) | VANTS AI: consola multiagente y AI Gateway | ai.vants.cc · gateway.vants.cc | Push a `main` → despliega ai.vants.cc |
+| [`VANTSGAMES/VANTS-Bus`](https://github.com/VANTSGAMES/VANTS-Bus) | Bot de Discord `vantsbot` conectado al bus de eventos | bot.vants.cc | Push a `main` → Cloudflare Workers Builds |
+| [`feispla/VANTScloud`](https://github.com/feispla/VANTScloud) | Almacén de clips de VANTS PC y Clipper | clips.vants.cc (`vants-clipper-cloud`) | Push a `main` que toque `src/` → despliega |
+| [`VANTSGAMES/VANTS-faceit-webhook`](https://github.com/VANTSGAMES/VANTS-faceit-webhook) | Recibe los webhooks de FACEIT y los pasa al bus | vants.cc/api/webhooks/faceit | Push a `main` → despliega |
+| [`feispla/VANTSmobile`](https://github.com/feispla/VANTSmobile) | VANTS Android nativa (Kotlin + Compose) | Móvil Android (`com.vants.app`) | CI de GitHub genera el APK |
+| [`feispla/VANTSstudio`](https://github.com/feispla/VANTSstudio) | Web de servicios (creación web, soporte, asistente 24/7) | servicios.vants.cc (`vants-servicios`) | `npm run deploy` a mano |
+| [`feispla/VANTStrack`](https://github.com/feispla/VANTStrack) | VANTS Track: prototipo de tracker y perfil del jugador | Local (`node server.js`) | Sin despliegue automático |
+
+**Nombres antiguos.** GitHub redirige los nombres viejos, pero usa siempre el actual:
+
+| Antes | Ahora |
+| --- | --- |
+| `VANTSGAMES/banter`, «Banter» | `VANTSGAMES/VANTS-desktop` · **VANTS PC** |
+| `VANTSGAMES/VANTS-Bus`, `VANTSGAMES/vants-bus` | `VANTSGAMES/VANTS-Bus` (Worker `vantsbot`) |
+| `feispla/VANTSmobile` | `feispla/VANTSmobile` |
+| `feispla/Clipper-Releases` | `feispla/VANTScloud` (los instaladores de Clipper están en `feispla/Vants-Releases`) |
+| `feispla/VANTS-servicios` | `feispla/VANTSstudio` |
+| WinGet `VANTSGAMES.Banter` | WinGet `VANTSGAMES.VANTS` |
+<!-- ecosistema-vants:fin -->
+
 ---
 
 ## Arquitectura Global del Ecosistema VANTS (Para Trabajadores IA)
@@ -30,7 +109,7 @@ flowchart TB
   end
 
   subgraph Clients["Apps & Terceros"]
-    PC["VANTS PC v1.4.2 (Electron)\nMicrosoft Store (In review) + WinGet"]
+    PC["VANTS PC v1.6.0 (Electron)\nMicrosoft Store (en certificación)"]
     And["VANTS Android APK\nvants.cc/clipper#android"]
     Ext["Discord · FACEIT · Steam · Epic · Riot\nTwitch · Kick · YouTube · TikTok (In review) · UptimeRobot"]
   end
@@ -61,12 +140,12 @@ flowchart TB
 | **Web + API principal (`vants`)** | `https://vants.cc` | `VANTSGAMES/VANTSGames-web` (`client/`) | Activo (CI `web-deploy.yml`) |
 | **Integraciones (`vants-integraciones`)** | `https://int.vants.cc` · `/int/*` | `VANTSGAMES/VANTSGames-web` (`integraciones/`) | Activo (CI `integraciones-deploy.yml`) |
 | **AI Gateway + Consola (`vants-ai-gateway` / `vants-ai`)** | `https://gateway.vants.cc` · `https://vants.cc/ai/` | `feispla/vantscore` | Activo (Auto-Judge + `gemini-flash-lite-latest`) |
-| **Bot de Discord (`vantsbot`)** | `https://bot.vants.cc` | `VANTSGAMES/VANTSbot-cf` | Activo (Cloudflare Workers Builds) |
+| **Bot de Discord (`vantsbot`)** | `https://bot.vants.cc` | `VANTSGAMES/VANTS-Bus` | Activo (Cloudflare Workers Builds) |
 | **Funciones / Linker (`vants-functions`)** | `https://fn.vants.cc` | Cloudflare Worker | Activo (TikTok `In review`) |
 | **Bus de eventos (`vants-bus`)** | `https://bus.vants.cc` | Cloudflare Worker | Activo |
 | **Tiempo real de torneos (`vants-recursos`)** | `/api/torneos-live/*` | Cloudflare Worker | Activo |
-| **App Escritorio (`VANTS PC v1.4.2`)** | `https://vants.cc/clipper` | `VANTSGAMES/VANTS-desktop` → `feispla/Vants-Releases` | `v1.4.2` publicado · Microsoft Store `In review` |
-| **App Android (`com.vants.app`)** | `https://vants.cc/clipper#android` | `feispla/App-Android` | Activo |
+| **App Escritorio (`VANTS PC v1.6.0`)** | `https://vants.cc/clipper` | `VANTSGAMES/VANTS-desktop` → `feispla/Vants-Releases` | `v1.6.0` publicado · Microsoft Store en certificación |
+| **App Android (`com.vants.app`)** | `https://vants.cc/clipper#android` | `feispla/VANTSmobile` | Activo |
 | **Entorno Preview (aislado)** | `https://preview.vants.cc` · `/gateway/` | `VANTSGames-web` + `vantscore` | Aislado (sin bindings de producción) |
 
 ---
@@ -109,7 +188,7 @@ sequenceDiagram
 - **Social (`/comunidad` — [`Comunidad.tsx`](./client/src/pages/Comunidad.tsx)):** hero oscuro/carmesí `CONNECT.` (`social-connect-hero.jpg`), pestañas `EN VIVO` / `MIS CLIPS` (privado con `AuthGate`) / `TORNEOS` / `TIENDA`, tarjetas de directos con portada VANTS PNG cuando están offline y captura real en vivo, tarjetas *Comunidad Activa* (avatares reales) + *Últimos Clips* (comunidad + YouTube) y banner *Únete a nuestro Discord*.
 - **Miembros (`/sala` — [`Sala.tsx`](./client/src/pages/Sala.tsx) + [`PerfilPublico.tsx`](./client/src/pages/PerfilPublico.tsx)):** hero `DOMINATE.`, buscador y filtros (*Todos / Fundadores / Jugadores / Con ELO / Juegos*), grilla de 4 columnas con avatar + insignia, bandera, XP/ELO y botón *Ver perfil →*.
 - **Patrocinantes (`/patrocinadores` — [`Patrocinadores.tsx`](./client/src/pages/Patrocinadores.tsx)):** hero `CRECE CON LA ESCENA COMPETITIVA`, vitrina superior con 6 marcas/plataformas (`Discord`, `Twitch`, `FACEIT`, `Riot Games`, `Epic Games`, `Steam`), bloque *Tu marca donde se compite* con **reproductor integrado de clips subidos de la comunidad** (`/int/clips/comunidad`), 4 niveles de patrocinio, formulario `POST /int/marcas` y cierre *Forma parte de VANTS*.
-- **VANTS PC + Android unificados (`/clipper` — [`Clipper.tsx`](./client/src/pages/Clipper.tsx)):** `/apps`, `/app`, `/descargar` y `/descargas` redirigen a `/clipper` con las secciones `#pc` (instalador `v1.4.2`, `winget`, SHA-256) y `#android` (APK nativa).
+- **VANTS PC + Android unificados (`/clipper` — [`Clipper.tsx`](./client/src/pages/Clipper.tsx)):** `/apps`, `/app`, `/descargar` y `/descargas` redirigen a `/clipper` con las secciones `#pc` (instalador `v1.6.0`, `winget`, SHA-256) y `#android` (APK nativa).
 
 ### 4. Perfiles Públicos (`/perfil` y `/u/:pid`) y VANTS Control (`/control`)
 - **Insignia única:** la insignia equipada aparece solo en la esquina del avatar (`<SelloAvatar />`), nunca duplicada junto al nombre ni en mini-insignias.

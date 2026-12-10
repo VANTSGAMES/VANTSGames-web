@@ -12,7 +12,7 @@ import { ANDROID_APK } from "@/lib/androidApp";
 const RELEASES = "https://github.com/feispla/Vants-Releases/releases";
 /** Respaldo si la API no responde: alias estable del último instalador de VANTS PC (con Clipper). */
 const PC_RESPALDO = RELEASES + "/latest/download/VANTS-Install.exe";
-const WINGET_PC = "winget install VANTSGAMES.Banter";
+const WINGET_PC = "winget install VANTSGAMES.VANTS";
 
 type Release = {
   version: string;

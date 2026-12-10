@@ -339,9 +339,9 @@ async function infoDeSesion(token) {
     }
   }
 
-  // 10) Separación estricta de descargas Móvil (vantsgames-web) vs PC (banter):
+  // 10) Separación estricta de descargas Móvil (vantsgames-web) vs PC (VANTS-desktop):
   //     /VANTSMovil.apk y /descargas/vants-movil/* sirven exclusivamente VANTS Movil desde este repo,
-  //     mientras que /descargas/vants-pc/* sirve exclusivamente VANTS PC desde VANTSGAMES/banter.
+  //     mientras que /descargas/vants-pc/* sirve exclusivamente VANTS PC desde VANTSGAMES/VANTS-desktop.
   if (!c.includes("/* VANTS_DOWNLOADS_SPLIT_V1 */")) {
     const TARGET_DL = `    // 2. Activar Sitemap para Google y rutas de Kick`;
     const REPLACED_DL = `    /* VANTS_DOWNLOADS_SPLIT_V1 */
