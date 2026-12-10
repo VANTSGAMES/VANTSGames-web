@@ -24,8 +24,7 @@ export const NAV: NavGroup[] = [
     label: "Estadísticas",
     base: "/track",
     links: [
-      { label: "Mis estadísticas", to: "/track/mis-estadisticas", hint: "Tus partidas reales" },
-      { label: "VANTS Track", to: "/track", hint: "Stats de 5 juegos" },
+      { label: "Mis estadísticas", to: "/track", hint: "Tus partidas reales" },
       { label: "Ranking", to: "/ranking", hint: "ELO, K/D y XP" },
       { label: "Miembros", to: "/sala", hint: "Jugadores del circuito" },
     ],
@@ -65,7 +64,7 @@ export const NAV_INVITADO: NavLink[] = [
 
 export const PERFIL_LINKS: NavLink[] = [
   { label: "Mi perfil", to: "/perfil" },
-  { label: "Estadísticas", to: "/track/mis-estadisticas" },
+  { label: "Estadísticas", to: "/track" },
   { label: "Planes", to: "/perfil/membresia" },
   { label: "Créditos", to: "/perfil/creditos" },
   { label: "Insignias y logros", to: "/perfil/logros" },

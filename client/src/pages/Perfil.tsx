@@ -133,7 +133,7 @@ function FotoPerfil({ nombre, picture, size = 112, sello }: { nombre: string; pi
 /** Pestañas del perfil, como en el perfil de VANTS TRACK: todas las secciones a un clic. */
 const PESTANAS_PERFIL: { to: string; label: string }[] = [
   { to: "/perfil", label: "Mi perfil" },
-  { to: "/track/mis-estadisticas", label: "Estadísticas" },
+  { to: "/track", label: "Estadísticas" },
   { to: "/perfil/cuentas", label: "Cuentas" },
   { to: "/perfil/membresia", label: "Planes" },
   { to: "/perfil/creditos", label: "Créditos" },

@@ -119,7 +119,7 @@ function Portada() {
             </div>
             <div className="grid gap-3 justify-items-start md:justify-items-end">
               <BotonDescargar />
-              <Link href="/track/mis-estadisticas" className="tk-enlace" data-testid="track-abrir">Ver mis estadísticas →</Link>
+              <Link href="/entrar" className="tk-enlace" data-testid="track-abrir">Iniciar sesión para ver tus estadísticas →</Link>
             </div>
           </div>
 
@@ -312,7 +312,7 @@ function TrackerJuego({ j }: { j: DefJuego }) {
 /* Funciones + vista de perfil: datos reales cuando el jugador vincula VALORANT o CS2,
    y datos oficiales de marca VANTS GAMES para visitantes, cuentas nuevas o sin vincular. */
 const FUNCIONES: [string, string][] = [
-  ["Página de perfil", "/track/mis-estadisticas"], ["Clasificación", "/rankeds"], ["Estadísticas en vivo", "/track/mis-estadisticas"],
+  ["Página de perfil", "/track"], ["Clasificación", "/rankeds"], ["Estadísticas en vivo", "/track"],
   ["Cuentas vinculadas", "/perfil/cuentas"], ["Torneos", "/torneos"], ["Clips e Instant Replay", "/clipper"],
   ["Rankeds", "/rankeds"], ["Launcher VANTS PC", "/apps"], ["Verificación anti-cheat", "/apps"],
 ];
@@ -441,7 +441,7 @@ function VistaTarjeta({ datos, autenticado, onTab, tab }: { datos: DatosTarjetaT
           <div className="tk-caja grid gap-3">
             <p className="small muted">{datos.mensajeVacio}</p>
             <div className="flex flex-wrap gap-3">
-              <Link href="/track/mis-estadisticas" className="btn btn-sm btn-rojo">Ver mis estadísticas</Link>
+              <Link href="/track" className="btn btn-sm btn-rojo">Ver mis estadísticas</Link>
               <Link href="/perfil/cuentas" className="btn btn-sm">Cuentas vinculadas</Link>
             </div>
           </div>
@@ -449,7 +449,7 @@ function VistaTarjeta({ datos, autenticado, onTab, tab }: { datos: DatosTarjetaT
         <div className="flex flex-wrap items-center justify-between gap-3">
           {datos.esReal ? (
             <>
-              <Link href="/track/mis-estadisticas" className="link-arrow">Ver mis estadísticas completas →</Link>
+              <Link href="/track" className="link-arrow">Ver mis estadísticas completas →</Link>
               <span className="tag tag-ok" data-testid="track-real-tag">{datos.fuenteTag}</span>
             </>
           ) : (
@@ -672,7 +672,6 @@ export function MisEstadisticas() {
     <>
       <section className="tk-portada" data-testid="track-mias">
         <div className="wrap grid gap-5 pt-14 pb-6 md:pt-20">
-          <Link href="/track" className="tk-enlace">← VANTS Track</Link>
           <span className="a5-ceja" style={{ justifyContent: "flex-start" }}>VANTS Track</span>
           <h1 className="tk-titular">Mis <span className="roja">estadísticas</span></h1>
         </div>
@@ -686,8 +685,9 @@ export function MisEstadisticas() {
 
 export default function Track() {
   const { juego } = useParams<{ juego?: string }>();
-  if (!juego) return <Portada />;
+  const { status } = useAuth();
+  if (!juego) return status === "autenticado" ? <MisEstadisticas /> : <Portada />;
   const j = JUEGOS.find((x) => x.slug === juego);
-  if (!j) return <Portada />;
+  if (!j) return status === "autenticado" ? <MisEstadisticas /> : <Portada />;
   return <TrackerJuego j={j} />;
 }

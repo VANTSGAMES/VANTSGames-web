@@ -223,7 +223,7 @@ function EstadisticasCs2Juego() {
     [<>{fmt(e?.racha)}</>, "Racha actual"],
   ];
   return (
-    <Section id="mis-estadisticas" eyebrow="Counter-Strike 2 · FACEIT" title={<>CS2 con <span style={{ color: "var(--rojo)" }}>FACEIT</span></>} more={{ to: "/track/mis-estadisticas", label: "Ver todas mis estadísticas" }}>
+    <Section id="mis-estadisticas" eyebrow="Counter-Strike 2 · FACEIT" title={<>CS2 con <span style={{ color: "var(--rojo)" }}>FACEIT</span></>} more={{ to: "/track", label: "Ver todas mis estadísticas" }}>
       <div className="grid gap-4" data-testid="juego-stats-cs2">
         {yo.data?.faceit_vinculado && (
           <div className="a4-cifras">
@@ -270,7 +270,7 @@ export function MisEstadisticasJuego({ slug }: { slug: string }) {
 
   if (slug === "valorant") {
     return (
-      <Section id="mis-estadisticas" eyebrow="VALORANT · Riot Games" title={<>Progreso de <span style={{ color: "var(--rojo)" }}>VALORANT</span></>} more={{ to: "/track/mis-estadisticas", label: "Ver todas mis estadísticas" }}>
+      <Section id="mis-estadisticas" eyebrow="VALORANT · Riot Games" title={<>Progreso de <span style={{ color: "var(--rojo)" }}>VALORANT</span></>} more={{ to: "/track", label: "Ver todas mis estadísticas" }}>
         <div className="grid gap-4" data-testid="juego-stats-valorant">
           <PanelValorantPerfil />
           <p className="small muted">Conecta tu Riot ID para activar rango, RR y estadísticas: <Link href="/perfil/cuentas" className="link-arrow">Cuentas vinculadas →</Link></p>
@@ -285,7 +285,7 @@ export function MisEstadisticasJuego({ slug }: { slug: string }) {
 
   if (slug === "fortnite") {
     return (
-      <Section id="mis-estadisticas" eyebrow="Fortnite · Epic Games" title="Fortnite" more={{ to: "/track/mis-estadisticas", label: "Ver todas mis estadísticas" }}>
+      <Section id="mis-estadisticas" eyebrow="Fortnite · Epic Games" title="Fortnite" more={{ to: "/track", label: "Ver todas mis estadísticas" }}>
         <div data-testid="juego-stats-fortnite">
           {epic.isLoading ? <div className="panel panel-pad"><div className="sk" style={{ height: 120 }} /></div> : <PanelFortnite c={epic.data} propio />}
         </div>
@@ -294,7 +294,7 @@ export function MisEstadisticasJuego({ slug }: { slug: string }) {
   }
 
   return (
-    <Section id="mis-estadisticas" eyebrow={`${j.nombre} · VANTS Track`} title={<>Tus estadísticas de <span style={{ color: "var(--rojo)" }}>{j.label}</span></>} more={{ to: "/track/mis-estadisticas", label: "Ver todas mis estadísticas" }}>
+    <Section id="mis-estadisticas" eyebrow={`${j.nombre} · VANTS Track`} title={<>Tus estadísticas de <span style={{ color: "var(--rojo)" }}>{j.label}</span></>} more={{ to: "/track", label: "Ver todas mis estadísticas" }}>
       <div className="panel panel-pad flex flex-wrap items-center justify-between gap-4" data-testid={"juego-stats-" + slug}>
         <div className="grid gap-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -304,7 +304,7 @@ export function MisEstadisticasJuego({ slug }: { slug: string }) {
           <p className="small muted">Tus torneos y XP del circuito ya suman en tu rango VANTS. Puedes ver tus cuentas vinculadas de VALORANT, CS2 y Fortnite en Mis estadísticas.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/track/mis-estadisticas" className="btn btn-rojo btn-sm">Mis estadísticas</Link>
+          <Link href="/track" className="btn btn-rojo btn-sm">Mis estadísticas</Link>
           <Link href="/perfil/cuentas" className="btn btn-sm">Vincular cuentas</Link>
         </div>
       </div>

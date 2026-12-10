@@ -34,7 +34,6 @@ export const SEO: [RegExp, string, string][] = [
   [/^\/membresias/, "Membresías — VANTS GAMES", "Compara planes VANTS PRO, VANTS CREATOR y Pase de temporada S4 para competir sin límites."],
   [/^\/insignias/, "Insignias — VANTS GAMES", "Catálogo completo de insignias 3D verificadas y los 1000 logros competitivos de VANTS."],
   [/^\/tienda/, "Tienda oficial — VANTS GAMES", "Ropa, jerseys y accesorios oficiales de la marca VANTS GAMES."],
-  [/^\/track\/mis-estadisticas/, "Mis estadísticas — VANTS Track", "Tus estadísticas reales de CS2 (FACEIT), VALORANT y Fortnite en VANTS Track."],
   [/^\/track\/valorant/, "VALORANT — VANTS Track", "Clasificación, rangos verificados y clips de VALORANT en VANTS Track."],
   [/^\/track\/cs2/, "Counter-Strike 2 — VANTS Track", "Clasificación, ELO de FACEIT y clips de Counter-Strike 2 en VANTS Track."],
   [/^\/track\/fortnite/, "Fortnite — VANTS Track", "Clasificación, estadísticas de Epic y clips de Fortnite en VANTS Track."],
