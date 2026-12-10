@@ -1779,3 +1779,293 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 @media (max-width: 720px) { .a6-hero-trofeo { top: 2%; height: 62%; object-position: 50% 0; } }
 .a6-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(42% 75% at 72% 48%, rgba(255, 20, 50, 0.38) 0%, rgba(150, 0, 20, 0.22) 45%, transparent 75%), radial-gradient(30% 60% at 100% 50%, rgba(120, 0, 16, 0.55), transparent 80%); }
 .a6-hero-fondo { max-width: none; }
+
+/* ===== Navegación lateral izquierda con sesión (estilo FACEIT · estética VANTS) ===== */
+.pv-hdr { background: rgba(10, 10, 12, 0.96); border-bottom: 1px solid rgba(255, 255, 255, 0.07); backdrop-filter: blur(10px); }
+.pv-hdr-in { width: 100%; display: flex; align-items: center; gap: 1rem; height: 60px; padding-inline: 14px 20px; }
+.pv-rail-toggle {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: inline-grid; place-items: center; flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.09);
+  color: var(--gris-1); cursor: pointer;
+  transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+}
+.pv-rail-toggle:hover, .pv-rail-toggle.activo {
+  background: rgba(255, 13, 46, 0.14); border-color: rgba(255, 13, 46, 0.45); color: #fff;
+}
+
+.pv-app-shell { display: flex; flex: 1; min-width: 0; position: relative; }
+.pv-app-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+/* En el shell lateral reducimos el margen horizontal de .wrap para aprovechar 1440px */
+.pv-app-shell.con-rail .wrap { --gutter: clamp(1rem, 2.2vw, 1.75rem); }
+@media (max-width: 1280px) {
+  .pv-app-shell.con-rail .pv-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "hero hero" "stats stats" "c1 c2" "c3 c4" "rangos rangos" "tor tor" "ia ia";
+  }
+}
+@media (max-width: 1560px) and (min-width: 1281px) {
+  .pv-app-shell.con-rail .pv-accion2 { padding: 20px 18px 68px; min-height: 340px; }
+  .pv-app-shell.con-rail .pv-accion2-t { font-size: clamp(1.45rem, 1.8vw, 1.85rem); }
+  .pv-app-shell.con-rail .pv-accion2-s { font-size: 0.88rem; }
+  .pv-app-shell.con-rail .pv-accion2-ico { width: 68px; height: 68px; }
+  .pv-app-shell.con-rail .pv-accion2-emb svg { width: 38px !important; height: 38px !important; }
+  .pv-app-shell.con-rail .pv-cifra { padding: 10px; column-gap: 8px; }
+  .pv-app-shell.con-rail .pv-cifra-ico { width: 32px; height: 32px; }
+  .pv-app-shell.con-rail .pv-cifra-num { font-size: 1.25rem; }
+  .pv-app-shell.con-rail .pv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(256px, 0.92fr); }
+}
+
+/* Contenedor lateral (fijo a la izquierda en >=1024px, flotante en <1024px) */
+.pv-rail {
+  width: 244px; flex: 0 0 244px;
+  position: sticky; top: 60px; height: calc(100vh - 60px);
+  padding: 10px 0 10px 10px; z-index: 40;
+  transition: width 200ms var(--ease), flex-basis 200ms var(--ease), opacity 160ms var(--ease), padding 200ms var(--ease);
+}
+.pv-rail.desktop-closed {
+  width: 0; flex-basis: 0; padding: 0; opacity: 0; overflow: hidden; pointer-events: none;
+}
+.pv-rail-frame {
+  height: 100%; width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px;
+  padding: 10px; border-radius: 14px;
+  background: #121215; border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+.pv-rail-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; flex-shrink: 0; min-width: 0; }
+
+/* Buscador dentro del lateral: siempre visible y ancho completo */
+.pv-buscar-rail { display: block !important; width: 100%; min-width: 0; }
+.pv-buscar-rail form {
+  width: 100%; min-width: 0; height: 38px; padding: 0 11px; border-radius: 10px;
+  background: #1a1a1f; border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.pv-buscar-rail input { width: 0; flex: 1 1 0; min-width: 0; }
+.pv-buscar-rail .pv-buscar-menu {
+  left: 0; right: auto; width: 260px; z-index: 70;
+}
+
+/* Selector de juego */
+.pv-rail-game { position: relative; }
+.pv-rail-game-btn {
+  width: 100%; height: 40px; padding: 0 10px; border-radius: 10px;
+  display: flex; align-items: center; gap: 9px;
+  background: #1a1a1f; border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #fff; font-weight: 700; font-size: 0.84rem; cursor: pointer;
+  transition: border-color var(--t-fast), background var(--t-fast);
+}
+.pv-rail-game-btn:hover { background: #212128; border-color: rgba(255, 255, 255, 0.16); }
+.pv-rail-game-ico {
+  width: 24px; height: 24px; border-radius: 50%; overflow: hidden; flex-shrink: 0;
+  display: grid; place-items: center; background: #0d0d11;
+  border: 1px solid rgba(255, 13, 46, 0.45); font-size: 0.65rem; font-weight: 800;
+}
+.pv-rail-game-ico.sm { width: 20px; height: 20px; }
+.pv-rail-game-ico img { width: 100%; height: 100%; object-fit: cover; }
+.pv-rail-game-name { flex: 1; text-align: left; font-family: var(--f-display); letter-spacing: 0.05em; font-size: 0.9rem; }
+.pv-rail-chev { color: var(--gris-2); transition: transform var(--t-fast); flex-shrink: 0; }
+.pv-rail-chev.open { transform: rotate(180deg); color: #fff; }
+.pv-rail-game-menu {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 65;
+  display: grid; gap: 2px; padding: 6px; border-radius: 12px; max-height: 280px; overflow-y: auto;
+  background: #141418; border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+}
+.pv-rail-game-menu button {
+  display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 8px;
+  background: none; border: 0; color: var(--gris-1); font-size: 0.82rem; font-weight: 600;
+  text-align: left; cursor: pointer; transition: background var(--t-fast), color var(--t-fast);
+}
+.pv-rail-game-menu button:hover, .pv-rail-game-menu button.activo {
+  background: rgba(255, 13, 46, 0.14); color: #fff;
+}
+
+/* Área central scrollable con tarjetas apiladas */
+.pv-rail-scroll {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  display: flex !important; flex-direction: column; gap: 8px;
+  background: transparent !important; border: 0 !important; padding: 0 2px 2px 0 !important;
+  height: auto !important; border-radius: 0 !important; box-shadow: none !important;
+  scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+.pv-rail-scroll::-webkit-scrollbar { width: 4px; }
+.pv-rail-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+
+.pv-rail-card {
+  border-radius: 11px; padding: 8px;
+  background: #1a1a1f; border: 1px solid rgba(255, 255, 255, 0.07);
+  transition: border-color var(--t-fast);
+}
+.pv-rail-card.activo-card { border-color: rgba(255, 13, 46, 0.3); }
+
+/* Bloque principal JUGAR */
+.pv-rail-play {
+  background: linear-gradient(180deg, rgba(255, 13, 46, 0.08) 0%, #1a1a1f 36%);
+  border-color: rgba(255, 13, 46, 0.24);
+}
+.pv-rail-play-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 2px 4px 8px; margin-bottom: 6px;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
+}
+.pv-rail-play-title {
+  font-family: var(--f-display); font-weight: 800; font-size: 1.05rem;
+  letter-spacing: 0.08em; color: #fff; line-height: 1;
+}
+.pv-rail-play-title:hover { color: var(--rojo); }
+.pv-rail-rank-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 999px;
+  background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.68rem; font-weight: 700; color: var(--gris-1); max-width: 112px;
+}
+.pv-rail-rank-pill span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-rail-rank-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+.pv-rail-list { display: grid; gap: 2px; }
+.pv-rail-link {
+  position: relative; display: flex; align-items: center; gap: 9px;
+  padding: 7px 8px; border-radius: 8px; color: var(--gris-1);
+  font-size: 0.84rem; font-weight: 600; line-height: 1.2; white-space: nowrap;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.pv-rail-link svg { color: var(--gris-2); flex-shrink: 0; transition: color var(--t-fast); }
+.pv-rail-link:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+.pv-rail-link:hover svg { color: #fff; }
+.pv-rail-link.activo {
+  background: rgba(255, 13, 46, 0.16); color: #fff;
+  box-shadow: inset 2.5px 0 0 var(--rojo);
+}
+.pv-rail-link.activo svg { color: var(--rojo); }
+
+.pv-rail-pill {
+  margin-left: auto; padding: 1px 6px; border-radius: 999px;
+  background: var(--rojo); color: #fff;
+  font-family: var(--f-mono); font-size: 0.56rem; font-weight: 800; letter-spacing: 0.06em;
+}
+.pv-rail-pill.subtle {
+  background: rgba(255, 255, 255, 0.08); color: var(--gris-1);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Filas desplegables (Estadísticas / Comunidad) */
+.pv-rail-row-head { display: flex; align-items: center; gap: 4px; }
+.pv-rail-single {
+  flex: 1; display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 8px;
+  color: var(--gris-1); font-size: 0.84rem; font-weight: 600;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.pv-rail-single svg { color: var(--gris-2); flex-shrink: 0; }
+.pv-rail-single:hover, .pv-rail-single.activo { background: rgba(255, 255, 255, 0.05); color: #fff; }
+.pv-rail-single.activo svg { color: var(--rojo); }
+.pv-rail-expand-btn {
+  width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center;
+  background: transparent; border: 0; color: var(--gris-2); cursor: pointer;
+}
+.pv-rail-expand-btn:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+
+.pv-rail-group-btn {
+  width: 100%; display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 8px;
+  background: transparent; border: 0; color: var(--gris-1);
+  font-size: 0.84rem; font-weight: 700; cursor: pointer; text-align: left;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.pv-rail-group-btn:hover { background: rgba(255, 255, 255, 0.04); color: #fff; }
+.pv-rail-group-btn > svg:first-child { color: var(--gris-2); flex-shrink: 0; }
+.pv-rail-live {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 999px;
+  background: rgba(255, 13, 46, 0.16); color: #ff5468;
+  font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em;
+}
+.pv-rail-sublist {
+  display: grid; gap: 2px; margin-top: 4px; padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.pv-rail-sublink {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 7px;
+  color: var(--gris-2); font-size: 0.79rem; font-weight: 600;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.pv-rail-sublink svg { flex-shrink: 0; opacity: 0.8; }
+.pv-rail-sublink:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+.pv-rail-sublink.activo { background: rgba(255, 13, 46, 0.14); color: #fff; }
+.pv-rail-sublink.activo svg { color: var(--rojo); opacity: 1; }
+
+/* Tarjeta centrada Equipo (como FACEIT) */
+.pv-rail-team { padding: 0; overflow: hidden; }
+.pv-rail-team-main {
+  display: grid; justify-items: center; gap: 4px; padding: 14px 10px 12px;
+  text-align: center; color: #fff; transition: background var(--t-fast);
+}
+.pv-rail-team-main:hover { background: rgba(255, 13, 46, 0.08); }
+.pv-rail-team-plus {
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff; margin-bottom: 2px; transition: background var(--t-fast), border-color var(--t-fast);
+}
+.pv-rail-team-main:hover .pv-rail-team-plus { background: var(--rojo); border-color: var(--rojo); }
+.pv-rail-team-main strong { font-size: 0.85rem; font-weight: 700; line-height: 1.1; }
+.pv-rail-team-main small { font-size: 0.72rem; color: var(--gris-2); line-height: 1.2; }
+.pv-rail-team-foot {
+  display: block; text-align: center; padding: 7px 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.72rem; font-weight: 600; color: var(--gris-2);
+  transition: color var(--t-fast), background var(--t-fast);
+}
+.pv-rail-team-foot:hover, .pv-rail-team-foot.activo { color: #fff; background: rgba(255, 255, 255, 0.04); }
+
+/* Tarjeta inferior fija (Marketplace + VANTS PRO + Soporte/Guía) */
+.pv-rail-foot {
+  flex-shrink: 0; border-radius: 11px; overflow: hidden;
+  background: #1a1a1f; border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.pv-rail-foot-main {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px;
+}
+.pv-rail-shop {
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px;
+  color: #fff; font-size: 0.83rem; font-weight: 700;
+  transition: background var(--t-fast);
+}
+.pv-rail-shop svg { color: var(--gris-1); }
+.pv-rail-shop:hover, .pv-rail-shop.activo { background: rgba(255, 255, 255, 0.06); }
+.pv-rail-shop.activo svg { color: var(--rojo); }
+.pv-rail-pro {
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 9px; border-radius: 8px;
+  background: linear-gradient(180deg, #ff1738, #c80a26); color: #fff;
+  font-family: var(--f-display); font-weight: 800; font-size: 0.75rem; letter-spacing: 0.07em;
+  box-shadow: 0 4px 14px rgba(255, 13, 46, 0.35);
+  transition: filter var(--t-fast);
+}
+.pv-rail-pro:hover, .pv-rail-pro.activo { filter: brightness(1.12); }
+.pv-rail-foot-sub {
+  display: grid; grid-template-columns: 1fr 1fr;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.pv-rail-foot-sub a {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 7px 6px; font-size: 0.73rem; font-weight: 600; color: var(--gris-2);
+  transition: color var(--t-fast), background var(--t-fast);
+}
+.pv-rail-foot-sub a:first-child { border-right: 1px solid rgba(255, 255, 255, 0.06); }
+.pv-rail-foot-sub a:hover, .pv-rail-foot-sub a.activo { color: #fff; background: rgba(255, 255, 255, 0.04); }
+
+/* Comportamiento drawer en tablet / móvil (< 1024px) */
+.pv-rail-backdrop { display: none; }
+@media (max-width: 1023px) {
+  .pv-rail-backdrop {
+    display: block; position: fixed; inset: 60px 0 0 0; z-index: 54;
+    background: rgba(0, 0, 0, 0.62); border: 0; padding: 0; cursor: pointer;
+    backdrop-filter: blur(2px);
+  }
+  .pv-rail, .pv-rail.desktop-closed {
+    position: fixed; left: 8px; top: 68px; bottom: 72px; height: auto;
+    width: 248px; flex: none; padding: 0; z-index: 55;
+    transform: translateX(calc(-100% - 16px)); opacity: 0; pointer-events: none;
+    overflow: visible;
+    transition: transform 220ms var(--ease), opacity 180ms var(--ease);
+  }
+  .pv-rail.mobile-open {
+    transform: translateX(0); opacity: 1; pointer-events: auto;
+  }
+}

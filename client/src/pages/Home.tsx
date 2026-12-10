@@ -5,6 +5,7 @@ import { pub, type Tournament } from "@/lib/api";
 import { useDirectosLive } from "@/components/DirectosLive";
 import { compacto } from "@/lib/portada";
 import { useAuth } from "@/lib/auth";
+import { PREVIA_SIN_LOGIN } from "@/lib/previa";
 import { torneosPorJuego } from "@/lib/juegos";
 import { MARCAS_VANTS } from "@/lib/marcas";
 import { CATALOGO_VANTS } from "@/lib/tiendaCatalogo";
@@ -565,7 +566,7 @@ function Dashboard() {
 
 export default function Home() {
   const { status } = useAuth();
-  const autenticado = status === "autenticado";
+  const autenticado = status === "autenticado" || PREVIA_SIN_LOGIN;
 
   const teams = useApi<{ data: { length: number } }>("/api/teams");
   const jugadores = useApi<{ jugadores: unknown[] }>("/int/jugadores");

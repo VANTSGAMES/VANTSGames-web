@@ -235,7 +235,8 @@ test("NAV_INVITADO: barra simple sin sesión con Torneos, Rankeds, Tienda, Servi
   );
   const layout = fs.readFileSync(path.resolve("client/src/components/Layout.tsx"), "utf8");
   assert.ok(layout.includes("NAV_INVITADO.map"), "El Header debe pintar NAV_INVITADO sin sesión");
-  assert.ok(/autenticado \?[\s\S]*nav-hud/.test(layout), "La barra completa (nav-hud) solo se pinta con sesión");
+  assert.ok(layout.includes('data-testid="sidebar-nav"'), "Layout debe renderizar la navegación lateral izquierda");
+  assert.ok(/autenticado \?[\s\S]*<Sidebar/.test(layout), "La barra lateral completa (<Sidebar>) solo se pinta con sesión");
 });
 
 test("Header muestra solo el icono de Android (sin 'Instalar app') y créditos/datos del jugador viven solo en Perfil", () => {
