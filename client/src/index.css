@@ -1074,8 +1074,9 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 @media (min-width: 900px) { .tk-demo { grid-template-columns: 300px 1fr; } }
 .tk-caja { border-radius: 8px; background: #17171d; border: 1px solid var(--linea-suave); padding: 16px; }
 .tk-caja.p-0 { padding: 0; }
-.tk-tab { padding: 5px 12px; border-radius: 4px; background: var(--grafito-2); font-size: .75rem; color: var(--gris-2); } .tk-tab.on { background: #26262d; color: #fff; }
-.tk-insignia { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle, #7a4ad8, #2c1c55); color: #fff; font-family: var(--f-display); font-weight: 800; box-shadow: 0 0 0 3px #26262d; }
+.tk-tab { padding: 5px 12px; border-radius: 4px; background: var(--grafito-2); border: 0; font-size: .75rem; color: var(--gris-2); cursor: pointer; transition: background var(--t-fast), color var(--t-fast); } .tk-tab:hover { color: #fff; } .tk-tab.on { background: #26262d; color: #fff; }
+.tk-insignia { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: radial-gradient(circle, rgba(255,13,46,0.28), #141419); color: #fff; font-family: var(--f-display); font-weight: 800; box-shadow: 0 0 0 2px rgba(255,13,46,0.5); }
+.tk-insignia img { width: 100%; height: 100%; object-fit: cover; padding: 4px; }
 .tk-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
 .tk-kv dt { font-size: .68rem; color: var(--gris-3); } .tk-kv dd { margin: 0; font-family: var(--f-mono); color: #fff; font-size: .85rem; }
 .tk-donut { width: 72px; height: 72px; flex-shrink: 0; border-radius: 50%; background: conic-gradient(#3ddc84 0 27%, #f2f2f2 27% 85%, var(--rojo) 85%); }

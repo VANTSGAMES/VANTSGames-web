@@ -5,6 +5,9 @@ import { useAuth } from "@/lib/auth";
 import { pub, type Tournament } from "@/lib/api";
 import { JUEGOS, ordenarJuegos, torneosPorJuego, type DefJuego, type OrdenJuegos } from "@/lib/juegos";
 import { rangoDeXp } from "@/lib/rangos";
+import { VANTS_LOGO_PNG } from "@/components/ui-vants";
+import { useYo } from "./PerfilFaceit";
+import { useProgresoJuegos } from "./Juegos";
 
 const MisEstadisticasJuego = lazy(() => import("./Estadisticas").then((m) => ({ default: m.MisEstadisticasJuego })));
 
@@ -185,7 +188,7 @@ function TrackerJuego({ j }: { j: DefJuego }) {
     <>
       <nav className="jp-subnav tk-subnav" aria-label={`Secciones de ${j.nombre}`}>
         <div className="wrap jp-subnav-in">
-          {[["Inicio", "#inicio"], ["Mis estadísticas", "#mis-estadisticas"], ["Clasificación", "#estadisticas"], ["Clips", "#clips"], ["Lo último", "#ultimo"]].map(([t, h], i) => (
+          {[["Inicio", "#inicio"], ["Tu perfil", "#perfil"], ["Clasificación", "#estadisticas"], ["Clips", "#clips"], ["Lo último", "#ultimo"]].map(([t, h], i) => (
             <a key={h} href={h} className={i === 0 ? "on" : undefined}>{t}</a>
           ))}
         </div>
@@ -227,9 +230,13 @@ function TrackerJuego({ j }: { j: DefJuego }) {
         </div>
       </section>
 
-      <Suspense fallback={null}>
-        <MisEstadisticasJuego slug={j.slug} />
-      </Suspense>
+      <Funciones j={j} />
+
+      {j.slug === "fortnite" && autenticado ? (
+        <Suspense fallback={null}>
+          <MisEstadisticasJuego slug={j.slug} />
+        </Suspense>
+      ) : null}
 
       <section className="wrap jp-dos">
         <div id="estadisticas" className="jp-panel" data-testid="track-tabla">
@@ -297,26 +304,171 @@ function TrackerJuego({ j }: { j: DefJuego }) {
         </div>
       </section>
 
-      {autenticado ? null : <Funciones j={j} />}
       <Cta />
     </>
   );
 }
 
-/* Funciones + vista de perfil (sección «Unleash your winning potential» del diseño). */
+/* Funciones + vista de perfil: datos reales cuando el jugador vincula VALORANT o CS2,
+   y datos oficiales de marca VANTS GAMES para visitantes, cuentas nuevas o sin vincular. */
 const FUNCIONES: [string, string][] = [
   ["Página de perfil", "/track/mis-estadisticas"], ["Clasificación", "/rankeds"], ["Estadísticas en vivo", "/track/mis-estadisticas"],
   ["Cuentas vinculadas", "/perfil/cuentas"], ["Torneos", "/torneos"], ["Clips e Instant Replay", "/clipper"],
   ["Rankeds", "/rankeds"], ["Launcher VANTS PC", "/apps"], ["Verificación anti-cheat", "/apps"],
 ];
-const DEMO_PARTIDAS: { r: "Victoria" | "Derrota"; m: string; k: number; w: number; kd: string; s: string }[] = [
-  { r: "Victoria", m: "13-8", k: 21, w: 55, kd: "1.23", s: "248" },
-  { r: "Victoria", m: "13-11", k: 18, w: 55, kd: "1.12", s: "231" },
-  { r: "Derrota", m: "9-13", k: 14, w: 45, kd: "0.88", s: "196" },
-  { r: "Victoria", m: "13-2", k: 25, w: 60, kd: "2.11", s: "322" },
+type FilaDemo = { r: "Victoria" | "Derrota"; m: string; c1v: string; c1l: string; c2v: string; c2l: string; c3v: string; c3l: string; c4v: string; c4l: string; p: number; href?: string | null };
+
+const MARCA_GENERAL: FilaDemo[] = [
+  { r: "Victoria", m: "13-8 · VANTS Cup", c1v: "21", c1l: "Kills", c2v: "55%", c2l: "Winrate", c3v: "1.23", c3l: "K/D", c4v: "248", c4l: "Punt.", p: 55 },
+  { r: "Victoria", m: "13-11 · Circuito", c1v: "18", c1l: "Kills", c2v: "55%", c2l: "Winrate", c3v: "1.12", c3l: "K/D", c4v: "231", c4l: "Punt.", p: 55 },
+  { r: "Derrota", m: "9-13 · Ranked", c1v: "14", c1l: "Kills", c2v: "45%", c2l: "Winrate", c3v: "0.88", c3l: "K/D", c4v: "196", c4l: "Punt.", p: 45 },
+  { r: "Victoria", m: "13-2 · Scrim", c1v: "25", c1l: "Kills", c2v: "60%", c2l: "Winrate", c3v: "2.11", c3l: "K/D", c4v: "322", c4l: "Punt.", p: 60 },
+];
+const MARCA_TEMPORADA: FilaDemo[] = [
+  { r: "Victoria", m: "13-6 · S4", c1v: "24", c1l: "Kills", c2v: "64%", c2l: "Winrate", c3v: "1.52", c3l: "K/D", c4v: "279", c4l: "Punt.", p: 64 },
+  { r: "Victoria", m: "13-9 · S4", c1v: "19", c1l: "Kills", c2v: "61%", c2l: "Winrate", c3v: "1.28", c3l: "K/D", c4v: "241", c4l: "Punt.", p: 61 },
+  { r: "Victoria", m: "13-10 · S4", c1v: "22", c1l: "Kills", c2v: "60%", c2l: "Winrate", c3v: "1.41", c3l: "K/D", c4v: "262", c4l: "Punt.", p: 60 },
 ];
 
+type DatosTarjetaTrack = {
+  esReal: boolean;
+  fuenteTag: string;
+  avatar?: string | null;
+  nombre: string;
+  subtitulo: string;
+  tab1Label: string;
+  tab2Label: string;
+  kpis: [string, string][];
+  donutTitulo: string;
+  donutBg: string;
+  leyenda: [string, string][];
+  resumen: [string, string][];
+  resumenPct: number;
+  partidas: FilaDemo[];
+  mensajeVacio?: string;
+};
+
+function TarjetaMarca({ j, tab, autenticado }: { j: DefJuego; tab: "general" | "temporada"; autenticado: boolean }): DatosTarjetaTrack {
+  const temp = tab === "temporada";
+  return {
+    esReal: false,
+    fuenteTag: autenticado
+      ? "Vista previa VANTS · vincula tu cuenta para ver tus datos reales"
+      : "Vista previa VANTS · inicia sesión y vincula tu cuenta",
+    avatar: VANTS_LOGO_PNG,
+    nombre: "VANTS GAMES",
+    subtitulo: `${j.label} · LATAM · Circuito Oficial`,
+    tab1Label: "General",
+    tab2Label: "Temporada actual",
+    kpis: temp
+      ? [["K/D", "1.38"], ["Daño/ronda", "156"], ["HS", "31%"], ["Partidas", "28"]]
+      : [["K/D", "1.24"], ["Daño/ronda", "142"], ["HS", "27%"], ["Partidas", "132"]],
+    donutTitulo: temp ? "Precisión · Temporada S4" : "Precisión · Referencia VANTS",
+    donutBg: temp
+      ? "conic-gradient(#3ddc84 0 31%, #f2f2f2 31% 87%, var(--rojo) 87%)"
+      : "conic-gradient(#3ddc84 0 27%, #f2f2f2 27% 85%, var(--rojo) 85%)",
+    leyenda: temp
+      ? [["#3ddc84", "31% cabeza"], ["#f2f2f2", "56% cuerpo"], ["var(--rojo)", "13% piernas"]]
+      : [["#3ddc84", "27% cabeza"], ["#f2f2f2", "58% cuerpo"], ["var(--rojo)", "15% piernas"]],
+    resumen: temp
+      ? [["28", "Temporada"], ["61%", "Winrate"], ["1.38", "K/D"], ["261", "Puntuación media"]]
+      : [["20", "Últimas"], ["55%", "Winrate"], ["1.23", "K/D"], ["249", "Puntuación media"]],
+    resumenPct: temp ? 61 : 55,
+    partidas: temp ? MARCA_TEMPORADA : MARCA_GENERAL,
+  };
+}
+
+function VistaTarjeta({ datos, autenticado, onTab, tab }: { datos: DatosTarjetaTrack; autenticado: boolean; onTab?: (t: "general" | "temporada") => void; tab?: "general" | "temporada" }) {
+  return (
+    <div className="tk-demo">
+      <div className="grid gap-3">
+        <div className="tk-caja">
+          <div className="flex gap-2">
+            <button type="button" className={"tk-tab" + (tab !== "temporada" ? " on" : "")} onClick={() => onTab?.("general")}>{datos.tab1Label}</button>
+            <button type="button" className={"tk-tab" + (tab === "temporada" ? " on" : "")} onClick={() => onTab?.("temporada")}>{datos.tab2Label}</button>
+          </div>
+          <div className="flex items-center gap-3 mt-4">
+            <span className="tk-insignia" aria-hidden>
+              {datos.avatar ? <img src={datos.avatar} alt="" /> : "V"}
+            </span>
+            <div className="min-w-0">
+              <div className="truncate" style={{ color: "#fff", fontWeight: 700 }}>{datos.nombre}</div>
+              <div className="small muted truncate">{datos.subtitulo}</div>
+            </div>
+          </div>
+          <dl className="tk-kv">
+            {datos.kpis.map(([k, val]) => (
+              <div key={k}><dt>{k}</dt><dd>{val}</dd></div>
+            ))}
+          </dl>
+        </div>
+        <div className="tk-caja">
+          <div className="small muted" style={{ textTransform: "uppercase", letterSpacing: ".1em", fontSize: ".65rem" }}>{datos.donutTitulo}</div>
+          <div className="flex items-center gap-4 mt-3">
+            <span className="tk-donut" style={{ background: datos.donutBg }} aria-hidden />
+            <ul className="tk-leyenda">
+              {datos.leyenda.map(([color, txt]) => (
+                <li key={txt}><i style={{ background: color }} />{txt}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div className="grid gap-3 content-start">
+        <div className="tk-caja tk-resumen">
+          {datos.resumen.map(([v, l]) => (
+            <span key={l}><b className="num">{v}</b>{l}</span>
+          ))}
+          <i className="tk-barra" style={{ ["--p" as string]: `${datos.resumenPct}%` }} />
+        </div>
+        {datos.partidas.length > 0 ? (
+          <div className="tk-caja grid gap-0 p-0">
+            {datos.partidas.map((p, i) => (
+              <div key={i} className="tk-partida">
+                <span className={"tk-res " + (p.r === "Victoria" ? "ok" : "ko")}>
+                  {p.href ? <a href={p.href} target="_blank" rel="noopener noreferrer" className="hover:underline">{p.r}</a> : p.r}
+                  <small className="num">{p.m}</small>
+                </span>
+                <span><b className="num">{p.c1v}</b>{p.c1l}</span>
+                <span><b className="num">{p.c2v}</b>{p.c2l}</span>
+                <span><b className="num">{p.c3v}</b>{p.c3l}</span>
+                <span><b className="num">{p.c4v}</b>{p.c4l}</span>
+                <i className="tk-barra" style={{ ["--p" as string]: `${p.p}%` }} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="tk-caja grid gap-3">
+            <p className="small muted">{datos.mensajeVacio}</p>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/track/mis-estadisticas" className="btn btn-sm btn-rojo">Ver mis estadísticas</Link>
+              <Link href="/perfil/cuentas" className="btn btn-sm">Cuentas vinculadas</Link>
+            </div>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {datos.esReal ? (
+            <>
+              <Link href="/track/mis-estadisticas" className="link-arrow">Ver mis estadísticas completas →</Link>
+              <span className="tag tag-ok" data-testid="track-real-tag">{datos.fuenteTag}</span>
+            </>
+          ) : (
+            <>
+              <Link href={autenticado ? "/perfil/cuentas" : "/entrar"} className="link-arrow">{autenticado ? "Vincular cuenta ahora →" : "Iniciar sesión para ver tus datos →"}</Link>
+              <span className="tag tag-aviso" data-testid="track-demo-tag">{datos.fuenteTag}</span>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Funciones({ j }: { j: DefJuego }) {
+  const { status } = useAuth();
+  const autenticado = status === "autenticado";
+  const [tab, setTab] = useState<"general" | "temporada">("general");
+
   return (
     <section id="perfil" className="tk-funciones" data-testid="track-demo">
       <div className="wrap grid gap-8 py-14 md:py-20">
@@ -324,50 +476,177 @@ function Funciones({ j }: { j: DefJuego }) {
         <div className="tk-pildoras">
           {FUNCIONES.map(([t, h]) => <Link key={t} href={h} className="tk-pildora">{t}</Link>)}
         </div>
-        <div className="tk-demo">
-          <div className="grid gap-3">
-            <div className="tk-caja">
-              <div className="flex gap-2"><span className="tk-tab on">General</span><span className="tk-tab">Temporada actual</span></div>
-              <div className="flex items-center gap-3 mt-4">
-                <span className="tk-insignia" aria-hidden>DT</span>
-                <div><div style={{ color: "#fff", fontWeight: 700 }}>Jugador DEMO</div><div className="small muted">{j.label} · LATAM</div></div>
-              </div>
-              <dl className="tk-kv">
-                <div><dt>K/D</dt><dd>1.24</dd></div><div><dt>Daño/ronda</dt><dd>142</dd></div>
-                <div><dt>HS</dt><dd>27%</dd></div><div><dt>Partidas</dt><dd>132</dd></div>
-              </dl>
-            </div>
-            <div className="tk-caja">
-              <div className="small muted" style={{ textTransform: "uppercase", letterSpacing: ".1em", fontSize: ".65rem" }}>Precisión · últimas 20</div>
-              <div className="flex items-center gap-4 mt-3">
-                <span className="tk-donut" aria-hidden />
-                <ul className="tk-leyenda"><li><i style={{ background: "#3ddc84" }} />27% cabeza</li><li><i style={{ background: "#f2f2f2" }} />58% cuerpo</li><li><i style={{ background: "var(--rojo)" }} />15% piernas</li></ul>
-              </div>
-            </div>
-          </div>
-          <div className="grid gap-3 content-start">
-            <div className="tk-caja tk-resumen">
-              <span><b className="num">20</b> Últimas</span><span><b className="num">55%</b> Winrate</span><span><b className="num">1.23</b> K/D</span><span><b className="num">249</b> Puntuación media</span>
-              <i className="tk-barra" style={{ ["--p" as string]: "55%" }} />
-            </div>
-            <div className="tk-caja grid gap-0 p-0">
-              {DEMO_PARTIDAS.map((p, i) => (
-                <div key={i} className="tk-partida">
-                  <span className={"tk-res " + (p.r === "Victoria" ? "ok" : "ko")}>{p.r}<small className="num">{p.m}</small></span>
-                  <span><b className="num">{p.k}</b>Kills</span>
-                  <span><b className="num">{p.w}%</b>Winrate</span>
-                  <span><b className="num">{p.kd}</b>K/D</span>
-                  <span><b className="num">{p.s}</b>Punt.</span>
-                  <i className="tk-barra" style={{ ["--p" as string]: p.w + "%" }} />
-                </div>
-              ))}
-            </div>
-            <span className="tag tag-aviso justify-self-end" data-testid="track-demo-tag">Vista demo · datos de demostración</span>
-          </div>
-        </div>
+        {autenticado && j.slug === "cs2" ? (
+          <TarjetaCs2RealWrapper j={j} tab={tab} onTab={setTab} />
+        ) : autenticado && j.slug === "valorant" ? (
+          <TarjetaValorantRealWrapper j={j} tab={tab} onTab={setTab} />
+        ) : (
+          <VistaTarjeta datos={TarjetaMarca({ j, tab, autenticado })} autenticado={autenticado} tab={tab} onTab={setTab} />
+        )}
       </div>
     </section>
   );
+}
+
+function TarjetaCs2RealWrapper({ j, tab, onTab }: { j: DefJuego; tab: "general" | "temporada"; onTab: (t: "general" | "temporada") => void }) {
+  const yo = useYo();
+  const faceit = yo.data?.faceit_vinculado ? yo.data.faceit : null;
+  if (!faceit) return <VistaTarjeta datos={TarjetaMarca({ j, tab, autenticado: true })} autenticado tab={tab} onTab={onTab} />;
+
+  const { jugador, estadisticas: e, partidas } = faceit;
+  const recientes = partidas.slice(0, 6);
+  const nRec = recientes.length;
+  const winsRec = recientes.filter((p) => p.victoria).length;
+  const wrRec = nRec ? Math.round((winsRec / nRec) * 100) : (e?.winrate ?? 0);
+  const avg = (vals: (number | null)[], dec = 2) => {
+    const ok = vals.filter((x): x is number => typeof x === "number" && !isNaN(x));
+    return ok.length ? (ok.reduce((a, b) => a + b, 0) / ok.length).toFixed(dec) : "—";
+  };
+  const temp = tab === "temporada" && nRec > 0;
+  const kdTxt = temp ? avg(recientes.map((p) => p.kd), 2) : (e?.kd != null ? String(e.kd) : "—");
+  const adrTxt = temp ? avg(recientes.map((p) => p.adr), 1) : (e?.adr != null ? String(e.adr) : "—");
+  const hsNum = temp ? Number(avg(recientes.map((p) => p.hs), 0)) || 0 : (e?.hs ?? 0);
+  const wrNum = temp ? wrRec : (e?.winrate ?? wrRec);
+  const hsClamp = Math.max(0, Math.min(100, Math.round(hsNum)));
+  const wrClamp = Math.max(0, Math.min(100, Math.round(wrNum)));
+  const p2 = Math.min(100, hsClamp + Math.round((100 - hsClamp) * (wrClamp / 100)));
+
+  const filas: FilaDemo[] = recientes.map((p) => ({
+    r: p.victoria ? "Victoria" : "Derrota",
+    m: [p.marcador || "—", (p.mapa || "").replace(/^de_/, "")].filter(Boolean).join(" · "),
+    c1v: p.kills != null ? String(p.kills) : "—",
+    c1l: "Kills",
+    c2v: p.hs != null ? `${p.hs}%` : "—",
+    c2l: "HS",
+    c3v: p.kd != null ? String(p.kd) : "—",
+    c3l: "K/D",
+    c4v: p.adr != null ? String(p.adr) : "—",
+    c4l: "ADR",
+    p: p.hs != null ? Math.max(10, Math.min(100, Math.round(p.hs))) : (p.victoria ? 65 : 35),
+    href: p.url,
+  }));
+
+  const datos: DatosTarjetaTrack = {
+    esReal: true,
+    fuenteTag: "Datos reales · FACEIT conectado",
+    avatar: jugador.avatar || VANTS_LOGO_PNG,
+    nombre: jugador.nickname,
+    subtitulo: `CS2 · FACEIT${jugador.region ? " · " + jugador.region : ""}${jugador.nivel ? " · Nv " + jugador.nivel : ""}${jugador.elo != null ? " · " + jugador.elo + " ELO" : ""}`,
+    tab1Label: "General",
+    tab2Label: "Recientes",
+    kpis: [
+      ["K/D", kdTxt],
+      ["ADR", adrTxt],
+      ["HS", hsClamp ? `${hsClamp}%` : "—"],
+      ["Partidas", temp ? String(nRec) : (e?.partidas != null ? String(e.partidas) : String(nRec))],
+    ],
+    donutTitulo: temp ? `Rendimiento · últimas ${nRec}` : "Rendimiento · FACEIT CS2",
+    donutBg: `conic-gradient(#3ddc84 0 ${hsClamp}%, #f2f2f2 ${hsClamp}% ${p2}%, var(--rojo) ${p2}%)`,
+    leyenda: [
+      ["#3ddc84", `${hsClamp}% headshot (HS)`],
+      ["#f2f2f2", `${wrClamp}% victorias`],
+      ["var(--rojo)", `${Math.max(0, 100 - wrClamp)}% derrotas`],
+    ],
+    resumen: [
+      [String(e?.partidas ?? nRec), "Partidas"],
+      [`${wrClamp}%`, "Winrate"],
+      [kdTxt, "K/D"],
+      [adrTxt, "ADR medio"],
+    ],
+    resumenPct: wrClamp,
+    partidas: filas,
+    mensajeVacio: "Tu cuenta de FACEIT está conectada, pero aún no registra partidas recientes de CS2.",
+  };
+  return <VistaTarjeta datos={datos} autenticado tab={tab} onTab={onTab} />;
+}
+
+function TarjetaValorantRealWrapper({ j, tab, onTab }: { j: DefJuego; tab: "general" | "temporada"; onTab: (t: "general" | "temporada") => void }) {
+  const { user } = useAuth();
+  const prog = useProgresoJuegos();
+  const v = prog.data?.valorant;
+  const vinculado = Boolean(v && (v.activo || v.tier || v.riot));
+  if (!vinculado || !v) return <VistaTarjeta datos={TarjetaMarca({ j, tab, autenticado: true })} autenticado tab={tab} onTab={onTab} />;
+
+  const partidas = (v.partidas || []).slice(0, 6);
+  const nPart = partidas.length;
+  const winsP = partidas.filter((p) => p.victoria).length;
+  const wrValo = nPart
+    ? Math.round((winsP / nPart) * 100)
+    : (v.competitivas && v.victorias != null ? Math.round((v.victorias / Math.max(1, v.competitivas)) * 100) : null);
+  const pctLogros = Math.min(100, Math.round((v.logros.conseguidos / Math.max(1, v.logros.total)) * 100));
+  const kdReal = v.stats?.kd != null ? String(v.stats.kd) : null;
+  const hsReal = v.stats?.hs != null ? Math.round(v.stats.hs) : null;
+  const acsProm = nPart
+    ? Math.round(partidas.reduce((a, p) => a + (p.acs || 0), 0) / Math.max(1, partidas.filter((p) => p.acs != null).length))
+    : null;
+  const region = (v.region || "LATAM").toUpperCase();
+  const fuente = v.fuente || "VantsTracker";
+
+  const filas: FilaDemo[] = partidas.map((p) => {
+    const kdP = p.muertes > 0 ? (p.kills / p.muertes).toFixed(2) : String(p.kills);
+    return {
+      r: p.victoria ? "Victoria" : "Derrota",
+      m: [p.marcador || "—", p.mapa || ""].filter(Boolean).join(" · "),
+      c1v: `${p.kills}/${p.muertes}/${p.asistencias}`,
+      c1l: "K/D/A",
+      c2v: p.agente || "—",
+      c2l: "Agente",
+      c3v: kdP,
+      c3l: "K/D",
+      c4v: p.acs != null ? String(p.acs) : "—",
+      c4l: "ACS",
+      p: p.victoria ? 68 : 34,
+    };
+  });
+
+  const donutPct = hsReal ?? Math.max(4, pctLogros);
+  const donutP2 = Math.min(100, donutPct + (wrValo != null ? Math.round((100 - donutPct) * (wrValo / 100)) : 28));
+
+  const datos: DatosTarjetaTrack = {
+    esReal: true,
+    fuenteTag: `Datos reales · VALORANT (${fuente})`,
+    avatar: v.icono || VANTS_LOGO_PNG,
+    nombre: v.riot || user?.nickname || "Jugador VANTS",
+    subtitulo: `VALORANT · ${region}${v.tier ? " · " + v.tier : ""}`,
+    tab1Label: "General",
+    tab2Label: "Temporada actual",
+    kpis: [
+      ["Rango", v.tier || "Sin rango"],
+      [kdReal ? "K/D" : "RR", kdReal || (v.rr != null ? `${v.rr} RR` : "—")],
+      [hsReal != null ? "HS" : "Pico", hsReal != null ? `${hsReal}%` : (v.pico || v.tier || "—")],
+      ["Logros", `${v.logros.conseguidos}/${v.logros.total}`],
+    ],
+    donutTitulo: hsReal != null ? "Precisión · VALORANT" : "Progreso · Logros VALORANT",
+    donutBg: `conic-gradient(#3ddc84 0 ${donutPct}%, #f2f2f2 ${donutPct}% ${donutP2}%, var(--rojo) ${donutP2}%)`,
+    leyenda: hsReal != null
+      ? [
+          ["#3ddc84", `${hsReal}% headshot`],
+          ["#f2f2f2", `${wrValo ?? 50}% victorias`],
+          ["var(--rojo)", `${v.logros.conseguidos}/${v.logros.total} logros`],
+        ]
+      : [
+          ["#3ddc84", `${v.logros.conseguidos} logros conseguidos`],
+          ["#f2f2f2", `${Math.max(0, v.logros.total - v.logros.conseguidos)} por desbloquear`],
+          ["var(--rojo)", `Fuente: ${fuente}`],
+        ],
+    resumen: nPart > 0
+      ? [
+          [String(nPart), "Últimas"],
+          [wrValo != null ? `${wrValo}%` : "—", "Winrate"],
+          [kdReal || "—", "K/D"],
+          [acsProm ? String(acsProm) : "—", "ACS medio"],
+        ]
+      : [
+          [v.tier || "—", "Rango actual"],
+          [`${v.logros.conseguidos}/${v.logros.total}`, "Logros"],
+          [region, "Región"],
+          [fuente, "Fuente"],
+        ],
+    resumenPct: wrValo ?? Math.max(8, pctLogros),
+    partidas: filas,
+    mensajeVacio: `Cuenta ${v.riot || "VALORANT"} sincronizada con ${fuente} (Rango: ${v.tier || "Sin rango"}). Para refrescar tu rango usa /stats general en el Discord de VANTS.`,
+  };
+  return <VistaTarjeta datos={datos} autenticado tab={tab} onTab={onTab} />;
 }
 
 function Cta() {
