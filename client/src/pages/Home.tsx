@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { pub, type Tournament } from "@/lib/api";
@@ -14,8 +14,8 @@ import { VANTS_LOGO_PNG } from "@/components/ui-vants";
    Portada VANTS · v5 (estilo "arena de país")
    Sin sesión: hero centrado negro/rojo con cifras reales,
    cómo empezar en 3 pasos, recargas (pronto) y patrocinantes.
-   Con sesión: panel "HOLA, {nick}" con accesos rápidos y
-   banners giratorios, encima de las mismas secciones.
+   Con sesión: saludo "HOLA, {nick}" sobre el trofeo, con un botón que rota
+   entre las acciones destacadas y accesos rápidos, encima de las mismas secciones.
    En ambos: franja de juego limpio (VANTS Shield).
    ============================================================ */
 
@@ -58,8 +58,10 @@ function fechaHoy(): string {
   }
 }
 
-/** Carrusel automático de banners: muestra `activo` cada 6 s (o manual con los puntos). */
-function Banners({ slides }: { slides: { titulo: ReactNode; texto: string; href: string; img: string; cta: string; figura?: string }[] }) {
+type Slide = { cta: string; texto: string; href: string };
+
+/** Saludo del jugador: trofeo de fondo, «Hola, NICK» y un botón que rota entre las acciones destacadas cada 6 s. */
+function HeroSaludo({ nick, slides }: { nick: string; slides: Slide[] }) {
   const [i, setI] = useState(0);
   useEffect(() => {
     if (sinMovimiento() || slides.length < 2) return;
@@ -68,26 +70,27 @@ function Banners({ slides }: { slides: { titulo: ReactNode; texto: string; href:
   }, [slides.length]);
   const s = slides[Math.min(i, slides.length - 1)];
   return (
-    <div data-testid="home-banners">
-      <div className="a5-banners">
-        <Link href={s.href} className="a5-banner activo" key={i}>
-          <div className={"a5-banner-in" + (s.figura ? " con-figura" : "")}>
-            <img src={pub(s.img)} alt="" aria-hidden loading="lazy" />
-            {s.figura && (
-              <span className="a5-banner-figura" aria-hidden data-testid="banner-aguila">
-                <img src={pub(s.figura)} alt="" loading="lazy" />
-              </span>
-            )}
-            <span className="a5-rotulo">{s.cta}</span>
-            <span className="a5-banner-t">{s.titulo}</span>
-            <span className="small muted" style={{ maxWidth: "52ch" }}>{s.texto}</span>
-          </div>
+    <div className="a6-hero" data-testid="home-banners">
+      <img className="a6-hero-fondo" src={pub("img/home-trofeo-fondo.webp")} alt="" aria-hidden />
+      <img className="a6-hero-trofeo" src={pub("img/home-trofeo.webp")} alt="" aria-hidden />
+      <div className="a6-hero-txt">
+        <div className="a5-fecha">{fechaHoy()}</div>
+        <h1 className="a6-saludo">
+          Hola,{" "}
+          <span className="a6-nick">
+            <span className="roja">{nick}</span> <span className="a6-mano" aria-hidden>👋</span>
+          </span>
+        </h1>
+        <p className="a6-sub">¿Listo para competir hoy?</p>
+        <Link href={s.href} className="a6-cta" key={i} title={s.texto}>
+          <svg viewBox="0 0 12 14" aria-hidden><path d="M0 0 12 7 0 14Z" fill="currentColor" /></svg>
+          <span>{s.cta}</span>
         </Link>
-      </div>
-      <div className="a5-dots mt-3" role="tablist" aria-label="Banners destacados">
-        {slides.map((_, k) => (
-          <button key={k} type="button" className={"a5-dot" + (k === i ? " activo" : "")} aria-label={`Banner ${k + 1}`} aria-selected={k === i} onClick={() => setI(k)} />
-        ))}
+        <div className="a5-dots" role="tablist" aria-label="Acciones destacadas">
+          {slides.map((x, k) => (
+            <button key={k} type="button" className={"a5-dot" + (k === i ? " activo" : "")} aria-label={x.cta} aria-selected={k === i} onClick={() => setI(k)} />
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -367,21 +370,16 @@ function Dashboard() {
   const { user } = useAuth();
   const nick = (user?.nickname || "Jugador").toUpperCase();
 
-  const banners = [
-    { titulo: <>Sube de <span className="roja">rango</span></>, texto: "Juega, suma XP y escala de Recluta a Leyenda VANTS en la escalera.", href: "/rankeds", img: "img/mascota.webp", figura: "img/mascota.webp", cta: "Rankeds" },
-    { titulo: <>Crea tu <span className="roja">torneo</span> y transmítelo</>, texto: "Brackets automáticos, resultados en vivo y calendario de tu equipo.", href: "/torneos/crear", img: "img/setup.webp", cta: "Organiza" },
-    { titulo: <>VANTS PC + <span className="roja">Clipper</span></>, texto: "Instant Replay en GPU y subida directa a YouTube.", href: "/clipper", img: "img/juegos/fortnite.webp", cta: "Descarga" },
+  const banners: Slide[] = [
+    { cta: "Crea tu torneo y transmítelo", texto: "Brackets automáticos, resultados en vivo y calendario de tu equipo.", href: "/torneos/crear" },
+    { cta: "Sube de rango", texto: "Juega, suma XP y escala de Recluta a Leyenda VANTS en la escalera.", href: "/rankeds" },
+    { cta: "Descarga VANTS PC + Clipper", texto: "Instant Replay en GPU y subida directa a YouTube.", href: "/clipper" },
   ];
 
   return (
     <section className="wrap py-10 md:py-14" data-testid="home-dash">
       <div className="a5-dash">
-        <div>
-          <div className="a5-fecha">{fechaHoy()}</div>
-          <h1 className="a5-saludo">Hola, <span style={{ color: "var(--rojo)" }}>{nick}</span></h1>
-        </div>
-
-        <Banners slides={banners} />
+        <HeroSaludo nick={nick} slides={banners} />
 
         <div className="a5-dash-cards">
           {TARJETAS.map((c) => (
