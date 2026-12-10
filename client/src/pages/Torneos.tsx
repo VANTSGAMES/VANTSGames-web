@@ -361,8 +361,8 @@ export function TorneosLista({ competir = false, embedded = false }: { competir?
                     </Link>
                   </div>
                 ) : (
-                  <Link href="/noticias" className="link-arrow">
-                    Ver anuncios <span aria-hidden>→</span>
+                  <Link href="/comunidad" className="link-arrow">
+                    Ver comunidad <span aria-hidden>→</span>
                   </Link>
                 )
               }

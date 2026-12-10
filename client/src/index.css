@@ -1565,16 +1565,16 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 .pv-perfil-menu { right: 0; left: auto; min-width: 210px; }
 .pv-perfil-menu button { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid rgba(255,255,255,0.06); color: #ff5468; cursor: pointer; }
 
-.pv-grid { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(280px, 0.95fr); grid-template-areas: "hero hero hero stats" "c1 c2 c3 c4" "rangos tor tor ia"; }
-.pv-a-hero { grid-area: hero; min-width: 0; } .pv-a-stats { grid-area: stats; } .pv-a-ia { grid-area: ia; } .pv-a-rangos { grid-area: rangos; } .pv-a-torneos { grid-area: tor; }
+.pv-grid { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(280px, 0.95fr); grid-template-areas: "hero hero hero stats" "c1 c2 c3 c4" "rangos tor tor tor"; }
+.pv-a-hero { grid-area: hero; min-width: 0; } .pv-a-stats { grid-area: stats; } .pv-a-rangos { grid-area: rangos; } .pv-a-torneos { grid-area: tor; }
 .pv-a-c1 { grid-area: c1; } .pv-a-c2 { grid-area: c2; } .pv-a-c3 { grid-area: c3; } .pv-a-c4 { grid-area: c4; }
 .pv-a-hero .a6-hero { height: 100%; min-height: clamp(260px, 24vw, 330px); }
 .pv-a-hero .a6-hero-txt { gap: 10px; padding: clamp(22px, 3.4vw, 40px); }
 .pv-a-hero .a6-saludo { font-size: clamp(2.2rem, 3.6vw, 3.4rem); }
 .pv-a-hero .a6-sub { font-size: clamp(1rem, 1.4vw, 1.25rem); margin-bottom: 4px; }
 .pv-a-hero .a6-cta { font-size: clamp(0.95rem, 1.2vw, 1.1rem); padding: 13px 24px 13px 20px; }
-@media (max-width: 1100px) { .pv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero hero" "stats stats" "c1 c2" "c3 c4" "rangos rangos" "tor tor" "ia ia"; } }
-@media (max-width: 720px) { .pv-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "stats" "c1" "c2" "c3" "c4" "ia" "rangos" "tor"; } }
+@media (max-width: 1100px) { .pv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero hero" "stats stats" "c1 c2" "c3 c4" "rangos rangos" "tor tor"; } }
+@media (max-width: 720px) { .pv-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "stats" "c1" "c2" "c3" "c4" "rangos" "tor"; } }
 
 .pv-card { position: relative; overflow: hidden; border-radius: var(--r-lg); padding: 18px; background: linear-gradient(180deg, rgba(22,16,18,0.92), rgba(10,8,9,0.96)); border: 1px solid rgba(255,255,255,0.07); box-shadow: inset 0 1px 0 rgba(255,255,255,0.04); }
 .pv-card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px; background: linear-gradient(160deg, rgba(255,31,61,0.45), transparent 35%, transparent 70%, rgba(255,31,61,0.25)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
@@ -1612,21 +1612,6 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 .pv-accion-flecha { position: absolute !important; right: 16px; bottom: 16px; color: var(--gris-1); transition: transform var(--t-fast), color var(--t-fast); }
 .pv-accion:hover .pv-accion-flecha { color: #fff; transform: translateX(3px); }
 
-.pv-ia { display: flex; flex-direction: column; gap: 12px; }
-.pv-ia-cab { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.06); }
-.pv-ia-cab img { border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,31,61,0.5), 0 0 16px rgba(255,31,61,0.4); }
-.pv-ia-nombre { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
-.pv-ia-sub { font-size: 0.74rem; color: var(--gris-2); }
-.pv-ia-chat { flex: 1; min-height: 90px; }
-.pv-ia-burbuja { display: inline-block; max-width: 88%; padding: 10px 12px; border-radius: 4px 12px 12px 12px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.07); font-size: 0.86rem; line-height: 1.45; }
-.pv-ia-form { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); }
-.pv-ia-form:focus-within { border-color: rgba(255,31,61,0.55); }
-.pv-ia-form input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #fff; font-size: 0.84rem; }
-.pv-ia-form button { display: grid; place-items: center; width: 34px; height: 32px; border-radius: 8px; border: 0; background: var(--rojo); color: #fff; cursor: pointer; box-shadow: 0 0 14px rgba(255,31,61,0.5); }
-.pv-ia-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.pv-ia-chips button { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); color: var(--gris-1); font-size: 0.74rem; cursor: pointer; }
-.pv-ia-chips button svg { color: var(--rojo); }
-.pv-ia-chips button:hover { color: #fff; border-color: rgba(255,31,61,0.5); }
 
 .pv-rangos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 @media (max-width: 720px) { .pv-rangos { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); } }

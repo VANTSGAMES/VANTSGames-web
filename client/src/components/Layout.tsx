@@ -35,12 +35,10 @@ import {
   LifeBuoy,
   Medal,
   Monitor,
-  Newspaper,
   Plus,
   PlusCircle,
   Radio,
   ShoppingBag,
-  Sparkles,
   Trophy,
   UserCheck,
   Users,
@@ -360,8 +358,6 @@ function Sidebar({
   const comunidadItems = [
     { label: "Directos y hub", to: "/comunidad", Icon: Radio, testid: "nav-comunidad" },
     { label: "Miembros", to: "/sala", Icon: UserCheck, testid: "nav-sala" },
-    { label: "Eventos", to: "/comunidad/eventos", Icon: Sparkles, testid: "nav-eventos" },
-    { label: "Noticias", to: "/noticias", Icon: Newspaper, testid: "nav-noticias" },
     { label: "Patrocinantes", to: "/patrocinadores", Icon: Handshake, testid: "nav-patrocinadores" },
   ];
 

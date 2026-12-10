@@ -29,7 +29,7 @@ test("NAV del panel expone Inicio, Torneos, Estadísticas, Clips, Comunidad, Mar
       { label: "Torneos", base: "/torneos", sublinks: 6 },
       { label: "Estadísticas", base: "/track", sublinks: 3 },
       { label: "Clips", base: "/clips", sublinks: 2 },
-      { label: "Comunidad", base: "/comunidad", sublinks: 5 },
+      { label: "Comunidad", base: "/comunidad", sublinks: 3 },
       { label: "Marketplace", base: "/tienda", sublinks: 0 },
       { label: "Soporte", base: "/perfil/soporte", sublinks: 0 },
       { label: "VANTS Pro", base: "/membresias", sublinks: 0 },
@@ -75,6 +75,20 @@ test("PERFIL_LINKS mantiene solo Mi perfil, Estadísticas, Planes, Créditos e I
   const nube = fs.readFileSync(path.resolve("client/src/pages/NubeFirebase.tsx"), "utf8");
   assert.ok(nube.includes('title="VANTS Cloud"'), "NubeFirebase debe llamarse VANTS Cloud");
   assert.equal(nube.includes("Mi Nube VANTS"), false, "NubeFirebase no debe conservar el nombre Mi Nube VANTS");
+});
+
+test("Eventos y Noticias no existen: sus rutas redirigen y no aparecen en la navegación", () => {
+  const app = fs.readFileSync(path.resolve("client/src/App.tsx"), "utf8");
+  const nav = fs.readFileSync(path.resolve("client/src/lib/nav.ts"), "utf8");
+  const layout = fs.readFileSync(path.resolve("client/src/components/Layout.tsx"), "utf8");
+  assert.match(app, /path="\/comunidad\/eventos">\{\(\) => <Redirect to="\/comunidad"/);
+  assert.match(app, /path="\/noticias">\{\(\) => <Redirect to="\/"/);
+  for (const src of [nav, layout]) {
+    assert.ok(!src.includes('"/comunidad/eventos"'), "sin enlace a Eventos");
+    assert.ok(!src.includes('"/noticias"'), "sin enlace a Noticias");
+  }
+  const home = fs.readFileSync(path.resolve("client/src/pages/Home.tsx"), "utf8");
+  assert.ok(!home.includes("PanelIA"), "la portada no lleva la barra de VANTS IA (ya está el botón flotante)");
 });
 
 test("Home.tsx no muestra secciones públicas de Planes, Tienda, Clips, Torneos, Comunidad ni Ranking global", () => {

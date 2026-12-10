@@ -10,10 +10,10 @@ import { torneosPorJuego } from "@/lib/juegos";
 import { MARCAS_VANTS } from "@/lib/marcas";
 import { CATALOGO_VANTS } from "@/lib/tiendaCatalogo";
 import { VANTS_LOGO_PNG } from "@/components/ui-vants";
-import { ArrowRight, Crosshair, Gamepad2, Radio, Send, Trophy, Users } from "lucide-react";
+import { ArrowRight, Gamepad2, Radio, Trophy, Users } from "lucide-react";
 import { EmblemaRango } from "@/components/EmblemaRango";
 import { RANGOS } from "@/lib/rangos";
-import { abrirAsistente, cifraCorta, useCifrasGlobales, useRangoVants, type Cifra } from "@/lib/panel";
+import { cifraCorta, useCifrasGlobales, useRangoVants, type Cifra } from "@/lib/panel";
 
 /* ============================================================
    Portada VANTS · v5 (estilo "arena de país")
@@ -442,37 +442,6 @@ function EstadisticasGlobales() {
   );
 }
 
-/** Asistente VANTS IA dentro del panel: la pregunta se abre en el chat flotante (Gemini). */
-function PanelIA({ nick }: { nick: string }) {
-  const [texto, setTexto] = useState("");
-  const chips: { t: string; Icono: typeof Trophy; accion: () => void }[] = [
-    { t: "Crear torneo", Icono: Trophy, accion: () => abrirAsistente("¿Cómo creo mi torneo y lo transmito?") },
-    { t: "Analizar stats", Icono: Gamepad2, accion: () => abrirAsistente("Analiza mis estadísticas y dime en qué mejorar") },
-    { t: "Gestionar equipo", Icono: Users, accion: () => abrirAsistente("¿Cómo creo o gestiono mi equipo?") },
-    { t: "Ayuda", Icono: Crosshair, accion: () => abrirAsistente() },
-  ];
-  return (
-    <div className="pv-card pv-ia pv-a-ia" data-testid="home-ia">
-      <div className="pv-ia-cab">
-        <img src={pub(VANTS_LOGO_PNG)} alt="" aria-hidden width={34} height={34} />
-        <div><div className="pv-ia-nombre">VANTS IA</div><div className="pv-ia-sub">Tu asistente inteligente</div></div>
-      </div>
-      <div className="pv-ia-chat">
-        <div className="pv-ia-burbuja">Hola, {nick} 👋<br />¿En qué te ayudo hoy?</div>
-      </div>
-      <form className="pv-ia-form" onSubmit={(e) => { e.preventDefault(); abrirAsistente(texto); setTexto(""); }}>
-        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Pregunta algo o busca un torneo…" aria-label="Pregunta a VANTS IA" maxLength={500} />
-        <button type="submit" aria-label="Enviar a VANTS IA"><Send size={16} /></button>
-      </form>
-      <div className="pv-ia-chips">
-        {chips.map(({ t, Icono, accion }) => (
-          <button key={t} type="button" onClick={accion}><Icono size={13} aria-hidden /> {t}</button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /** Los rangos VANTS con su emblema; el del jugador, destacado. */
 function RangosCompetitivos() {
   const { estado } = useRangoVants();
@@ -556,7 +525,6 @@ function Dashboard() {
         {ACCIONES.map((a, k) => (
           <TarjetaAccion key={a.t} a={a} k={k} />
         ))}
-        <PanelIA nick={user?.nickname || "jugador"} />
         <RangosCompetitivos />
         <TorneosDestacados />
       </div>
