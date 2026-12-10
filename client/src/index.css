@@ -843,6 +843,37 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 .a5-dots { display: flex; gap: 6px; justify-content: center; }
 .a5-dot { width: 22px; height: 4px; border-radius: 999px; background: var(--grafito-3); border: 0; padding: 0; cursor: pointer; transition: background var(--t-fast); }
 .a5-dot.activo { background: var(--rojo); }
+
+/* Saludo del jugador (Home con sesión): trofeo a la derecha, «HOLA, NICK 👋», subtítulo y botón rojo que rota. */
+.a6-hero { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; min-height: clamp(320px, 34vw, 440px); border-radius: var(--r-lg); border: 1px solid rgba(255,31,61,0.22); background: #070506; box-shadow: 0 24px 60px -30px rgba(255,13,46,0.45); }
+.a6-hero-fondo { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; z-index: -2; transform: scale(1.04); }
+.a6-hero-trofeo { position: absolute; z-index: -1; top: 0; right: 0; height: 100%; width: 58%; object-fit: cover; object-position: 50% 38%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%); mask-image: linear-gradient(90deg, transparent 0%, #000 34%); }
+.a6-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(120% 90% at 0% 50%, rgba(6,4,5,0.85) 0%, rgba(6,4,5,0.35) 45%, transparent 70%), linear-gradient(0deg, rgba(6,4,5,0.55), transparent 35%); }
+.a6-hero-txt { position: relative; display: grid; justify-items: start; gap: 12px; padding: clamp(24px, 5vw, 56px); max-width: min(680px, 64%); }
+.a6-saludo { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; line-height: 0.95; letter-spacing: 0.01em; font-size: clamp(2.6rem, 6.2vw, 5rem); color: #fff; text-shadow: 0 4px 24px rgba(0,0,0,0.6); }
+.a6-nick { white-space: nowrap; }
+.a6-saludo .roja { color: var(--rojo); text-shadow: 0 0 34px rgba(255,31,61,0.55), 0 4px 24px rgba(0,0,0,0.6); }
+.a6-mano { display: inline-block; font-size: 0.8em; transform-origin: 70% 80%; animation: a6-saluda 2.6s ease-in-out 0.6s infinite; text-shadow: none; }
+@keyframes a6-saluda { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(16deg); } 20%, 40% { transform: rotate(-8deg); } }
+.a6-sub { font-family: var(--f-body); font-weight: 500; font-size: clamp(1.05rem, 2vw, 1.6rem); color: rgba(255,255,255,0.92); text-shadow: 0 2px 14px rgba(0,0,0,0.7); margin-bottom: 8px; }
+.a6-cta { --corte: 14px; position: relative; display: inline-flex; align-items: center; gap: 14px; padding: clamp(14px, 1.4vw, 20px) clamp(24px, 2.6vw, 38px) clamp(14px, 1.4vw, 20px) clamp(20px, 2.2vw, 32px); font-family: var(--f-display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; font-size: clamp(1rem, 1.9vw, 1.6rem); color: #fff; text-decoration: none;
+  background: linear-gradient(180deg, #ff3550 0%, #d4061f 100%);
+  clip-path: polygon(var(--corte) 0, 100% 0, 100% calc(100% - var(--corte)), calc(100% - var(--corte)) 100%, 0 100%, 0 var(--corte));
+  filter: drop-shadow(0 0 18px rgba(255,13,46,0.55));
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,0.22), inset 0 -10px 24px rgba(120,0,12,0.45);
+  animation: a5-entra 420ms var(--ease); transition: transform var(--t-fast), filter var(--t-fast); }
+.a6-cta svg { width: 14px; height: 16px; flex: none; }
+.a6-cta:hover, .a6-cta:focus-visible { transform: translateY(-2px); filter: drop-shadow(0 0 26px rgba(255,13,46,0.8)); }
+.a6-cta:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.a6-hero .a5-dots { justify-content: flex-start; margin-top: 6px; }
+@media (max-width: 720px) {
+  .a6-hero { align-items: flex-end; min-height: 460px; }
+  .a6-hero-trofeo { width: 100%; height: 72%; object-position: 50% 30%; -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%); mask-image: linear-gradient(180deg, #000 55%, transparent 100%); opacity: 0.85; }
+  .a6-hero::after { background: linear-gradient(0deg, rgba(6,4,5,0.95) 30%, rgba(6,4,5,0.2) 70%, transparent); }
+  .a6-hero-txt { max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .a6-mano, .a6-cta { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .a5-banner.activo { animation: none; } .a5-card, .a5-paso { transition: none; } }
 
 /* Franja de juego limpio · VANTS Shield */
