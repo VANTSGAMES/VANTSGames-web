@@ -109,7 +109,7 @@ flowchart TB
   end
 
   subgraph Clients["Apps & Terceros"]
-    PC["VANTS PC v1.4.2 (Electron)\nMicrosoft Store (In review) + WinGet"]
+    PC["VANTS PC v1.6.0 (Electron)\nMicrosoft Store (en certificación)"]
     And["VANTS Android APK\nvants.cc/clipper#android"]
     Ext["Discord · FACEIT · Steam · Epic · Riot\nTwitch · Kick · YouTube · TikTok (In review) · UptimeRobot"]
   end
