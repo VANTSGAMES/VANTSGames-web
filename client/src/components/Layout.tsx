@@ -102,8 +102,9 @@ function EnlacePublicar() {
   return <Link href="/publicar" className="btn btn-sm btn-rojo hidden sm:inline-flex" data-testid="link-publicar">Publicar</Link>;
 }
 
-/** Páginas que encuentra el buscador de la barra (además de los jugadores del circuito). */
-const PAGINAS_BUSCADOR: { label: string; to: string }[] = [
+/** Páginas y juegos que encuentra el buscador lateral (además de los jugadores del circuito). */
+const PAGINAS_BUSCADOR: { label: string; to: string; keywords?: string }[] = [
+  ...JUEGOS.map((j) => ({ label: j.nombre, to: `/track/${j.slug}`, keywords: `${j.label} ${j.slug} ${j.genero}` })),
   ...NAV.flatMap((g) => (g.links.length ? g.links.map((l) => ({ label: l.label, to: l.to })) : [{ label: g.label, to: g.base }])),
   ...PERFIL_LINKS.map((l) => ({ label: l.label, to: l.to })),
   { label: "Insignias", to: "/insignias" },
@@ -112,7 +113,7 @@ const PAGINAS_BUSCADOR: { label: string; to: string }[] = [
 ];
 const sinAcentos = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-/** Buscador lateral: páginas de VANTS y jugadores (perfil público). */
+/** Buscador lateral: páginas de VANTS, juegos (/track/:juego) y jugadores (perfil público). */
 function Buscador({ enLateral = false, onNavigate }: { enLateral?: boolean; onNavigate?: () => void }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
@@ -126,7 +127,11 @@ function Buscador({ enLateral = false, onNavigate }: { enLateral?: boolean; onNa
     return () => document.removeEventListener("mousedown", cerrar);
   }, [open]);
   const t = sinAcentos(q.trim());
-  const paginas = t ? PAGINAS_BUSCADOR.filter((p) => sinAcentos(p.label).includes(t)).slice(0, 5) : [];
+  const paginas = t
+    ? PAGINAS_BUSCADOR.filter((p) => sinAcentos(p.label + " " + (p.keywords || "")).includes(t))
+        .filter((p, idx, arr) => arr.findIndex((x) => x.to === p.to) === idx)
+        .slice(0, 6)
+    : [];
   const jugadores = t ? (jug.data?.jugadores || []).filter((j) => sinAcentos(j.nick || "").includes(t)).slice(0, 5) : [];
   const ir = (to: string) => { setOpen(false); setQ(""); navegar(to); onNavigate?.(); };
   const primero = paginas[0]?.to || (jugadores[0] ? "/u/" + jugadores[0].pid : null);
@@ -360,7 +365,7 @@ function Sidebar({
     { label: "Patrocinantes", to: "/patrocinadores", Icon: Handshake, testid: "nav-patrocinadores" },
   ];
 
-  const statsActivo = esRutaExacta("/track/mis-estadisticas") || path === "/ranking";
+  const statsActivo = path === "/track" || path === "/ranking";
   const clipsActivo = esRutaExacta("/clips") || esRutaExacta("/clipper");
   const comunidadActiva = comunidadItems.some((c) => esRutaExacta(c.to));
 
@@ -413,8 +418,8 @@ function Sidebar({
           <div className={"pv-rail-card" + (statsActivo ? " activo-card" : "")}>
             <div className="pv-rail-row-head">
               <Link
-                href="/track/mis-estadisticas"
-                className={"pv-rail-single" + (esRutaExacta("/track/mis-estadisticas") ? " activo" : "")}
+                href="/track"
+                className={"pv-rail-single" + (path === "/track" ? " activo" : "")}
                 onClick={onCloseMovil}
                 data-testid="nav-track"
               >

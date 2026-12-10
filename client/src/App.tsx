@@ -52,7 +52,6 @@ const Control = lazy(() => import("./pages/Control"));
 const JuegoPagina = lazy(() => import("./pages/JuegoPagina"));
 const Clipper = lazy(() => import("./pages/Clipper"));
 const Track = lazy(() => import("./pages/Track"));
-const TrackMias = lazy(() => import("./pages/Track").then((m) => ({ default: m.MisEstadisticas })));
 const Rankeds = lazy(() => import("./pages/Rankeds"));
 const Patrocinadores = lazy(() => import("./pages/Patrocinadores"));
 const Guia = lazy(() => import("./pages/Guia"));
@@ -61,7 +60,7 @@ const Servicios = lazy(() => import("./pages/Servicios"));
 /** URLs de la web anterior → equivalente en la nueva (enlaces externos, buscadores, Auth0/Stripe). */
 const ANTIGUAS: [string, string][] = [
   ["/index.html", "/"], ["/partidos", "/agenda"], ["/llaves", "/bracket"], ["/streams", "/en-vivo"],
-  ["/tienda-oficial", "/tienda"], ["/estadisticas", "/track/mis-estadisticas"], ["/perfil/estadisticas", "/track/mis-estadisticas"], ["/inventario", "/perfil"],
+  ["/tienda-oficial", "/tienda"], ["/estadisticas", "/track"], ["/perfil/estadisticas", "/track"], ["/inventario", "/perfil"],
   ["/play", "/torneos/competir"], ["/historia", "/"], ["/descargar", "/clipper"], ["/descargas", "/clipper"],
 ];
 
@@ -105,7 +104,7 @@ function Rutas() {
           <Route path="/juegos">{() => <Redirect to="/track#juegos" replace />}</Route>
           <Route path="/clipper" component={Clipper} />
           <Route path="/track" component={Track} />
-          <Route path="/track/mis-estadisticas">{() => <Privado what="tus estadísticas"><TrackMias /></Privado>}</Route>
+          <Route path="/track/mis-estadisticas">{() => <Redirect to="/track" replace />}</Route>
           <Route path="/track/:juego" component={Track} />
           <Route path="/rankeds" component={Rankeds} />
           <Route path="/rangos">{() => <Redirect to="/rankeds" replace />}</Route>

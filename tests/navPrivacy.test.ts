@@ -27,7 +27,7 @@ test("NAV del panel expone Inicio, Torneos, Estadísticas, Clips, Comunidad, Mar
     [
       { label: "Inicio", base: "/", sublinks: 0 },
       { label: "Torneos", base: "/torneos", sublinks: 6 },
-      { label: "Estadísticas", base: "/track", sublinks: 4 },
+      { label: "Estadísticas", base: "/track", sublinks: 3 },
       { label: "Clips", base: "/clips", sublinks: 2 },
       { label: "Comunidad", base: "/comunidad", sublinks: 5 },
       { label: "Marketplace", base: "/tienda", sublinks: 0 },
@@ -49,7 +49,7 @@ test("PERFIL_LINKS mantiene solo Mi perfil, Estadísticas, Planes, Créditos e I
     PERFIL_LINKS.map((l) => ({ label: l.label, to: l.to })),
     [
       { label: "Mi perfil", to: "/perfil" },
-      { label: "Estadísticas", to: "/track/mis-estadisticas" },
+      { label: "Estadísticas", to: "/track" },
       { label: "Planes", to: "/perfil/membresia" },
       { label: "Créditos", to: "/perfil/creditos" },
       { label: "Insignias y logros", to: "/perfil/logros" },
@@ -63,7 +63,7 @@ test("PERFIL_LINKS mantiene solo Mi perfil, Estadísticas, Planes, Créditos e I
   }
   const perfil = fs.readFileSync(path.resolve("client/src/pages/Perfil.tsx"), "utf8");
   assert.ok(perfil.includes('data-testid="perfil-card-planes"'), "Mi perfil debe tener acceso a Planes");
-  assert.ok(perfil.includes('{ to: "/track/mis-estadisticas", label: "Estadísticas" }'), "La barra de perfil debe incluir Estadísticas");
+  assert.ok(perfil.includes('{ to: "/track", label: "Estadísticas" }'), "La barra de perfil debe incluir Estadísticas");
   assert.ok(perfil.includes('{ to: "/perfil/cuentas", label: "Cuentas" }'), "La barra de perfil debe incluir Cuentas");
   assert.ok(perfil.includes('{ to: "/nube", label: "VANTS Cloud" }'), "La barra de perfil debe incluir VANTS Cloud (/nube)");
   assert.ok(perfil.includes('{ to: "/perfil/ajustes", label: "Configuración" }'), "La barra de perfil debe incluir Configuración");
