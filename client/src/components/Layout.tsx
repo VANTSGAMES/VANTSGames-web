@@ -267,7 +267,12 @@ function SelectorJuego({ onNavigate }: { onNavigate?: () => void }) {
     setSlug(s);
     setOpen(false);
     try { localStorage.setItem("vants_rail_juego", s); } catch { /* sin storage */ }
-    navegar(`/juegos/${s}`);
+    navegar(`/track/${s}`);
+    onNavigate?.();
+  };
+  const verTodos = () => {
+    setOpen(false);
+    navegar("/track");
     onNavigate?.();
   };
   return (
@@ -303,6 +308,17 @@ function SelectorJuego({ onNavigate }: { onNavigate?: () => void }) {
               <span className="truncate">{j.nombre}</span>
             </button>
           ))}
+          <button
+            type="button"
+            role="option"
+            aria-selected={path === "/track"}
+            className={"pv-rail-game-all" + (path === "/track" ? " activo" : "")}
+            onClick={verTodos}
+            data-testid="sidebar-game-all"
+          >
+            <Activity size={14} aria-hidden />
+            <span className="truncate">Todos los juegos (Track)</span>
+          </button>
         </div>
       )}
     </div>
@@ -344,7 +360,7 @@ function Sidebar({
     { label: "Patrocinantes", to: "/patrocinadores", Icon: Handshake, testid: "nav-patrocinadores" },
   ];
 
-  const statsActivo = esRutaExacta("/track") || path === "/ranking";
+  const statsActivo = esRutaExacta("/track/mis-estadisticas") || path === "/ranking";
   const clipsActivo = esRutaExacta("/clips") || esRutaExacta("/clipper");
   const comunidadActiva = comunidadItems.some((c) => esRutaExacta(c.to));
 
@@ -417,10 +433,6 @@ function Sidebar({
             </div>
             {(statsAbierto || statsActivo) && (
               <div className="pv-rail-sublist">
-                <Link href="/track" className={"pv-rail-sublink" + (path === "/track" ? " activo" : "")} onClick={onCloseMovil}>
-                  <Activity size={14} aria-hidden />
-                  <span>VANTS Track</span>
-                </Link>
                 <Link href="/ranking" className={"pv-rail-sublink" + (path === "/ranking" ? " activo" : "")} onClick={onCloseMovil}>
                   <Medal size={14} aria-hidden />
                   <span>Ranking global</span>
