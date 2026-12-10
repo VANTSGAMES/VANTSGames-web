@@ -207,26 +207,42 @@ export function EmblemaRango({
         </>
       )}
 
-      {/* LEGEND (Crimson Star — replaces Inmortal) */}
+      {/* LEGEND: escudo carmesí con alas y estrella de 4 puntas (misma familia que el resto) */}
       {key === "RANGO LEGEND" && (
         <>
           <defs>
-            <linearGradient id={`${uid}-lg`} x1="12" y1="12" x2="88" y2="88" gradientUnits="userSpaceOnUse">
+            <linearGradient id={`${uid}-lg`} x1="14" y1="6" x2="86" y2="94" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stopColor="#ffe4e6" />
-              <stop offset="45%" stopColor="#f43f5e" />
-              <stop offset="100%" stopColor="#881337" />
+              <stop offset="40%" stopColor="#fb7185" />
+              <stop offset="75%" stopColor="#e11d48" />
+              <stop offset="100%" stopColor="#7f1d1d" />
             </linearGradient>
-            <radialGradient id={`${uid}-lcore`} cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#fff1f2" />
-              <stop offset="45%" stopColor="#fb7185" />
-              <stop offset="100%" stopColor="#be123c" />
-            </radialGradient>
+            <linearGradient id={`${uid}-lc`} x1="50" y1="16" x2="50" y2="84" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#fda4af" />
+              <stop offset="50%" stopColor="#e11d48" />
+              <stop offset="100%" stopColor="#4c0519" />
+            </linearGradient>
+            <linearGradient id={`${uid}-lw`} x1="6" y1="20" x2="30" y2="80" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#f1f5f9" />
+              <stop offset="55%" stopColor="#94a3b8" />
+              <stop offset="100%" stopColor="#475569" />
+            </linearGradient>
           </defs>
-          <circle cx="50" cy="50" r="36" fill="#1c0610" stroke="#e2e8f0" strokeWidth="2.5" opacity="0.85" />
-          <polygon points="50,4 61,39 96,50 61,61 50,96 39,61 4,50 39,39" fill={`url(#${uid}-lg)`} stroke="#ffe4e6" strokeWidth="1.8" strokeLinejoin="round" />
-          <polygon points="50,20 57,43 80,50 57,57 50,80 43,57 20,50 43,43" fill={`url(#${uid}-lcore)`} />
-          <polygon points="50,36 58,50 50,64 42,50" fill="#1c0610" stroke="#ffe4e6" strokeWidth="1.5" />
-          <circle cx="50" cy="50" r="4" fill="#fff1f2" />
+          {/* alas metálicas con filo carmesí */}
+          <polygon points="6,40 26,16 22,48 30,74 12,64" fill={`url(#${uid}-lw)`} stroke="#fecdd3" strokeWidth="1.2" strokeLinejoin="round" />
+          <polygon points="94,40 74,16 78,48 70,74 88,64" fill={`url(#${uid}-lw)`} stroke="#fecdd3" strokeWidth="1.2" strokeLinejoin="round" />
+          <polygon points="12,46 24,30 22,50 26,66 16,60" fill="#e11d48" opacity="0.85" />
+          <polygon points="88,46 76,30 78,50 74,66 84,60" fill="#e11d48" opacity="0.85" />
+          {/* marco */}
+          <polygon points="50,5 78,22 78,62 50,95 22,62 22,22" fill="#1c0610" stroke={`url(#${uid}-lg)`} strokeWidth="4.5" strokeLinejoin="round" />
+          {/* cuerpo cristalino */}
+          <polygon points="50,15 69,27 69,59 50,83 31,59 31,27" fill={`url(#${uid}-lc)`} stroke="#fecdd3" strokeWidth="1.5" strokeLinejoin="round" />
+          <polygon points="50,15 69,27 50,46" fill="#fff1f2" opacity="0.45" />
+          {/* estrella de 4 puntas */}
+          <polygon points="50,26 55,44 72,49 55,54 50,72 45,54 28,49 45,44" fill="#1c0610" stroke="#ffe4e6" strokeWidth="1.6" strokeLinejoin="round" />
+          <polygon points="50,36 52.6,46.4 62,49 52.6,51.6 50,62 47.4,51.6 38,49 47.4,46.4" fill="#fff1f2" />
+          {/* gema superior */}
+          <polygon points="50,1 54,7 50,12 46,7" fill="#ffe4e6" stroke="#e11d48" strokeWidth="1" />
         </>
       )}
 

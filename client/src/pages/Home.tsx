@@ -364,11 +364,58 @@ function HeroInvitado({ equipos, jugadores, torneos, cargando, directos }: { equ
 }
 
 /* ---------- Dashboard del jugador (autenticado) ---------- */
-const ACCIONES = [
-  { t: "Buscar ranked", s: "Sube en la escalera de rangos", href: "/rankeds", img: "img/juegos/valorant.webp", Icono: Crosshair },
-  { t: "Torneos", s: "Bracket en vivo y resultados", href: "/torneos", img: "img/juegos/cs2.webp", Icono: Trophy },
-  { t: "Buscar equipo", s: "Forma tu escuadra y entra a los brackets", href: "/comunidad/lfg", img: "img/juegos/wildrift.webp", Icono: Users },
+/** Mira de «Buscar ranked», como en el diseño (anillo, punto y marcas). */
+function IconoMira({ size = 64 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth={5} strokeLinecap="round" aria-hidden>
+      <circle cx="32" cy="32" r="18" />
+      <circle cx="32" cy="32" r="5.5" fill="currentColor" stroke="none" />
+      <path d="M32 4v12M32 48v12M4 32h12M48 32h12" />
+    </svg>
+  );
+}
+
+/** Rangos oficiales que se ven dentro de la tarjeta «Rangos» (como en el diseño). */
+const RANGOS_TARJETA = ["RANGO BRONCE", "RANGO PLATA", "RANGO ORO", "RANGO DIAMANTE", "RANGO MAESTRO"];
+
+type Accion = { t: string; s: string; href: string; arte: string; Icono?: (p: { size?: number }) => JSX.Element; rangos?: boolean };
+const ACCIONES: Accion[] = [
+  { t: "Buscar ranked", s: "Encuentra partidas competitivas", href: "/rankeds", arte: "img/panel/accion-mecha-1.webp", Icono: IconoMira },
+  { t: "Torneos", s: "Participa en eventos globales", href: "/torneos", arte: "img/panel/accion-mecha-2.webp", Icono: ({ size }) => <Trophy size={size} strokeWidth={1.6} fill="currentColor" /> },
+  { t: "Rangos", s: "Ver todos", href: "/rankeds", arte: "img/panel/accion-mecha-3.webp", rangos: true },
+  { t: "Buscar equipo", s: "Forma tu squad", href: "/comunidad/lfg", arte: "img/panel/accion-mecha-3.webp", Icono: ({ size }) => <Users size={size} strokeWidth={1.6} fill="currentColor" /> },
 ];
+
+function TarjetaAccion({ a, k }: { a: Accion; k: number }) {
+  return (
+    <Link href={a.href} className={"pv-accion2 pv-a-c" + (k + 1)} data-testid={"home-accion-" + (k + 1)}>
+      <img className="pv-accion2-arte" src={pub(a.arte)} alt="" aria-hidden loading="lazy" />
+      <span className="pv-accion2-vis" aria-hidden>
+        {a.rangos ? (
+          <span className="pv-accion2-rangos">
+            <img className="pv-accion2-cresta" src={pub("img/panel/rangos-cresta.webp")} alt="" />
+            <span className="pv-accion2-emblemas">
+              {RANGOS_TARJETA.map((code) => {
+                const r = RANGOS.find((x) => x.code === code);
+                return (
+                  <span key={code} className="pv-accion2-emb">
+                    <EmblemaRango code={code} size={50} />
+                    <small>{r?.nombre}</small>
+                  </span>
+                );
+              })}
+            </span>
+          </span>
+        ) : (
+          a.Icono && <span className="pv-accion2-ico"><a.Icono size={64} /></span>
+        )}
+      </span>
+      <span className="pv-accion2-t">{a.t}</span>
+      <span className="pv-accion2-s">{a.s}</span>
+      <span className="pv-accion2-flecha" aria-hidden><ArrowRight size={20} /></span>
+    </Link>
+  );
+}
 
 function CifraTile({ c, etiqueta, Icono, tono, extra }: { c: Cifra; etiqueta: string; Icono: typeof Trophy; tono: string; extra?: string }) {
   return (
@@ -508,14 +555,8 @@ function Dashboard() {
       <div className="pv-grid">
         <div className="pv-a-hero"><HeroSaludo nick={nick} slides={banners} /></div>
         <EstadisticasGlobales />
-        {ACCIONES.map(({ t, s, href, img, Icono }, k) => (
-          <Link key={href} href={href} className={"pv-card pv-accion pv-a-c" + (k + 1)}>
-            <img src={pub(img)} alt="" aria-hidden loading="lazy" />
-            <span className="pv-accion-ico" aria-hidden><Icono size={30} strokeWidth={2} /></span>
-            <span className="pv-accion-t">{t}</span>
-            <span className="pv-accion-s">{s}</span>
-            <ArrowRight className="pv-accion-flecha" size={18} aria-hidden />
-          </Link>
+        {ACCIONES.map((a, k) => (
+          <TarjetaAccion key={a.t} a={a} k={k} />
         ))}
         <PanelIA nick={user?.nickname || "jugador"} />
         <RangosCompetitivos />
