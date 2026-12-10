@@ -348,11 +348,11 @@ function Sidebar({
 
   const esRutaExacta = (to: string) => (to === "/" ? path === "/" : path === to || path.startsWith(to + "/"));
 
-  const jugarItems = [
+  const jugarItems: { label: string; to: string; Icon: typeof HomeIcon; testid: string; badge?: string }[] = [
     { label: "Inicio", to: "/", Icon: HomeIcon, testid: "nav-inicio" },
     { label: "Rankeds", to: "/rankeds", Icon: Crosshair, testid: "nav-rankeds" },
     { label: "Torneos", to: "/torneos", Icon: Trophy, testid: "nav-torneos" },
-    { label: "Crear torneo", to: "/torneos/crear", Icon: PlusCircle, testid: "nav-crear-torneo" },
+    { label: "Crear torneo", to: "/torneos/crear", Icon: PlusCircle, testid: "nav-crear-torneo", badge: "ORGANIZA" },
     { label: "Agenda", to: "/agenda", Icon: Calendar, testid: "nav-agenda" },
     { label: "Resultados", to: "/resultados", Icon: Award, testid: "nav-resultados" },
   ];
@@ -396,7 +396,7 @@ function Sidebar({
               </Link>
             </div>
             <div className="pv-rail-list">
-              {jugarItems.map(({ label, to, Icon, testid }) => {
+              {jugarItems.map(({ label, to, Icon, testid, badge }) => {
                 const activo = to === "/torneos" ? path === "/torneos" || (path.startsWith("/torneos/") && path !== "/torneos/crear") : esRutaExacta(to);
                 return (
                   <Link
@@ -408,6 +408,7 @@ function Sidebar({
                   >
                     <Icon size={16} strokeWidth={2} aria-hidden />
                     <span>{label}</span>
+                    {badge && <span className="pv-rail-pill">{badge}</span>}
                   </Link>
                 );
               })}
