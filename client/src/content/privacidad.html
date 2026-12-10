@@ -9,7 +9,7 @@
         <li><b>Datos de cuenta (VANTS Identity):</b> al iniciar sesión mediante nuestro sistema propio con Google, Discord o código de verificación por correo electrónico (OTP), recibimos tu nombre visible, dirección de correo electrónico, foto de perfil (si el proveedor la facilita) y un identificador único de cuenta.</li>
         <li><b>Datos de tu perfil de jugador:</b> nick público, país, avatar, banner, vitrina de insignias, enlaces a redes sociales y cuentas de juego o streaming que vinculas voluntariamente (FACEIT, Riot Games, Discord, Steam, Epic Games, Twitch, Kick y YouTube).</li>
         <li><b>Datos competitivos y clips:</b> inscripciones a torneos, equipos, resultados, historial de rankings, estadísticas de CS2 (FACEIT), Fortnite (Epic Games) y rango/región de VALORANT asignados por VantsTracker en nuestro servidor oficial de Discord para cuentas con Discord vinculado, así como los clips que subes voluntariamente desde VANTS Clipper.</li>
-        <li><b>Datos de VANTS PC y VANTS Shield:</b> cuando usas VANTS PC con la sesión iniciada, procesamos la versión de la app, una huella cifrada de tu equipo, el estado de los anti-cheats oficiales de terceros y la categoría de las herramientas de trampas que se detecten. VANTS PC y VANTS Shield no escanean, copian ni recopilan tus archivos personales. El detalle de qué hardware y software se usa está en la sección 05.</li>
+        <li><b>Datos de VANTS PC y VANTS Shield:</b> cuando haces check-in con <b>VANTS Shield</b> en un torneo, procesamos la versión de la app, una huella cifrada de tu equipo, el estado de los anti-cheats oficiales de terceros y la categoría de las herramientas de trampas que se detecten. Fuera de un torneo, VANTS Shield no envía nada. VANTS PC y VANTS Shield no escanean, copian ni recopilan tus archivos personales. El detalle de qué hardware y software se usa está en la sección 05.</li>
         <li><b>Datos de VANTS Cloud (opcional):</b> si decides usar VANTS Cloud (<code>/nube</code>), almacenamos las preferencias competitivas, notas tácticas y torneos en seguimiento que guardes voluntariamente.</li>
         <li><b>Datos de compra, membresías y premios:</b> si adquieres un plan o producto en la tienda, tratamos el detalle del pedido, el plan activo y tu identificador de cuenta. Los pagos los procesa Stripe: nunca vemos ni almacenamos el número completo de tu tarjeta. Si resultas ganador de un torneo con premio, podremos solicitar datos mínimos de verificación y entrega del premio.</li>
         <li><b>Datos técnicos y de seguridad:</b> dirección IP, agente de usuario, cabeceras técnicas y señales de verificación procesadas por Cloudflare y Google reCAPTCHA Enterprise / Firebase App Check para prevenir bots, fraude, suplantación y ataques.</li>
@@ -48,14 +48,14 @@
             <tr>
               <td><b>Huella del equipo</b> (VANTS Shield)</td>
               <td>Nombre del equipo, sistema operativo, arquitectura, modelo de CPU y nombre de usuario de Windows.</td>
-              <td>Solo una huella cifrada (SHA-256) de esos datos, nunca los valores en claro, junto a tu sesión, a <code>int.vants.cc</code>. Sirve para detectar cuentas compartidas, multicuentas y evasión de sanciones.</td>
-              <td>Cada 30 segundos mientras VANTS PC está abierto con la sesión iniciada. Cerrar sesión lo detiene.</td>
+              <td>Solo una huella cifrada (SHA-256) de esos datos, nunca los valores en claro, junto a tu sesión y el torneo, a <code>int.vants.cc</code>. Sirve para detectar cuentas compartidas, multicuentas y evasión de sanciones en el torneo.</td>
+              <td>Solo durante el check-in de un torneo que activas en la pestaña VANTS Shield, cada 30 segundos. Se detiene al terminar el check-in o el torneo, al cerrar sesión o al cerrar VANTS PC.</td>
             </tr>
             <tr>
               <td><b>Anti-cheats y herramientas de trampas</b> (VANTS Shield)</td>
               <td>La lista de procesos en ejecución y el estado de los servicios de Riot Vanguard, FACEIT Anti-Cheat, Easy Anti-Cheat, BattlEye y EA Javelin.</td>
-              <td>La lista de procesos no sale de tu equipo. Se envían, con la sesión iniciada, indicadores de activado/desactivado de cada anti-cheat, la categoría de herramientas de trampas detectadas (por ejemplo depuradores o inyectores de DLL), tu nick y el torneo si estás en uno.</td>
-              <td>Al abrir VANTS PC y en cada verificación de VANTS Shield. El resultado se muestra en la pestaña VANTS Shield.</td>
+              <td>La lista de procesos no sale de tu equipo. Solo durante el check-in de un torneo se envían indicadores de activado/desactivado de cada anti-cheat, la categoría de herramientas de trampas detectadas (por ejemplo depuradores o inyectores de DLL), tu nick y el torneo.</td>
+              <td>La comprobación local se hace al abrir VANTS PC y cuando pulsas «Ejecutar análisis»; su resultado solo se muestra en la pestaña VANTS Shield. El envío, solo con el check-in de torneo activo.</td>
             </tr>
             <tr>
               <td><b>Clips de vídeo</b> (VANTS Clipper)</td>
