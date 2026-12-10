@@ -21,6 +21,7 @@ import { rutasLfg } from './lfg.js';
 import { rutasJuegos, equipoFaceit } from './juegos.js';
 import { rutasValotracker, cronValotracker } from './valotracker.js';
 import { avisarClipsNuevos } from './avisosDiscord.js';
+import { avisarErrorWeb, registrarIA, resumenIA, vigilarNovedades } from './avisosWeb.js';
 import { identidades, identidadDe } from './perfiles.js';
 import { rutasExtras, nickDe } from './extras.js';
 import { rutasSoporte } from './soporte.js';
@@ -459,7 +460,7 @@ async function rutas(req, env, url) {
   if (rap) return rap;
 
   // Asistente IA de VANTS (/ai/estado y /ai/asistente protegido con App Check).
-  const rai = await rutasAsistenteAi(req, env, url, p, m, { json, usuario, usuarioClaims });
+  const rai = await rutasAsistenteAi(req, env, url, p, m, { json, usuario, usuarioClaims }, { alUsar: (d) => registrarIA(env, estado, d) });
   if (rai) return rai;
 
   // Descargas oficiales (VANTS PC, Clipper y Android) con la última versión real.
@@ -553,6 +554,7 @@ export default {
               details: { method: req.method, path: url.pathname, error: msg },
             }),
           );
+          ctx.waitUntil(avisarErrorWeb(env, estado, { metodo: req.method, ruta: url.pathname, error: msg }).catch(() => null));
         }
       }
       res = json({ ok: false, error: msg }, auth ? 401 : 502);
@@ -588,6 +590,11 @@ export default {
         const c = await avisarClipsNuevos(env, estado, { pidDe: async (s) => { const i = await identidadDe(env.DB, s); return i ? i.pid : null; } });
         if (c.motivo && c.motivo !== 'inicio') console.log(JSON.stringify({ tipo: 'cron_clips_discord', ...c }));
       } catch (e) { console.error('cron_clips_discord', String(e)); }
+      try {
+        const a = await vigilarNovedades(env, estado);
+        const r = await resumenIA(env, estado);
+        if (Object.values(a).some((v) => typeof v === 'string' && v !== 'inicio') || (r.status && !r.enviado)) console.log(JSON.stringify({ tipo: 'cron_avisos_web', ...a, ia: r.motivo || r.status }));
+      } catch (e) { console.error('cron_avisos_web', String(e)); }
       try {
         const v = await cronValotracker(env, estado);
         if (!v.omitido && !v.ok) console.error('cron_valotracker', v.error);

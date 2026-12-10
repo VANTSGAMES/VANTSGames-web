@@ -253,7 +253,7 @@ export function InsigniasVants1000() {
 // El rango de VALORANT sale de VantsTracker: el bot «Valorant Stats | VantsTracker»
 // reparte roles de rango en el Discord de VANTS y vants-integraciones los lee
 // cada 10 minutos para las cuentas que tienen Discord vinculado.
-export const DISCORD_VANTS = "https://discord.gg/ttskYESs";
+export const DISCORD_VANTS = "https://discord.gg/7HdrQffZUj";
 type ValoDatos = {
   ok: boolean; fuente: "valotracker" | "bot" | "pendiente"; aviso?: "sin_discord" | "no_en_servidor" | "sin_rol_valotracker" | null;
   riot: string | null; tier: string | null; tier_id: number | null; region?: string | null; actualizado?: string | null;
