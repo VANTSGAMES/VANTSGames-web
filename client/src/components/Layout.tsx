@@ -2,7 +2,8 @@ import { GuiaAviso } from "./GuiaAviso";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRol } from "@/lib/rol";
 import { Link, useLocation } from "wouter";
-import { NAV, NAV_INVITADO } from "@/lib/nav";
+import { NAV, NAV_INVITADO, PERFIL_LINKS } from "@/lib/nav";
+import { useRangoVants } from "@/lib/panel";
 import { PREVIA_SIN_LOGIN } from "@/lib/previa";
 import { iniciarMovimiento, transicionPagina } from "@/lib/movimiento";
 import { useAuth } from "@/lib/auth";
@@ -117,18 +118,120 @@ function EnlacePublicar() {
   return <Link href="/publicar" className="btn btn-sm btn-rojo hidden sm:inline-flex" data-testid="link-publicar">Publicar</Link>;
 }
 
+/** Páginas que encuentra el buscador de la barra (además de los jugadores del circuito). */
+const PAGINAS_BUSCADOR: { label: string; to: string }[] = [
+  ...NAV.flatMap((g) => (g.links.length ? g.links.map((l) => ({ label: l.label, to: l.to })) : [{ label: g.label, to: g.base }])),
+  ...PERFIL_LINKS.map((l) => ({ label: l.label, to: l.to })),
+  { label: "Insignias", to: "/insignias" },
+  { label: "Guía del jugador", to: "/guia" },
+  { label: "Servicios web", to: "/servicios" },
+];
+const sinAcentos = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Buscador de la barra: páginas de VANTS y jugadores (perfil público). */
+function Buscador() {
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const [, navegar] = useLocation();
+  const ref = useRef<HTMLDivElement>(null);
+  const jug = useApi<{ jugadores?: { pid: string; nick: string; avatar?: string | null }[] }>("/int/jugadores", { enabled: open });
+  useEffect(() => {
+    if (!open) return;
+    const cerrar = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", cerrar);
+    return () => document.removeEventListener("mousedown", cerrar);
+  }, [open]);
+  const t = sinAcentos(q.trim());
+  const paginas = t ? PAGINAS_BUSCADOR.filter((p) => sinAcentos(p.label).includes(t)).slice(0, 5) : [];
+  const jugadores = t ? (jug.data?.jugadores || []).filter((j) => sinAcentos(j.nick || "").includes(t)).slice(0, 5) : [];
+  const ir = (to: string) => { setOpen(false); setQ(""); navegar(to); };
+  const primero = paginas[0]?.to || (jugadores[0] ? "/u/" + jugadores[0].pid : null);
+  return (
+    <div className="pv-buscar" ref={ref}>
+      <form role="search" onSubmit={(e) => { e.preventDefault(); if (primero) ir(primero); }}>
+        <svg viewBox="0 0 24 24" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <input
+          type="search"
+          value={q}
+          placeholder="Buscar"
+          aria-label="Buscar páginas y jugadores"
+          onFocus={() => setOpen(true)}
+          onChange={(e) => { setQ(e.target.value); setOpen(true); }}
+          onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
+          data-testid="input-buscar"
+        />
+      </form>
+      {open && t && (
+        <div className="pv-buscar-menu" role="listbox">
+          {paginas.map((p) => (
+            <button key={p.to} type="button" role="option" aria-selected={false} onClick={() => ir(p.to)}>
+              <span>{p.label}</span><small>{p.to}</small>
+            </button>
+          ))}
+          {jugadores.map((j) => (
+            <button key={j.pid} type="button" role="option" aria-selected={false} onClick={() => ir("/u/" + j.pid)}>
+              <AvatarImg src={j.avatar || undefined} name={j.nick} size={20} shape="round" />
+              <span>{j.nick}</span><small>Jugador</small>
+            </button>
+          ))}
+          {!paginas.length && !jugadores.length && <div className="pv-buscar-vacio">{jug.isLoading ? "Buscando…" : "Sin resultados"}</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Tarjeta de perfil de la barra: foto, nombre y rango VANTS, con el menú de la cuenta. */
+function PerfilMenu() {
+  const { user, logout } = useAuth();
+  const { estado } = useRangoVants();
+  const [open, setOpen] = useState(false);
+  const [path] = useLocation();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (!open) return;
+    const cerrar = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", cerrar);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", cerrar); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const nick = user?.nickname || "Jugador";
+  return (
+    <div className="pv-perfil" ref={ref}>
+      <button type="button" className="pv-perfil-btn" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)} data-testid="button-perfil-menu">
+        <span className="pv-perfil-foto">
+          <AvatarImg src={user?.picture} name={nick} size={30} shape="round" />
+          <span className="pv-perfil-on" aria-hidden />
+        </span>
+        <span className="pv-perfil-txt hidden md:grid">
+          <span className="pv-perfil-nick">{nick}</span>
+          <span className="pv-perfil-rango" style={{ color: estado?.actual.color }}>{estado ? estado.actual.nombre : "Rango VANTS"}</span>
+        </span>
+        <svg className="hidden md:block" width="10" height="10" viewBox="0 0 10 10" aria-hidden><path d="M1 3l4 4 4-4" stroke="currentColor" strokeWidth="1.5" fill="none" /></svg>
+      </button>
+      {open && (
+        <div className="nav-menu pv-perfil-menu" role="menu">
+          {PERFIL_LINKS.map((l) => (
+            <Link key={l.to} href={l.to} role="menuitem" data-testid={l.to === "/perfil" ? "link-perfil" : undefined}>{l.label}</Link>
+          ))}
+          <button type="button" role="menuitem" onClick={() => logout()} data-testid="button-logout">Cerrar sesión</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AccountButton() {
-  const { status, user, logout } = useAuth();
+  const { status } = useAuth();
   if (status === "autenticado") {
     return (
       <div className="flex items-center gap-2">
+        <Buscador />
         <Campana />
         <EnlacePublicar />
-        <Link href="/perfil" className="flex items-center gap-2 btn btn-sm" data-testid="link-perfil" title="Mi perfil">
-          <AvatarImg src={user?.picture} name={user?.nickname || "V"} size={24} shape="round" />
-          <span className="hidden xl:inline">Mi perfil</span>
-        </Link>
-        <button className="btn btn-sm btn-ghost" onClick={() => logout()} data-testid="button-logout" aria-label={"Cerrar sesión" + (user?.nickname ? " de " + user.nickname : "")}>Salir</button>
+        <PerfilMenu />
       </div>
     );
   }
@@ -171,7 +274,7 @@ export function Header() {
         <Wordmark />
         {autenticado ? (
           <nav className="hidden lg:flex mx-auto" aria-label="Principal">
-            <div className="nav-hud">
+            <div className="nav-hud pv-nav">
               {NAV.map((g) =>
                 g.links.length === 0 ? (
                   <Link
@@ -205,7 +308,7 @@ export function Header() {
         )}
         <div className="ml-auto lg:ml-0 flex items-center gap-2">
           <EnlaceControl />
-          {autenticado ? <PWAInstallButton /> : null}
+          {autenticado ? <span className="hidden 2xl:contents"><PWAInstallButton /></span> : null}
           <AccountButton />
         </div>
       </div>

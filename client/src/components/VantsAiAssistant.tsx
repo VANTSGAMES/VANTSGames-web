@@ -21,6 +21,7 @@ import {
   getSuggestedQuestions,
   type AssistantMessage,
 } from "@/lib/vantsAssistant";
+import { EVENTO_IA } from "@/lib/panel";
 
 const ROUTE_TOKEN_RE = /(\/(?:perfil(?:\/[a-z-]+)?|ranked|equipos|equipo-vants|sala|comunidad|torneos(?:\/[a-z-]+)?|agenda|bracket|ligas|clips|tienda|nube|entrar|registro|membresias|privacidad|terminos|eula))/g;
 
@@ -156,6 +157,19 @@ export function VantsAiAssistant() {
       setBusy(false);
     }
   };
+
+  // El panel de la portada (y cualquier botón) abre el asistente con `abrirAsistente(pregunta?)`.
+  const enviarRef = useRef(sendQuestion);
+  enviarRef.current = sendQuestion;
+  useEffect(() => {
+    const abrir = (e: Event) => {
+      setOpen(true);
+      const pregunta = (e as CustomEvent<{ pregunta?: string }>).detail?.pregunta;
+      if (pregunta) void enviarRef.current(pregunta);
+    };
+    window.addEventListener(EVENTO_IA, abrir);
+    return () => window.removeEventListener(EVENTO_IA, abrir);
+  }, []);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
