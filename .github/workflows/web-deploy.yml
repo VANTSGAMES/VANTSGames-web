@@ -17,6 +17,7 @@ on:
       - "script/ci/parchear-auth-dual.mjs"
       - "script/ci/parchear-dominio-oficial.mjs"
       - "script/ci/parchear-rutas-unicas.mjs"
+      - "script/ci/parchear-seo-rutas.mjs"
       - "script/ci/vants-config.mjs"
       - ".github/workflows/web-deploy.yml"
   workflow_dispatch:
@@ -103,6 +104,7 @@ jobs:
         #    clips destacados): sin ella, guardar el nick daba 401 sin_sesion.
         # 5) Cumplimiento Riot Games (App ID 907444): elimina rutas/cachés no oficiales de VALORANT y GPR.
         # 6) Proxy /api/torneos-live/sala/:id/ws y /estado -> TORNEOS_REALTIME (vants-recursos).
+        # 7) SEO por ruta: título, descripción, Open Graph y canonical de client/src/lib/seo.ts en el HTML inicial.
         # Si la línea base cambia en el futuro, falla ruidosamente.
         working-directory: vants
         run: |
@@ -141,6 +143,8 @@ jobs:
           node ../script/ci/parchear-auth-dual.mjs --vants src/worker.js
           node ../script/ci/parchear-dominio-oficial.mjs src/worker.js
           node ../script/ci/parchear-rutas-unicas.mjs src/worker.js
+          node --test ../tests/seoRutas.test.mjs
+          node ../script/ci/parchear-seo-rutas.mjs src/worker.js
           node --input-type=module --check < src/worker.js
           grep -c "static.cloudflareinsights.com" src/worker.js
           grep -c "https://analytics.ahrefs.com https://unpkg.com" src/worker.js
@@ -156,6 +160,7 @@ jobs:
           grep -c "VANTS_SENTINEL_AC_GATE_V1" src/worker.js
           grep -c "VANTS_DOMINIO_OFICIAL_V1" src/worker.js
           grep -c "VANTS_RUTAS_UNICAS_V1" src/worker.js
+          grep -c "VANTS_SEO_RUTAS_V1:inicio" src/worker.js
           grep -c "https://unpkg.com https://www.googletagmanager.com" src/worker.js
           ! grep -qiE "api\.henrikdev|HENRIKDEV_API_KEY|valorantesports\.com|parseGprHtml|handleGpr|esportsCache|gprCache|valoCacheMod|/api/valorant/rango|/api/valorant/esports|/api/gpr" src/worker.js
 
