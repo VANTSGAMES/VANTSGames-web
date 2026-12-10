@@ -3,7 +3,7 @@
 // Última versión publicada de cada app, con enlace directo al instalador:
 //   - VANTS PC        → feispla/Vants-Releases, tags v*         (VANTS-Setup-*.exe + SHA256SUMS.txt)
 //   - VANTS Clipper   → feispla/Vants-Releases, tags clipper-v* (VANTS-Clipper-Setup-*.exe + CLIPPER-SHA256SUMS.txt)
-//   - VANTS Android   → feispla/App-Android, última release     (VANTS-Android-release.apk + SHA256SUMS.txt)
+//   - VANTS Android   → feispla/VANTSmobile, última release     (VANTS-Android-release.apk + SHA256SUMS.txt)
 // Se consulta la API pública de GitHub desde el servidor (caché 10 min) para que la
 // web no dependa de la CSP ni del límite de 60 peticiones/h por IP del navegador.
 
@@ -59,7 +59,7 @@ export async function descargasOficiales(env, fetchImpl = fetch) {
   // Repo público unificado + repos de origen (por si la copia a Vants-Releases no se hizo).
   const [vr, android, escritorio, clipperRepo] = await Promise.all([
     releases('feispla/Vants-Releases', fetchImpl, env.GITHUB_TOKEN).catch(() => []),
-    releases('feispla/App-Android', fetchImpl, env.GITHUB_TOKEN).catch(() => []),
+    releases('feispla/VANTSmobile', fetchImpl, env.GITHUB_TOKEN).catch(() => []),
     releases('VANTSGAMES/VANTS-desktop', fetchImpl, env.GITHUB_TOKEN).catch(() => []),
     releases('VANTSGAMES/VANTS-Clipper', fetchImpl, env.GITHUB_TOKEN).catch(() => []),
   ]);

@@ -4,9 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { descargasOficiales, elegirRelease, compararVersion, descargarBinarioPc, rutasDescargas } from "../integraciones/src/descargas.js";
 
-// Copia real de la API de GitHub de feispla/Vants-Releases (01/12/2026) y una de App-Android.
+// Copia real de la API de GitHub de feispla/Vants-Releases (01/12/2026) y una de VANTSmobile (antes App-Android).
 const fx = (n: string) => fs.readFileSync(path.resolve(import.meta.dirname, "fixtures", n), "utf8");
-const fetchFalso = (async (u: string) => new Response(u.includes("App-Android") ? fx("app-android-releases.json") : fx("vants-releases.json"))) as any;
+const fetchFalso = (async (u: string) => new Response(u.includes("VANTSmobile") ? fx("app-android-releases.json") : fx("vants-releases.json"))) as any;
 
 describe("Descargas oficiales", () => {
   it("elige el instalador NSIS de VANTS PC, el de Clipper y la APK release", async () => {
@@ -32,7 +32,7 @@ describe("Descargas oficiales", () => {
     const fake = (async (u: string) => {
       if (u.includes("VANTS-desktop")) return Response.json(rel("v1.3.6", "VANTS-Setup-1.3.6.exe", "SHA256SUMS.txt"));
       if (u.includes("VANTS-Clipper")) return Response.json(rel("v1.3.3", "VANTS-Clipper-Setup-1.3.3.exe", "SHA256SUMS.txt"));
-      return new Response(u.includes("App-Android") ? fx("app-android-releases.json") : fx("vants-releases.json"));
+      return new Response(u.includes("VANTSmobile") ? fx("app-android-releases.json") : fx("vants-releases.json"));
     }) as any;
     const d = await descargasOficiales({}, fake);
     assert.equal(d.pc!.version, "1.3.6");
