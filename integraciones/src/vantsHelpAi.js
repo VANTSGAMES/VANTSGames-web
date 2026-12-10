@@ -179,17 +179,28 @@ export async function rutasAsistenteAi(req, env, url, p, m, H, opts = {}) {
     const fallbackModel = SMART_MODEL(env);
     let reply = '';
     let usedModel = primaryModel;
+    // Aviso al canal de IA del staff (solo métricas y errores, nunca el texto del usuario).
+    const alUsar = typeof opts.alUsar === 'function' ? (d) => Promise.resolve(opts.alUsar(d)).catch(() => null) : async () => null;
+    let respaldo = false;
     try {
       reply = await callGeminiAssistant(env, primaryModel, payload, fetchImpl);
     } catch (err) {
       if (fallbackModel !== primaryModel && String(err?.message || '') !== 'gemini_no_configurado') {
         usedModel = fallbackModel;
-        reply = await callGeminiAssistant(env, fallbackModel, payload, fetchImpl);
+        respaldo = true;
+        try {
+          reply = await callGeminiAssistant(env, fallbackModel, payload, fetchImpl);
+        } catch (err2) {
+          await alUsar({ ok: false, modelo: fallbackModel, respaldo: true, error: String(err2?.message || err2) });
+          throw err2;
+        }
       } else {
         const code = String(err?.message || 'ai_no_disponible');
+        await alUsar({ ok: false, modelo: primaryModel, error: code });
         return H.json({ ok: false, error: code === 'gemini_no_configurado' ? code : 'ai_no_disponible' }, 503);
       }
     }
+    await alUsar({ ok: true, modelo: usedModel, respaldo });
 
     return H.json({
       ok: true,

@@ -11,7 +11,7 @@ import { Link } from "wouter";
 /** Contacto directo de ventas (el mismo de la web de servicios). */
 const WHATSAPP = "https://wa.me/584244248387?text=Hola%20VANTS%2C%20quiero%20una%20web%20para%20mi%20negocio";
 /** Invitación al Discord de VANTS (misma que usa Juegos.tsx; local para no arrastrar ese módulo al chunk). */
-const DISCORD_URL = "https://discord.gg/ttskYESs";
+const DISCORD_URL = "https://discord.gg/7HdrQffZUj";
 
 /** Métodos de pago. Los datos de cobro se entregan al contratar, nunca se publican. */
 const PAGOS = [

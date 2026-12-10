@@ -15,6 +15,7 @@ const REDES: [string, string, string][] = [
   ["Instagram", "https://www.instagram.com/vantsgames", "brand/logo-instagram.svg"],
   ["X (Twitter)", "https://x.com/vantsgg", "brand/logo-x.svg"],
   ["TikTok", "https://www.tiktok.com/@vantsgg", "brand/logo-tiktok.svg"],
+  ["Discord", "https://discord.gg/7HdrQffZUj", "brand/logo-discord.png"],
   ["GitHub", "https://github.com/VANTSGAMES", "brand/logo-github.svg"],
 ];
 
