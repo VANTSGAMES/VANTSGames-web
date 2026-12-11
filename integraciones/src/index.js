@@ -35,6 +35,7 @@ import { rutasControl } from './control.js';
 import { rutasCreditos } from './creditos.js';
 import { rutasCodigos } from './codigos.js';
 import { rutasPagos } from './pagos.js';
+import { rutasRecompensas, procesarRecompensas } from './recompensas.js';
 import { rutasYoutube } from './youtube.js';
 import { rutasDescargas } from './descargas.js';
 import { alertarPagerDuty, handlePagerDutyDiscordWebhook } from './pagerduty.js';
@@ -473,11 +474,14 @@ async function rutas(req, env, url) {
   const rcr = await rutasCreditos(req, env, url, p, m, { json, usuario });
   if (rcr) return rcr;
   // Códigos canjeables (créditos o insignias) desde VANTS PC y vants.cc.
-  const rcod = await rutasCodigos(req, env, url, p, m, { json, usuario });
+  const rcod = await rutasCodigos(req, env, url, p, m, { json, usuario, notificar });
   if (rcod) return rcod;
   // Historial de pagos del jugador (pantalla Transacciones de VANTS PC).
   const rpag = await rutasPagos(req, env, url, p, m, { json, usuario });
   if (rpag) return rpag;
+  // Recompensas en créditos por torneos y clips, y cambio de créditos por días de PASE S4.
+  const rrec = await rutasRecompensas(req, env, url, p, m, { json, usuario });
+  if (rrec) return rrec;
   const ryt = await rutasYoutube(req, env, url, p, m, { json, usuario });
   if (ryt) return ryt;
 
@@ -603,6 +607,10 @@ export default {
         const r = await resumenIA(env, estado);
         if (Object.values(a).some((v) => typeof v === 'string' && v !== 'inicio') || (r.status && !r.enviado)) console.log(JSON.stringify({ tipo: 'cron_avisos_web', ...a, ia: r.motivo || r.status }));
       } catch (e) { console.error('cron_avisos_web', String(e)); }
+      try {
+        const rec = await procesarRecompensas(env, notificar);
+        if (rec.abonadas) console.log(JSON.stringify({ tipo: 'cron_recompensas', ...rec }));
+      } catch (e) { console.error('cron_recompensas', String(e)); }
       try {
         const v = await cronValotracker(env, estado);
         if (!v.omitido && !v.ok) console.error('cron_valotracker', v.error);
