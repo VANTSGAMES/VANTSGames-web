@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import { descargas } from "../lib/vants";
+import { descargas, MS_STORE } from "../lib/vants";
 
 const apps = await descargas();
 const mb = (b: number | null) => (b ? `${Math.round(b / 1048576)} MB` : "");
@@ -97,13 +97,12 @@ const tarta = `conic-gradient(${DISPAROS.map(([, v, c], i) => { const ini = DISP
     <div class="wrap py-16 text-center">
       <p class="text-[17px] text-gris" data-aparece>Sigue tus métricas temporada a temporada y mide cómo mejoras.</p>
       <div class="mt-6 flex flex-wrap justify-center gap-3" data-aparece>
-        {apps.pc
-          ? <a href={apps.pc.url} class="btn text-[16px]"><svg class="size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zm8.4 1.2L21 21v-8.4h-9.6zm0-15.4v7.2H21V3z" /></svg>Descargar VANTS PC {apps.pc.version}</a>
-          : <a href="https://vants.cc/apps" class="btn text-[16px]"><svg class="size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zm8.4 1.2L21 21v-8.4h-9.6zm0-15.4v7.2H21V3z" /></svg>Descargar VANTS PC</a>}
+        <a href={MS_STORE} class="btn text-[16px]" target="_blank" rel="noopener"><svg class="size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zm8.4 1.2L21 21v-8.4h-9.6zm0-15.4v7.2H21V3z" /></svg>Instalar desde Microsoft Store</a>
         <a href="https://clipper.vants.cc" class="btn-sec text-[16px]">VANTS Clipper</a>
         {apps.android && <a href={apps.android.url} class="btn-sec text-[16px]">Android {apps.android.version}</a>}
       </div>
-      <p class="mt-4 text-[13px] text-tenue" data-aparece>Windows 10 y 11 · {apps.pc ? `${apps.pc.archivo}${apps.pc.bytes ? " · " + mb(apps.pc.bytes) : ""}` : "instalador firmado"} · también con <code class="text-gris">winget install VANTSGAMES.VANTS</code></p>
+      <p class="mt-4 text-[13px] text-tenue" data-aparece>Windows 10 y 11 · Instálalo desde la <a href={MS_STORE} class="text-gris underline" target="_blank" rel="noopener">Microsoft Store</a>: se actualiza solo y es la forma recomendada.</p>
+      <p class="mt-2 text-[12px] text-tenue" data-aparece>¿No puedes usar la Microsoft Store? {apps.pc ? <a href={apps.pc.url} class="text-gris underline">Descarga el instalador directo ({apps.pc.version}{apps.pc.bytes ? " · " + mb(apps.pc.bytes) : ""})</a> : <a href="https://vants.cc/apps" class="text-gris underline">Descarga el instalador directo</a>} o usa <code class="text-gris">winget install VANTSGAMES.VANTS</code>.</p>
     </div>
   </section>
 </Base>

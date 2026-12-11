@@ -2,6 +2,8 @@
 
 export const ORIGEN_WEB = "https://vants.cc";
 export const ORIGEN_INT = "https://int.vants.cc";
+/** VANTS PC en la Microsoft Store (forma recomendada de instalarlo). */
+export const MS_STORE = "https://apps.microsoft.com/detail/9N88GJGSS77F";
 
 export interface Torneo {
   slug: string; nombre: string; descripcion: string | null; game: { slug: string; nombre: string };
