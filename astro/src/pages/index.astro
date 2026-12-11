@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import { JUEGOS, descargas, jugadores, torneos } from "../lib/vants";
+import { JUEGOS, MS_STORE, descargas, jugadores, torneos } from "../lib/vants";
 
 // Datos en vivo (mismas APIs que vants.cc). Si una falla, se muestra 0 sin romper la página.
 const [proximos, enCurso, ranking, apps] = await Promise.all([torneos("upcoming", 50), torneos("ongoing", 50), jugadores(), descargas()]);
@@ -27,9 +27,9 @@ const WIN = "M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zm8.4 1.2L21 21v-8.4h-9.6zm
             <dt class="text-[13px] text-gris">Juego limpio · VANTS Shield</dt>
           </div>
         </dl>
-        <a href={apps.pc ? apps.pc.url : "/app"} class="btn">
+        <a href={MS_STORE} class="btn" target="_blank" rel="noopener">
           <svg class="size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={WIN} /></svg>
-          Descargar VANTS PC
+          Instalar desde Microsoft Store
         </a>
       </div>
     </div>
