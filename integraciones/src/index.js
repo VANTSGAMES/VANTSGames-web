@@ -33,6 +33,8 @@ import { rutasAsistenteAi } from './vantsHelpAi.js';
 import { rutasIgdb } from './igdb.js';
 import { rutasControl } from './control.js';
 import { rutasCreditos } from './creditos.js';
+import { rutasCodigos } from './codigos.js';
+import { rutasPagos } from './pagos.js';
 import { rutasYoutube } from './youtube.js';
 import { rutasDescargas } from './descargas.js';
 import { alertarPagerDuty, handlePagerDutyDiscordWebhook } from './pagerduty.js';
@@ -470,6 +472,12 @@ async function rutas(req, env, url) {
   // Créditos del jugador (saldo, bono diario, plan) y publicación de clips en YouTube (OAuth + vidIQ).
   const rcr = await rutasCreditos(req, env, url, p, m, { json, usuario });
   if (rcr) return rcr;
+  // Códigos canjeables (créditos o insignias) desde VANTS PC y vants.cc.
+  const rcod = await rutasCodigos(req, env, url, p, m, { json, usuario });
+  if (rcod) return rcod;
+  // Historial de pagos del jugador (pantalla Transacciones de VANTS PC).
+  const rpag = await rutasPagos(req, env, url, p, m, { json, usuario });
+  if (rpag) return rpag;
   const ryt = await rutasYoutube(req, env, url, p, m, { json, usuario });
   if (ryt) return ryt;
 
