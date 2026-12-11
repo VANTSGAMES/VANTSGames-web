@@ -8,7 +8,8 @@
 //   POST /codigos/canjear   {codigo}  → aplica la recompensa
 //   GET  /codigos/mios                → últimos canjes de la cuenta
 // Solo owner:
-//   POST /codigos           {tipo, valor, usos_max?, caduca?, nota?, codigo?} → crea un código
+//   POST /codigos           {tipo, valor, usos_max?, caduca?, nota?, codigo?, cantidad?} → crea un código o un lote (hasta 200)
+//   POST /codigos/enviar    {codigo, pid, motivo?} → se lo envía al jugador como notificación
 //   GET  /codigos                     → lista de códigos con sus usos
 //   POST /codigos/desactivar {codigo}
 
@@ -20,6 +21,7 @@ export const TIPOS = ['creditos', 'insignia'];
 /** Intentos fallidos por cuenta y hora antes de bloquear (evita probar códigos a ciegas). */
 export const INTENTOS_MAX_HORA = 10;
 export const CREDITOS_MAX_CODIGO = 5000;
+export const LOTE_MAX = 200;
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sin 0/O ni 1/I
 
 /** Mayúsculas, sin espacios; acepta «vants 1234 abcd» o «VANTS-1234-ABCD». */
@@ -168,15 +170,46 @@ export async function rutasCodigos(req, env, url, p, m, H) {
   if (!(await esOwner(db, sub))) return H.json({ ok: false, error: 'solo_owner' }, 403);
   await asegurarCodigos(db);
   if (p === '/codigos' && m === 'POST') {
-    const v = validarNuevo(await req.json().catch(() => ({})));
-    if (!v.ok) return H.json(v, 400);
-    const d = v.datos;
-    const r = await db
-      .prepare('INSERT OR IGNORE INTO integ_codigos (codigo, tipo, valor, usos_max, caduca, nota, creado_por) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .bind(d.codigo, d.tipo, d.valor, d.usos_max, d.caduca, d.nota, sub)
-      .run();
-    if (!r.meta || !r.meta.changes) return H.json({ ok: false, error: 'codigo_existe' }, 409);
-    return H.json({ ok: true, ...d, recompensa: describirRecompensa(d.tipo, d.valor) });
+    const b = await req.json().catch(() => ({}));
+    const cantidad = Math.floor(Number(b.cantidad) || 1);
+    if (cantidad < 1 || cantidad > LOTE_MAX) return H.json({ ok: false, error: 'cantidad_invalida' }, 400);
+    if (cantidad > 1 && b.codigo) return H.json({ ok: false, error: 'lote_sin_codigo_fijo' }, 400);
+    const creados = [];
+    for (let i = 0; i < cantidad; i++) {
+      const v = validarNuevo(b);
+      if (!v.ok) return H.json(v, 400);
+      const d = v.datos;
+      const r = await db
+        .prepare('INSERT OR IGNORE INTO integ_codigos (codigo, tipo, valor, usos_max, caduca, nota, creado_por) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .bind(d.codigo, d.tipo, d.valor, d.usos_max, d.caduca, d.nota, sub)
+        .run();
+      if (!r.meta || !r.meta.changes) {
+        if (cantidad === 1) return H.json({ ok: false, error: 'codigo_existe' }, 409);
+        i--; // choque improbable de un código aleatorio: se genera otro
+        continue;
+      }
+      creados.push(d);
+    }
+    const d = creados[0];
+    const recompensa = describirRecompensa(d.tipo, d.valor);
+    if (cantidad === 1) return H.json({ ok: true, ...d, recompensa });
+    return H.json({ ok: true, recompensa, codigos: creados.map((x) => x.codigo), tipo: d.tipo, valor: d.valor, usos_max: d.usos_max, caduca: d.caduca });
+  }
+  if (p === '/codigos/enviar' && m === 'POST') {
+    // Envía un código a un jugador: le llega como notificación en VANTS PC y vants.cc.
+    const b = await req.json().catch(() => ({}));
+    const codigo = normalizarCodigo(b && b.codigo);
+    const pid = String((b && b.pid) || '');
+    if (!codigo || !/^[0-9a-f]{16}$/.test(pid)) return H.json({ ok: false, error: 'datos_invalidos' }, 400);
+    const c = await db.prepare('SELECT tipo, valor, activo FROM integ_codigos WHERE codigo = ?').bind(codigo).first();
+    if (!c || !c.activo) return H.json({ ok: false, error: 'codigo_no_existe' }, 404);
+    const ident = (await identidades(db)).lista.find((x) => x.pid === pid);
+    const destino = ident && (ident.subs || []).find(Boolean);
+    if (!destino) return H.json({ ok: false, error: 'jugador_sin_cuenta' }, 404);
+    if (!H.notificar) return H.json({ ok: false, error: 'sin_notificaciones' }, 503);
+    const motivo = String((b && b.motivo) || '').slice(0, 120);
+    await H.notificar(env, destino, 'codigo', '🎁 Tienes un código de VANTS: ' + describirRecompensa(c.tipo, c.valor), (motivo ? motivo + ' · ' : '') + 'Canjéalo en Tienda → Canjear códigos: ' + codigo, '/canjear');
+    return H.json({ ok: true, enviado_a: ident.nick || pid });
   }
   if (p === '/codigos' && m === 'GET') {
     const r = await db.prepare('SELECT codigo, tipo, valor, usos_max, usos, caduca, activo, nota, creado FROM integ_codigos ORDER BY creado DESC LIMIT 200').all();
