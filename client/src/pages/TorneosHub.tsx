@@ -99,7 +99,7 @@ export function TorneosHub() {
                     <div><small>Estado</small><span className={"th-estado " + destacado.estado}>{ESTADO[destacado.estado] || destacado.estado}</span></div>
                   </div>
                   <div className="th-pie">
-                    <Link href={"/torneos/" + destacado.slug} className="th-cta" data-testid="cta-destacado">{destacado.estado === "upcoming" ? "Inscribir a mi equipo" : "Ver torneo"}</Link>
+                    <Link href={"/torneos/" + destacado.slug} className="th-cta" data-testid="cta-destacado">{(inscr.data?.inscripciones || []).some((x) => x.slug === destacado.slug && x.status !== "rechazado") ? "Ver mi inscripción" : destacado.estado === "upcoming" ? "Inscribir a mi equipo" : "Ver torneo"}</Link>
                     <div>
                       <small>{inicio && inicio > ahora ? "Empieza en" : "Juego · Cupo"}</small>
                       <b className="th-cuenta num">{inicio && inicio > ahora ? falta(inicio - ahora) : `${juego(destacado) || "—"} · ${destacado.max_teams ? destacado.max_teams + " equipos" : "—"}`}</b>
