@@ -137,7 +137,7 @@ export default function Clasificacion() {
                   </Link>
                 ))}
               </div>
-            ) : <p className="pn-vacio">{dentro ? "Todavía no tienes insignias." : "—"} <Link href="/insignias">Ver todas →</Link></p>}
+            ) : dentro && (catIns.isLoading || mias.isLoading) ? <p className="pn-vacio">Cargando…</p> : <p className="pn-vacio">{dentro ? "Todavía no tienes insignias." : "—"} <Link href="/insignias">Ver todas →</Link></p>}
           </section>
 
           <section className="pn-caja">
@@ -151,7 +151,7 @@ export default function Clasificacion() {
                   </li>
                 ))}
               </ul>
-            ) : <p className="pn-vacio">{dentro ? "Aún no has conseguido logros. Se desbloquean solos al conectar Riot o FACEIT." : "—"}</p>}
+            ) : dentro && (est.isLoading || cat.isLoading) ? <p className="pn-vacio">Cargando…</p> : <p className="pn-vacio">{dentro ? "Aún no has conseguido logros. Se desbloquean solos al conectar Riot o FACEIT." : "—"}</p>}
           </section>
         </div>
 
