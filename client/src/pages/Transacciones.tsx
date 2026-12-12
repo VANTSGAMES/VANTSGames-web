@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Ico } from "@/components/Ico";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { useAuth } from "@/lib/auth";
@@ -75,7 +76,7 @@ export default function Transacciones() {
     <section className="iv wrap" data-testid="transacciones">
       <SeccionesCompras actual="/transacciones" />
       <div className="iv-cab">
-        <h1 className="iv-h1">Historial de compras</h1>
+        <h1 className="iv-h1"><Ico n="t-transacciones" className="vi-titulo" />Historial de compras</h1>
         <span className="iv-chip">Compras y saldos{dentro && pagos.data ? ` · ${ps.length} ${ps.length === 1 ? "compra" : "compras"}` : ""}</span>
       </div>
 
@@ -91,6 +92,7 @@ export default function Transacciones() {
             <div className="iv-caja">
               <div className="cp-cab">
                 <h2 className="iv-h2">Resumen de compras</h2>
+                <Ico n="tendencia" className="cp-tend" />
                 {mini.length > 1 && <span className="cp-mini" aria-hidden="true">{mini.map((v, i) => <span key={i} style={{ height: `${Math.max(12, (v / maxMini) * 100)}%` }} />)}</span>}
               </div>
               <div className="cp-kpis">
@@ -118,6 +120,7 @@ export default function Transacciones() {
             </div>
             <div className="iv-caja cp-arte-caja">
               {arte && <img src={arte} alt="" />}
+              <Ico n="monedas-5" className="cp-cofre" />
               <div className="cp-arte-txt">
                 <b>Tu historial, sin sorpresas</b>
                 <small>Pagos con Stripe y créditos ganados o gastados en VANTS. Nunca guardamos datos de tu tarjeta.</small>
@@ -144,8 +147,8 @@ export default function Transacciones() {
                       <tr key={f.k}>
                         <td>{fechaTxt(f.fecha)}</td>
                         <td className="ref">{f.ref}</td>
-                        <td><span className="cp-concepto"><i className={f.tipo === "credito" ? "cr" : ""} aria-hidden="true">{f.tipo === "credito" ? "◆" : "€"}</i>{f.concepto}</span></td>
-                        <td>{f.metodo}</td>
+                        <td><span className="cp-concepto"><Ico n={f.tipo === "credito" ? "credito" : "vp"} className="cp-concepto-ico" />{f.concepto}</span></td>
+                        <td><span className="cp-metodo"><Ico n={f.tipo === "credito" ? "radianita" : f.metodo === "PayPal" ? "paypal" : "tarjeta"} className="cp-metodo-ico" />{f.metodo}</span></td>
                         <td className={"imp " + f.signo}>{f.importe}</td>
                         <td><span className={"cp-estado " + f.estado.c}>{f.estado.t}</span></td>
                       </tr>

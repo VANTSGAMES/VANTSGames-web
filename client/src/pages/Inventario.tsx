@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Ico } from "@/components/Ico";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { api } from "@/lib/api";
@@ -109,7 +110,7 @@ export default function Inventario() {
         {SECCIONES.map((s) => <Link key={s.to} href={s.to} className={"iv-sec" + (s.to === "/inventario" ? " on" : "")} aria-current={s.to === "/inventario" ? "page" : undefined}>{s.t}</Link>)}
       </nav>
       <div className="iv-cab">
-        <h1 className="iv-h1">Inventario y recompensas</h1>
+        <h1 className="iv-h1"><Ico n="t-inventario" className="vi-titulo" />Inventario y recompensas</h1>
         <span className="iv-chip">{c ? `Plan ${c.plan.nombre} · ${c.ilimitado ? "créditos ilimitados" : `${num(c.saldo)} créditos`}` : "Tu colección VANTS"}</span>
       </div>
 
@@ -124,6 +125,7 @@ export default function Inventario() {
           <div className="iv-izq">
             <article className="iv-caja iv-resumen">
               {arte && <img className="iv-arte" src={arte} alt="" aria-hidden loading="lazy" />}
+              <Ico n="cofre" className="iv-cofre" />
               <div className="iv-res-in">
                 <h2 className="iv-h2">Resumen del inventario</h2>
                 <div className="iv-stats">
@@ -153,14 +155,14 @@ export default function Inventario() {
                 </Link>
                 <div className="iv-eq-col">
                   <Link href="/perfil/membresia" className="iv-eq">
-                    <small>Plan</small><b>{c ? c.plan.nombre : "—"}</b><em className={c?.plan.activo || c?.plan.owner ? "ok" : ""}>{c ? (c.plan.owner ? "Permanente" : c.plan.activo ? (c.plan.recurrente ? "Renovación automática" : c.plan.dias_restantes != null ? `Quedan ${c.plan.dias_restantes} días` : "Activo") : "Gratuito") : "—"}</em>
+                    <Ico n="escudo-cruz" className="iv-eq-ico" /><small>Plan</small><b>{c ? c.plan.nombre : "—"}</b><em className={c?.plan.activo || c?.plan.owner ? "ok" : ""}>{c ? (c.plan.owner ? "Permanente" : c.plan.activo ? (c.plan.recurrente ? "Renovación automática" : c.plan.dias_restantes != null ? `Quedan ${c.plan.dias_restantes} días` : "Activo") : "Gratuito") : "—"}</em>
                   </Link>
                   <Link href="/perfil/creditos" className="iv-eq">
-                    <small>Descuento en créditos</small><b>{c ? (c.ilimitado ? "Ilimitados" : `-${c.descuento_creditos}%`) : "—"}</b><em className={c && c.descuento_creditos > 0 ? "ok" : ""}>{c && c.descuento_creditos > 0 ? "Activo" : "Mejora tu plan"}</em>
+                    <Ico n="credito" className="iv-eq-ico" /><small>Descuento en créditos</small><b>{c ? (c.ilimitado ? "Ilimitados" : `-${c.descuento_creditos}%`) : "—"}</b><em className={c && c.descuento_creditos > 0 ? "ok" : ""}>{c && c.descuento_creditos > 0 ? "Activo" : "Mejora tu plan"}</em>
                   </Link>
                 </div>
                 <button type="button" className="iv-cta" data-testid="cobrar-bono" disabled={!c || c.bono_hoy || c.ilimitado || cobrando} onClick={cobrar}>
-                  <b>{c?.ilimitado ? "Créditos ilimitados" : c?.bono_hoy ? "Bono de hoy cobrado" : "Cobrar bono diario"}</b>
+                  <b><Ico n="cofre" className="iv-cta-ico" />{c?.ilimitado ? "Créditos ilimitados" : c?.bono_hoy ? "Bono de hoy cobrado" : "Cobrar bono diario"}</b>
                   <span>{!c ? "Cargando…" : c.ilimitado ? "Tu cuenta no gasta créditos" : c.bono_hoy ? `Próximo bono en ${falta(prox - ahora)} · +${num(c.proximo_bono.creditos)}` : `+${num(c.proximo_bono.creditos)} créditos · 1 listo`}</span>
                 </button>
               </div>

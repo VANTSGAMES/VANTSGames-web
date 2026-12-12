@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Ico } from "@/components/Ico";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
@@ -73,7 +74,7 @@ export default function CopasComunidad() {
       </nav>
 
       <div className="cp-cab">
-        <h1 className="cp-h1">Copas comunitarias</h1>
+        <h1 className="cp-h1"><Ico n="t-copas" className="vi-titulo" />Copas comunitarias</h1>
         <span className="cp-chip">{activas.length} {activas.length === 1 ? "copa activa" : "copas activas"} · Creadas por la comunidad</span>
       </div>
 
@@ -96,14 +97,14 @@ export default function CopasComunidad() {
                     <div><small>Formato</small><b>{destacada.formato || "Por anunciar"}</b></div>
                     <div><small>Entrada</small><b>{destacada.fee ? dinero(destacada.fee) : "Gratis"}</b></div>
                     <div><small>Plazas</small><b>{(destacada.participantes || []).length}{destacada.max_teams ? `/${destacada.max_teams}` : ""} equipos</b></div>
-                    <Link href={"/torneos/" + destacada.slug} className="cp-cta" data-testid="cta-copa">{insDest ? "Ver mi inscripción" : destacada.estado === "upcoming" ? "Inscribir equipo" : "Ver copa"}</Link>
+                    <Link href={"/torneos/" + destacada.slug} className="cp-cta" data-testid="cta-copa"><Ico n="espadas" className="vi-btn" />{insDest ? "Ver mi inscripción" : destacada.estado === "upcoming" ? "Inscribir equipo" : "Ver copa"}</Link>
                   </div>
                 </>
               ) : (
                 <>
                   <h2 className="cp-h2">Aún no hay copas de la comunidad</h2>
                   <p className="cp-vacio">Las copas las organizan los propios jugadores: propón la tuya con tu plan VANTS y, cuando la organización la apruebe, aparecerá aquí con sus inscripciones.</p>
-                  <div className="cp-datos-2"><Link href="/torneos/crear" className="cp-cta" data-testid="cta-crear-copa">Crear mi copa</Link></div>
+                  <div className="cp-datos-2"><Link href="/torneos/crear" className="cp-cta" data-testid="cta-crear-copa"><Ico n="espadas" className="vi-btn" />Crear mi copa</Link></div>
                 </>
               )}
             </div>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Ico } from "@/components/Ico";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { cargarCatalogo, clave, type Catalogo } from "@/launcher/valorantCatalogo";
@@ -17,6 +18,7 @@ interface Partida {
 }
 interface DatosValorant { fuente?: string; riot?: string | null; partidas?: Partida[] }
 
+const ICONO_MODO: Record<string, string> = { competitivo: "m-competitivo", normal: "m-unrated", dm: "m-deathmatch", spike: "m-spikerush", escalada: "m-escalada" };
 const MODOS: { k: string; t: string; colas: string[] | null }[] = [
   { k: "todas", t: "Todas", colas: null },
   { k: "competitivo", t: "Competitivo", colas: ["competitive"] },
@@ -90,12 +92,12 @@ export default function HistorialPartidas() {
     <div className="wrap pn-wrap pt-8 pb-16" data-testid="historial-partidas">
       <nav className="hp-modos" aria-label="Modo de juego">
         {MODOS.map((x) => (
-          <button key={x.k} type="button" className={"hp-modo" + (modo === x.k ? " on" : "")} aria-pressed={modo === x.k} onClick={() => setModo(x.k)}>{x.t}</button>
+          <button key={x.k} type="button" className={"hp-modo" + (modo === x.k ? " on" : "")} aria-pressed={modo === x.k} onClick={() => setModo(x.k)}>{ICONO_MODO[x.k] && <Ico n={ICONO_MODO[x.k]} className="hp-modo-ico" />}{x.t}</button>
         ))}
       </nav>
 
       <div className="hp-cab">
-        <h1 className="hp-titulo">Historial de partidas</h1>
+        <h1 className="hp-titulo"><Ico n="t-historial" className="vi-titulo" />Historial de partidas</h1>
         <span className="hp-chip">{todas.length ? `Últimas ${todas.length} partidas leídas de Riot` : "VALORANT"}</span>
         <div className="hp-filtros">
           <select value={fAgente} onChange={(e) => setFAgente(e.target.value)} aria-label="Filtrar por agente" data-testid="filtro-agente">
@@ -115,13 +117,13 @@ export default function HistorialPartidas() {
           <div className="hp-resumen-top">
             <Anillo pct={winRate} />
             <div className="hp-kpis">
-              <div className="hp-kpi"><small>Partidas jugadas</small><b className="num">{lista.length || "—"}</b></div>
-              <div className="hp-kpi"><small>Victorias / derrotas</small><b className="num">{v + d ? <><span className="gana">{v}V</span> / <span className="pierde">{d}D</span></> : "—"}</b></div>
+              <div className="hp-kpi"><Ico n="m-competitivo" className="hp-kpi-ico" /><small>Partidas jugadas</small><b className="num">{lista.length || "—"}</b></div>
+              <div className="hp-kpi"><Ico n="subir-bajar" className="hp-kpi-ico" /><small>Victorias / derrotas</small><b className="num">{v + d ? <><span className="gana">{v}V</span> / <span className="pierde">{d}D</span></> : "—"}</b></div>
             </div>
           </div>
           <div className="hp-kpis dos">
-            <div className="hp-kpi"><small>K/D</small><b className="num">{num(kd, 2)}</b></div>
-            <div className="hp-kpi"><small>ACS medio</small><b className="num">{num(acs)}</b></div>
+            <div className="hp-kpi"><Ico n="k-calavera" className="hp-kpi-ico" /><small>K/D</small><b className="num">{num(kd, 2)}</b></div>
+            <div className="hp-kpi"><Ico n="k-mira" className="hp-kpi-ico" /><small>ACS medio</small><b className="num">{num(acs)}</b></div>
           </div>
           <h3 className="pn-sub">Agentes más jugados</h3>
           {porAgente.length ? (

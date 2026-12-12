@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Ico } from "@/components/Ico";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { type Paged, type Tournament, type Match } from "@/lib/api";
@@ -82,7 +83,7 @@ export function TorneosHub() {
       <div className="th-grid">
         <div className="th-izq">
           <div className="th-cab">
-            <h1 className="th-h1">Torneos y partidos</h1>
+            <h1 className="th-h1"><Ico n="t-torneos" className="vi-titulo" />Torneos y partidos</h1>
             <span className="th-chip">Circuito VANTS · {enCurso.length ? `${enCurso.length} en curso` : `${abiertos.length} ${abiertos.length === 1 ? "próximo" : "próximos"}`}</span>
           </div>
 
@@ -99,7 +100,7 @@ export function TorneosHub() {
                     <div><small>Estado</small><span className={"th-estado " + destacado.estado}>{ESTADO[destacado.estado] || destacado.estado}</span></div>
                   </div>
                   <div className="th-pie">
-                    <Link href={"/torneos/" + destacado.slug} className="th-cta" data-testid="cta-destacado">{(inscr.data?.inscripciones || []).some((x) => x.slug === destacado.slug && x.status !== "rechazado") ? "Ver mi inscripción" : destacado.estado === "upcoming" ? "Inscribir a mi equipo" : "Ver torneo"}</Link>
+                    <Link href={"/torneos/" + destacado.slug} className="th-cta" data-testid="cta-destacado"><Ico n="espadas" className="vi-btn" />{(inscr.data?.inscripciones || []).some((x) => x.slug === destacado.slug && x.status !== "rechazado") ? "Ver mi inscripción" : destacado.estado === "upcoming" ? "Inscribir a mi equipo" : "Ver torneo"}</Link>
                     <div>
                       <small>{inicio && inicio > ahora ? "Empieza en" : "Juego · Cupo"}</small>
                       <b className="th-cuenta num">{inicio && inicio > ahora ? falta(inicio - ahora) : `${juego(destacado) || "—"} · ${destacado.max_teams ? destacado.max_teams + " equipos" : "—"}`}</b>
@@ -110,14 +111,14 @@ export function TorneosHub() {
                 <>
                   <h2 className="th-h2">No hay torneos abiertos ahora mismo</h2>
                   <p className="th-vacio">Crea el tuyo o vuelve pronto: los torneos del circuito aparecen aquí en cuanto abren inscripción.</p>
-                  <div className="th-pie"><Link href="/torneos/crear" className="th-cta">Crear mi torneo</Link></div>
+                  <div className="th-pie"><Link href="/torneos/crear" className="th-cta"><Ico n="espadas" className="vi-btn" />Crear mi torneo</Link></div>
                 </>
               )}
             </div>
           </article>
 
           <section className="th-caja">
-            <div className="th-caja-cab"><h3>Próximos eventos</h3><Link href="/torneos/crear">Crear mi torneo →</Link></div>
+            <div className="th-caja-cab"><h3><Ico n="cuadro" className="vi-h3" />Próximos eventos</h3><Link href="/torneos/crear">Crear mi torneo →</Link></div>
             {otros.length ? (
               <div className="th-eventos">
                 {otros.map((t, i) => {
@@ -141,7 +142,7 @@ export function TorneosHub() {
         <aside className="th-der">
           <h2 className="th-h1 th-h1-der">Agenda de partidos</h2>
           <section className="th-caja">
-            <div className="th-caja-cab"><h3>Próximos partidos</h3><Link href="/agenda">Ver agenda →</Link></div>
+            <div className="th-caja-cab"><h3><Ico n="cronometro" className="vi-h3" />Próximos partidos</h3><Link href="/agenda">Ver agenda →</Link></div>
             {vivo.isLoading || proximos.isLoading ? <p className="th-vacio">Cargando…</p> : partidos.length ? (
               <ul className="th-partidos">
                 {partidos.map((m, i) => {
@@ -161,7 +162,7 @@ export function TorneosHub() {
 
           {status === "autenticado" && (
             <section className="th-caja">
-              <div className="th-caja-cab"><h3>Mis inscripciones</h3><Link href="/mi-calendario">Mis eventos →</Link></div>
+              <div className="th-caja-cab"><h3><Ico n="usuarios-ok" className="vi-h3" />Mis inscripciones</h3><Link href="/mi-calendario">Mis eventos →</Link></div>
               {misIns.length ? (
                 <ul className="th-mias">
                   {misIns.map((x) => (

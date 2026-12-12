@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Ico } from "@/components/Ico";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { type Match, type Team } from "@/lib/api";
@@ -78,7 +79,7 @@ function PanelEquipo({ e }: { e: Equipo }) {
   return (
     <>
       <div className="me-cab">
-        <h1 className="me-h1">Mi equipo</h1>
+        <h1 className="me-h1"><Ico n="t-equipo" className="vi-titulo" />Mi equipo</h1>
         <span className="me-chip">Equipo: <b>{e.nombre}</b>{e.tag ? ` [${e.tag}]` : ""} · {gameLabel(e.juego) || "—"}{e.region ? ` · ${e.region}` : ""}</span>
       </div>
 
@@ -123,19 +124,19 @@ function PanelEquipo({ e }: { e: Equipo }) {
             <h2 className="me-h2">Estadísticas y gestión</h2>
             <div className="me-ops">
               <div className="me-op">
-                <img src="/iconos-vp/b-escudo.webp" alt="" aria-hidden />
+                <Ico n="m-competitivo" />
                 <div><b>Nivel del equipo</b><span>{nivelMedio ? `FACEIT ${nivelMedio}${eloMedio ? ` · ${eloMedio} ELO medio` : ""}` : "Sin FACEIT vinculado"}</span></div>
               </div>
               <Link href="/torneos/competir" className="me-op">
-                <img src="/iconos-vp/b-espadas.webp" alt="" aria-hidden />
+                <Ico n="buscar-jugadores" />
                 <div><b>Inscribir en torneo</b><span>Torneos con inscripción abierta</span></div>
               </Link>
               <Link href="/mi-calendario" className="me-op">
-                <img src="/iconos-vp/b-trofeo.webp" alt="" aria-hidden />
+                <Ico n="copa-plata" />
                 <div><b>Torneos</b><span>{ins.isLoading ? "Cargando…" : activas.length ? `${activas.length} ${activas.length === 1 ? "inscripción activa" : "inscripciones activas"}` : "Sin inscripciones activas"}</span></div>
               </Link>
               <div className="me-op">
-                <span className="me-flechas" aria-hidden><i>▲</i><i>▼</i></span>
+                <Ico n="subir-bajar" />
                 <div><b>Victorias / Derrotas</b><span className="me-vd">{jugadas.length ? <><em className="v">{v}V</em> / <em className="d">{d}D</em></> : "—"}</span></div>
               </div>
               <Link href="/mi-equipo/plantilla" className="me-gestionar" data-testid="gestionar-equipo">
@@ -197,14 +198,14 @@ export default function MiEquipo() {
 
       {status === "anonimo" ? (
         <div className="me-caja me-intro">
-          <h1 className="me-h1">Mi equipo</h1>
+          <h1 className="me-h1"><Ico n="t-equipo" className="vi-titulo" />Mi equipo</h1>
           <p className="me-vacio">Inicia sesión para ver tu equipo, su plantilla y sus partidas, o para crear uno e invitar a tus compañeros con un código.</p>
           <button type="button" className="me-gestionar me-boton" onClick={() => login({ returnTo: "/mi-equipo" })}><b>Iniciar sesión</b></button>
         </div>
       ) : q.isLoading || status !== "autenticado" ? <p className="me-vacio">Cargando…</p> : e ? <PanelEquipo key={e.slug} e={e} /> : (
         <>
           <div className="me-caja me-intro">
-            <h1 className="me-h1">Mi equipo</h1>
+            <h1 className="me-h1"><Ico n="t-equipo" className="vi-titulo" />Mi equipo</h1>
             <p className="me-vacio">Todavía no perteneces a ningún equipo. Crea el tuyo (serás el capitán y tendrás un código para invitar a tus compañeros) o únete con el código que te pase tu capitán.</p>
           </div>
           <section className="me-gestion"><MisEquiposPanel sinVacio /></section>

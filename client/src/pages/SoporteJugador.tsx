@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
+import { Ico } from "@/components/Ico";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
@@ -19,12 +20,12 @@ import "./compras.css";
 type Consulta = { id: string; categoria: string; asunto: string; mensaje: string; estado: string; estado_txt: string; creado: string };
 
 const CATEGORIAS = [
-  { c: "Cuenta y acceso", i: "👤", d: "Inicio de sesión, perfil y recuperación" },
-  { c: "Cuentas vinculadas", i: "🔗", d: "Riot, FACEIT, Discord, Twitch y Kick" },
-  { c: "Torneos y equipos", i: "🏆", d: "Inscripciones, resultados y plantillas" },
-  { c: "Planes y pagos", i: "💳", d: "Cobros, planes, créditos y reembolsos" },
-  { c: "Reportar jugador", i: "🚩", d: "Trampas, conducta o suplantación" },
-  { c: "Otro", i: "💬", d: "Ideas, fallos de la web o cualquier otra cosa" },
+  { c: "Cuenta y acceso", i: "escudo-llave", d: "Inicio de sesión, perfil y recuperación" },
+  { c: "Cuentas vinculadas", i: "mando", d: "Riot, FACEIT, Discord, Twitch y Kick" },
+  { c: "Torneos y equipos", i: "clasificacion", d: "Inscripciones, resultados y plantillas" },
+  { c: "Planes y pagos", i: "billetes", d: "Cobros, planes, créditos y reembolsos" },
+  { c: "Reportar jugador", i: "aviso", d: "Trampas, conducta o suplantación" },
+  { c: "Otro", i: "video-chat", d: "Ideas, fallos de la web o cualquier otra cosa" },
 ] as const;
 
 const FAQ = [
@@ -94,7 +95,7 @@ export default function SoporteJugador() {
     <section className="iv wrap" data-testid="soporte">
       <SeccionesCompras actual="/soporte" />
       <div className="iv-cab">
-        <h1 className="iv-h1">Soporte al jugador</h1>
+        <h1 className="iv-h1"><Ico n="t-soporte" className="vi-titulo" />Soporte al jugador</h1>
         <span className="iv-chip">Ayuda y tickets</span>
         <input className="cp-input cp-buscar" type="search" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Busca un tema o una pregunta…" aria-label="Buscar en la ayuda" data-testid="input-buscar-ayuda" />
       </div>
@@ -107,7 +108,7 @@ export default function SoporteJugador() {
               <div className="cp-cats">
                 {cats.map((x) => (
                   <button key={x.c} type="button" className={"cp-cat" + (categoria === x.c ? " on" : "")} onClick={() => elegir(x.c)} data-testid={"cat-" + x.c}>
-                    <i aria-hidden="true">{x.i}</i>
+                    <Ico n={x.i} className="cp-cat-ico" />
                     <span><b>{x.c}</b><small>{x.d}</small></span>
                   </button>
                 ))}
@@ -144,7 +145,7 @@ export default function SoporteJugador() {
             </div>
             <div className="cp-chat">
               <em>● 24/7</em>
-              <b>Ayuda inmediata</b>
+              <b><Ico n="chat-vivo" className="cp-chat-ico" />Ayuda inmediata</b>
               <p>Pregunta a la IA de VANTS por cualquier sección de la web, o habla con la comunidad y el staff en Discord.</p>
               <div className="cp-fila">
                 <button type="button" className="cp-btn" onClick={() => window.dispatchEvent(new Event(EVENTO_IA))} data-testid="button-abrir-ia">Abrir ayuda IA</button>

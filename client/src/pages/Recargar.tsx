@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Ico } from "@/components/Ico";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { api } from "@/lib/api";
@@ -21,6 +22,7 @@ type Paquete = { id: string; plan: PlanId; period?: "mo" | "yr"; nombre: string;
 type Recompensas = { pase?: { coste: number; dias: number } };
 
 const eur = (n: number) => n.toFixed(2).replace(".", ",") + " €";
+const ARTE_PAQ = ["sobre", "monedas-2", "monedas-3", "monedas-4", "monedas-5"];
 const PAQUETES: Paquete[] = PLANES.flatMap((p): Paquete[] => {
   if (!p.checkout) return [];
   if (p.oneTimePrice) return [{ id: p.id, plan: p.id, nombre: p.nombre, sub: "Pago único", precio: p.oneTimePrice, extra: "180 días de temporada", tag: null, desc: p.beneficios.slice(0, 2).join(" · ") }];
@@ -118,11 +120,11 @@ export default function Recargar() {
     <section className="iv wrap" data-testid="recargar">
       <SeccionesCompras actual="/recargar" />
       <div className="iv-cab">
-        <h1 className="iv-h1">Recarga y tienda</h1>
+        <h1 className="iv-h1"><Ico n="t-tienda" className="vi-titulo" />Recarga y tienda</h1>
         <span className="iv-chip">Planes oficiales · precios en euros</span>
         {c && (
           <span className="cp-saldo" data-testid="recargar-saldo">
-            <span>◆ <em>{c.ilimitado ? "∞" : num(c.saldo)}</em> créditos</span>
+            <span><Ico n="credito" className="cp-saldo-ico" /><em>{c.ilimitado ? "∞" : num(c.saldo)}</em> créditos</span>
             <span>Plan <em>{c.plan.nombre}</em></span>
           </span>
         )}
@@ -135,13 +137,14 @@ export default function Recargar() {
             <div className="iv-res-in">
               <div className="cp-cab"><h2 className="iv-h2">Paquetes</h2><span className="iv-chip">Elige uno</span></div>
               <div className="cp-paquetes" role="radiogroup" aria-label="Paquetes disponibles">
-                {PAQUETES.map((p) => (
+                {PAQUETES.map((p, i) => (
                   <button key={p.id} type="button" role="radio" aria-checked={sel === p.id} className={"cp-paq" + (sel === p.id ? " on" : "")} onClick={() => setSel(p.id)} data-testid={"paquete-" + p.id}>
                     {p.tag && <span className="cp-tag">{p.tag}</span>}
                     <small>{p.sub}</small>
                     <b>{p.nombre}</b>
                     <span className="cp-precio">{eur(p.precio)}</span>
                     {p.extra && <span className="cp-extra">{p.extra}</span>}
+                    <Ico n={ARTE_PAQ[i % ARTE_PAQ.length]} className="cp-paq-arte" />
                     <span className="cp-desc">{p.desc}</span>
                     <span className="cp-sel">{sel === p.id ? "Elegido" : "Elegir"}</span>
                   </button>
@@ -174,10 +177,11 @@ export default function Recargar() {
             <small className="iv-vacio" style={{ margin: 0 }}>Impuestos incluidos. {paq?.period ? "Se renueva automáticamente; puedes cancelarlo cuando quieras desde Stripe." : "Pago único, sin renovación."}</small>
             <div>
               <small style={{ color: "#93a0ab", fontWeight: 800, textTransform: "uppercase", fontSize: "0.72rem" }}>Método de pago</small>
+              <div className="cp-tarjetas" style={{ marginTop: 8 }}><span><Ico n="visa" alt="Visa" /></span><span><Ico n="mastercard" alt="Mastercard" /></span></div>
               <div className="cp-metodos" style={{ marginTop: 8 }}><span>Pago seguro con Stripe</span><span>Tarjeta de débito o crédito</span></div>
             </div>
             <button type="button" className="cp-cta" disabled={!paq || pagando} onClick={pagar} data-testid="button-ir-al-pago">
-              {pagando ? "Abriendo Stripe…" : dentro ? "Ir al pago" : "Inicia sesión para pagar"}
+              <span className="cp-cta-txt"><Ico n="rayo" className="cp-cta-ico" />{pagando ? "Abriendo Stripe…" : dentro ? "Ir al pago" : "Inicia sesión para pagar"}</span>
               <small>Pago cifrado · VANTS no guarda los datos de tu tarjeta</small>
             </button>
             {errPago && <p className="cp-msg mal" role="alert">{errPago}</p>}

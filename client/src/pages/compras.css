@@ -98,3 +98,23 @@
 .cp-ticket div { min-width: 0; }
 .cp-ticket b { display: block; color: #fff; font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cp-ticket small { color: #93a0ab; font-size: 0.75rem; }
+/* Iconos de las láminas */
+.vi { display: inline-block; object-fit: contain; user-select: none; }
+.iv-sec { display: inline-flex; align-items: center; gap: 8px; }
+.iv-sec-ico { width: 26px; height: 26px; margin: -6px 0 -6px -6px; filter: drop-shadow(0 0 6px rgba(255,70,85,0.45)); }
+.cp-saldo-ico { width: 22px; height: 22px; vertical-align: middle; margin-right: 6px; }
+.cp-paq-arte { position: absolute; top: 14px; right: 10px; width: 70px; height: 60px; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.5)); pointer-events: none; }
+.cp-paq > small, .cp-paq > b, .cp-paq > .cp-precio { max-width: calc(100% - 72px); }
+.cp-tarjetas { display: flex; gap: 8px; }
+.cp-tarjetas span { width: 70px; height: 44px; display: grid; place-items: center; border-radius: 10px; border: 1px solid rgba(46,230,214,0.45); background: rgba(0,0,0,0.25); box-shadow: 0 0 10px rgba(46,230,214,0.15); }
+.cp-tarjetas .vi { max-width: 56px; max-height: 32px; }
+.cp-cta-txt { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.cp-cta-ico { width: 20px; height: 20px; filter: brightness(0) invert(1); }
+.cp-concepto-ico { width: 24px; height: 24px; flex: none; }
+.cp-metodo { display: inline-flex; align-items: center; gap: 8px; } .cp-metodo-ico { width: 18px; height: 18px; }
+.cp-cofre { position: absolute; right: 34%; bottom: 10px; width: 120px; z-index: 0; filter: drop-shadow(0 8px 18px rgba(0,0,0,0.5)); pointer-events: none; }
+.cp-tend { width: 64px; height: 20px; margin-left: auto; }
+.cp-cat-ico { width: 38px; height: 38px; flex: none; }
+.cp-chat-ico { width: 24px; height: 24px; vertical-align: middle; margin-right: 8px; }
+.cp-buscar { padding-left: 42px !important; background: url(/iconos/lupa.webp) no-repeat 14px center / 18px, rgba(0,0,0,0.3) !important; }
+@media (max-width: 640px) { .cp-cofre { display: none; } }

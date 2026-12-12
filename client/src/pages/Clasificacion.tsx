@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Ico } from "@/components/Ico";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { useAuth } from "@/lib/auth";
@@ -146,7 +147,7 @@ export default function Clasificacion() {
               <ul className="cl-recientes">
                 {recientes.map(({ l, f }) => (
                   <li key={l!.c}>
-                    <img src={`/iconos-vp/${l!.j === "faceit" ? "b-trofeo" : "b-mira"}.webp`} alt="" />
+                    <img src={`/iconos/${l!.j === "faceit" ? "copa-laurel" : "k-mira"}.webp`} alt="" />
                     <div><b>{l!.n}</b><small>{l!.j === "faceit" ? "FACEIT CS2" : "VALORANT"} · {new Date(/[TZ]/.test(f) ? f : f.replace(" ", "T") + "Z").toLocaleDateString("es-VE", { day: "numeric", month: "short", year: "numeric" })}</small></div>
                   </li>
                 ))}
@@ -172,7 +173,7 @@ export default function Clasificacion() {
                   <Link key={f.pos} href={f.pid ? `/u/${f.pid}` : "#"} className={"cl-podio-c p" + f.pos + (i === 1 ? " centro" : "")} data-testid="podio">
                     <span className="cl-podio-av"><AvatarImg src={f.avatar} name={f.nick} size={58} shape="round" /><i>#{f.pos}</i></span>
                     <span className="cl-podio-txt"><b>{f.nick}</b><small>{f.sub}</small><strong className="num">{principal(f)}</strong></span>
-                    {f.icono ? <img className="cl-podio-ico" src={f.icono} alt="" /> : <img className="cl-podio-ico" src={`/iconos-vp/${f.pos === 1 ? "b-corona" : "b-trofeo"}.webp`} alt="" />}
+                    {f.icono ? <img className="cl-podio-ico" src={f.icono} alt="" /> : <img className="cl-podio-ico" src={`/iconos/${f.pos === 1 ? "corona" : "copa-plata"}.webp`} alt="" />}
                   </Link>
                 ))}
               </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Ico } from "@/components/Ico";
 import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
@@ -73,7 +74,7 @@ function Gestion({ e }: { e: Equipo }) {
   return (
     <>
       <div className="pl-cab">
-        <h1 className="pl-h1">Gestión de plantilla</h1>
+        <h1 className="pl-h1"><Ico n="t-plantilla" className="vi-titulo" />Gestión de plantilla</h1>
         <span className="pl-chip">Estado del equipo · <em>Activo</em> · {e.nombre}{e.tag ? ` [${e.tag}]` : ""}</span>
       </div>
       {st && <p className={"pl-aviso " + st.k} role="status" data-testid="aviso-plantilla">{st.m}</p>}
@@ -91,7 +92,7 @@ function Gestion({ e }: { e: Equipo }) {
                   <div className="pl-j-info">
                     {x?.pid ? <Link href={"/u/" + x.pid} className="pl-nick">{m.nick}</Link> : <b className="pl-nick">{m.nick}</b>}
                     {m.yo && <small className="pl-tu">Tú</small>}
-                    <span className={"pl-rol" + (cap ? " cap" : "")}>{cap ? <><img src="/iconos-vp/b-corona.webp" alt="" aria-hidden />Capitán</> : "Miembro"}</span>
+                    <span className={"pl-rol" + (cap ? " cap" : "")}>{cap ? <><Ico n="corona" />Capitán</> : "Miembro"}</span>
                   </div>
                   <div className="pl-j-der">
                     {x?.nivel ? <span className="pl-nivel"><NivelFaceit n={x.nivel} size={22} />{x.elo ? <small>{x.elo} ELO</small> : null}</span> : <small className="pl-desde">Sin FACEIT</small>}
@@ -107,7 +108,7 @@ function Gestion({ e }: { e: Equipo }) {
             {!miembros.length && <li className="pl-vacio">Ningún jugador coincide con «{buscar}».</li>}
           </ul>
           <div className="pl-pie">
-            {e.capitan && codigo ? <button type="button" className="pl-cta" onClick={copiar} data-testid="invitar-jugador">+ Invitar jugador</button> : <span className="pl-cta off">{e.capitan ? "Sin código" : "Solo el capitán invita"}</span>}
+            {e.capitan && codigo ? <button type="button" className="pl-cta" onClick={copiar} data-testid="invitar-jugador"><Ico n="mas" className="vi-btn" />Invitar jugador</button> : <span className="pl-cta off">{e.capitan ? "Sin código" : "Solo el capitán invita"}</span>}
             <label className="pl-buscar"><span className="sr-only">Buscar en la plantilla</span><input type="search" placeholder="Buscar jugador…" value={buscar} onChange={(ev) => setBuscar(ev.target.value)} /></label>
           </div>
         </section>
@@ -195,13 +196,13 @@ export default function Plantilla() {
       </div>
       {status === "anonimo" ? (
         <div className="pl-caja pl-intro">
-          <h1 className="pl-h1">Gestión de plantilla</h1>
+          <h1 className="pl-h1"><Ico n="t-plantilla" className="vi-titulo" />Gestión de plantilla</h1>
           <p className="pl-texto">Inicia sesión para gestionar la plantilla de tu equipo.</p>
           <button type="button" className="pl-cta" onClick={() => login({ returnTo: "/mi-equipo/plantilla" })}>Iniciar sesión</button>
         </div>
       ) : q.isLoading || status !== "autenticado" ? <p className="pl-texto">Cargando…</p> : e ? <Gestion key={e.slug} e={e} /> : (
         <div className="pl-caja pl-intro">
-          <h1 className="pl-h1">Gestión de plantilla</h1>
+          <h1 className="pl-h1"><Ico n="t-plantilla" className="vi-titulo" />Gestión de plantilla</h1>
           <p className="pl-texto">Todavía no perteneces a ningún equipo. Crea el tuyo o únete con un código desde «Mi equipo».</p>
           <Link href="/mi-equipo" className="pl-cta">Ir a Mi equipo</Link>
         </div>
