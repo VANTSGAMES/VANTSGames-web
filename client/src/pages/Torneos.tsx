@@ -6,10 +6,11 @@ import { useAuth, AUTH_ENABLED } from "@/lib/auth";
 import { PageHead, Section, Empty, Skel, ErrorBox, AuthGate, GameTag } from "@/components/ui-vants";
 import { TournamentRow, TorneoCard, MatchRow } from "@/components/domain";
 import { dinero, fecha, hora } from "@/lib/format";
-import { useMisEquipos, MisInscripciones } from "./Vants";
+import { useMisEquipos } from "./Vants";
 import { TorneosHub } from "./TorneosHub";
 import { LigasHub } from "./LigasHub";
 import { AgendaHub } from "./AgendaHub";
+import { MisEventos } from "./MisEventos";
 import { JUEGO_POR_SLUG, filtrosJuegos } from "@/lib/juegos";
 import { normalizeJuegoSlug, parseQueryParam } from "@/lib/urlFilters";
 import {
@@ -790,9 +791,8 @@ export function Agenda({ modo }: { modo: "agenda" | "resultados" }) {
 export function MiCalendario() {
   return (
     <>
-      <PageHead eyebrow="Tu calendario" title="Mi calendario" lead="Los torneos en los que está inscrito tu equipo, con su fecha y el estado de la inscripción." />
-      <AuthGate what="tu calendario">
-        <MisInscripciones />
+      <AuthGate what="tus eventos">
+        <MisEventos />
       </AuthGate>
     </>
   );

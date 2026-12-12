@@ -1,0 +1,84 @@
+/* /mi-calendario (diseño «My Events»). */
+.ev { --ev-rojo: #ff4655; --ev-cian: #2ee6d6; --ev-morado: #a66bff; --ev-azul: #6b8cff; padding-top: 28px; padding-bottom: 40px; }
+.ev-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.ev-h1 { font-size: 2.4rem; font-weight: 900; text-transform: uppercase; color: #fff; line-height: 1.1; }
+.ev-chip { padding: 6px 12px; border-radius: 6px; background: rgba(255,255,255,0.07); color: #b8c4ce; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.ev-secciones { display: flex; gap: 28px; margin: 26px 0 20px; overflow-x: auto; scrollbar-width: none; }
+.ev-sec { color: #6b7682; font-size: 1.2rem; font-weight: 900; text-transform: uppercase; white-space: nowrap; }
+.ev-sec:hover { color: #fff; } .ev-sec.on { color: #fff; }
+.ev-grid { display: grid; gap: 24px; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); align-items: start; }
+@media (max-width: 1100px) { .ev-grid { grid-template-columns: minmax(0, 1fr); } }
+.ev-izq { display: grid; gap: 22px; min-width: 0; }
+.ev-caja { position: relative; background: linear-gradient(180deg, #121c25 0%, #0d141b 100%); border: 1px solid rgba(120, 200, 220, 0.14); border-radius: 16px; padding: 22px; box-shadow: 0 18px 40px rgba(0,0,0,0.35); min-width: 0; }
+.ev-dest { overflow: hidden; min-height: 290px; background: radial-gradient(circle at 85% 30%, rgba(46, 230, 214, 0.28), transparent 50%), linear-gradient(180deg, #131b26, #0d131b); }
+.ev-arte { position: absolute; right: -20px; top: -20px; height: 130%; max-width: 40%; object-fit: contain; object-position: top right; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%); mask-image: linear-gradient(90deg, transparent, #000 35%); }
+@media (max-width: 760px) { .ev-arte { opacity: 0.25; max-width: 85%; } }
+.ev-dest-in { position: relative; max-width: 78%; }
+@media (max-width: 760px) { .ev-dest-in { max-width: none; } }
+.ev-h2 { font-size: 1.1rem; font-weight: 800; text-transform: uppercase; color: #fff; margin-bottom: 14px; }
+.ev-sub { display: block; color: #93a0ab; font-size: 1.05rem; font-weight: 700; text-transform: uppercase; }
+.ev-titulo { display: block; color: #fff; font-size: 2.1rem; font-weight: 900; text-transform: uppercase; line-height: 1.1; margin: 4px 0 20px; }
+a.ev-titulo:hover { color: var(--ev-cian); }
+.ev-datos { display: flex; flex-wrap: wrap; gap: 12px; }
+.ev-datos > div { padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.3); min-width: 0; }
+.ev-datos small { display: block; color: #93a0ab; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+.ev-datos b { display: block; color: #fff; font-size: 1.3rem; font-weight: 900; text-transform: uppercase; }
+.ev-estado b.ok { color: #5de0b0; } .ev-estado b.pend { color: #f5c044; }
+.ev-estado span { color: #b8c4ce; font-size: 0.78rem; text-transform: uppercase; }
+.ev-vacio { color: #93a0ab; font-size: 0.92rem; line-height: 1.55; }
+.ev-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 16px; }
+.ev-link { color: var(--ev-cian); font-weight: 700; }
+.ev-semana { display: grid; grid-template-columns: minmax(90px, 1.3fr) repeat(7, minmax(0, 1fr)); gap: 10px; }
+.ev-mes, .ev-dia { border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03); display: grid; place-items: center; padding: 12px 4px; text-align: center; }
+.ev-mes { color: #fff; font-weight: 900; text-transform: uppercase; }
+.ev-dia small { color: #93a0ab; font-size: 0.8rem; text-transform: uppercase; }
+.ev-dia b { color: #fff; font-size: 1.6rem; font-weight: 900; line-height: 1.1; }
+.ev-dia.hoy { border-color: rgba(46,230,214,0.6); background: rgba(46,230,214,0.08); }
+.ev-dia.hoy small { color: var(--ev-cian); }
+.ev-dia.con:not(.hoy) { border-color: rgba(255,70,85,0.6); background: rgba(255,70,85,0.1); }
+.ev-dia.con:not(.hoy) small { color: var(--ev-rojo); }
+.ev-puntos { display: flex; gap: 4px; height: 8px; margin-top: 4px; }
+.ev-puntos i { width: 7px; height: 7px; border-radius: 50%; background: var(--ev-cian); }
+.ev-puntos i.p { background: #fff; }
+@media (max-width: 760px) { .ev-semana { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; } .ev-mes { grid-column: 1 / -1; padding: 8px; } .ev-dia b { font-size: 1.15rem; } .ev-dia small { font-size: 0.68rem; } }
+.ev-pie { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.3fr); gap: 14px; margin-top: 18px; align-items: stretch; }
+@media (max-width: 900px) { .ev-pie { grid-template-columns: 1fr; } }
+.ev-chip-ev { display: grid; gap: 2px; padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03); box-shadow: inset 4px 0 0 var(--ev-rojo); min-width: 0; }
+.ev-chip-ev.c1 { box-shadow: inset 4px 0 0 var(--ev-cian); }
+.ev-chip-ev b { color: #fff; font-weight: 900; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-chip-ev span { color: #93a0ab; font-size: 0.82rem; }
+.ev-cta { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 14px 18px; border-radius: 12px; background: var(--ev-rojo); color: #fff; text-align: center; box-shadow: 0 0 24px rgba(255, 70, 85, 0.45); }
+.ev-cta b { font-size: 1.15rem; font-weight: 900; text-transform: uppercase; }
+.ev-cta span { font-size: 0.78rem; text-transform: uppercase; opacity: 0.9; }
+.ev-cta-off { background: rgba(255,255,255,0.08); box-shadow: none; color: #b8c4ce; }
+.ev-cta-sm { display: inline-flex; padding: 12px 22px; font-weight: 900; text-transform: uppercase; }
+.ev-caja-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.ev-caja-cab small { color: #93a0ab; font-size: 0.85rem; }
+.ev-lista ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ev-item { display: grid; gap: 6px; padding: 14px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03); box-shadow: inset 4px 0 0 rgba(255,255,255,0.2); }
+.ev-item.vivo { background: linear-gradient(90deg, rgba(255,70,85,0.2), rgba(255,255,255,0.02)); box-shadow: inset 4px 0 0 var(--ev-rojo); border-color: rgba(255,70,85,0.4); }
+.ev-item.ok { background: linear-gradient(90deg, rgba(46,230,214,0.14), rgba(255,255,255,0.02)); box-shadow: inset 4px 0 0 var(--ev-cian); }
+.ev-item.pend { background: linear-gradient(90deg, rgba(166,107,255,0.16), rgba(255,255,255,0.02)); box-shadow: inset 4px 0 0 var(--ev-morado); }
+.ev-item.fin { background: linear-gradient(90deg, rgba(107,140,255,0.16), rgba(255,255,255,0.02)); box-shadow: inset 4px 0 0 var(--ev-azul); }
+.ev-item.rech { opacity: 0.7; }
+.ev-it-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.ev-it-e { font-size: 1.1rem; font-weight: 900; text-transform: uppercase; color: #fff; }
+.ev-item.vivo .ev-it-e { color: var(--ev-rojo); } .ev-item.ok .ev-it-e { color: var(--ev-cian); } .ev-item.pend .ev-it-e { color: var(--ev-morado); } .ev-item.fin .ev-it-e { color: var(--ev-azul); }
+.ev-it-n { color: #fff; font-weight: 800; text-transform: uppercase; min-width: 0; overflow-wrap: anywhere; }
+.ev-it-n:hover { color: var(--ev-cian); }
+.ev-item > span { color: #b8c4ce; font-size: 0.85rem; }
+.ev-it-pie { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ev-it-pie small { color: #93a0ab; font-size: 0.82rem; }
+.ev-badge { font-style: normal; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; background: rgba(255,255,255,0.08); color: #b8c4ce; }
+.ev-badge.ok { background: rgba(46,230,214,0.15); color: var(--ev-cian); }
+.ev-badge.pend { background: rgba(245,192,68,0.15); color: #f5c044; }
+.ev-badge.rech { background: rgba(255,70,85,0.15); color: #ff8b95; }
+@media (max-width: 760px) {
+  .ev { padding-top: 16px; }
+  .ev-h1 { font-size: 1.6rem; }
+  .ev-sec { font-size: 0.95rem; }
+  .ev-secciones { gap: 18px; }
+  .ev-caja { padding: 16px; }
+  .ev-titulo { font-size: 1.45rem; }
+  .ev-datos b { font-size: 1.05rem; }
+}
