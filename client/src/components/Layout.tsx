@@ -46,8 +46,7 @@ import {
   Trophy,
   UserCheck,
   UserPlus,
-  Users,
-} from "lucide-react";
+  Users, Gift } from "lucide-react";
 import { createPortal } from "react-dom";
 import "@/launcher/panelValorant.css";
 import "@/launcher/menu-web.css";
@@ -390,6 +389,7 @@ const CATEGORIAS: Categoria[] = [
     id: "market", img: "m-market", titulo: "Marketplace", Icon: Store, testid: "menu-market",
     items: [
       { label: "Marketplace", to: "/tienda", Icon: ShoppingBag, testid: "nav-tienda" },
+      { label: "Inventario", to: "/inventario", Icon: Gift, testid: "nav-inventario" },
       { label: "VANTS PRO", to: "/membresias", Icon: Crown, testid: "nav-membresias", badge: "PRO" },
       { label: "Soporte", to: "/perfil/soporte", Icon: LifeBuoy, testid: "nav-perfil-soporte" },
       { label: "Guía", to: "/guia", Icon: Compass, testid: "nav-guia" },
