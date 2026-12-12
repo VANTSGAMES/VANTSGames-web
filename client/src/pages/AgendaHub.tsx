@@ -129,7 +129,7 @@ export function AgendaHub() {
           </article>
 
           <section className="ag-caja">
-            <div className="ag-caja-cab"><h2 className="ag-h3">Torneos en juego</h2><Link href="/torneos">Ver torneos →</Link></div>
+            <div className="ag-caja-cab"><h2 className="ag-h3">Torneos activos</h2><Link href="/torneos">Ver torneos →</Link></div>
             <div className="ag-torneos">
               {torneos.slice(0, 3).map((t) => (
                 <Link key={t.slug} href={"/torneos/" + t.slug} className="ag-torneo" data-testid="torneo-agenda">
