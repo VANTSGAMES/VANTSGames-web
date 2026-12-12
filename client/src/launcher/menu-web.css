@@ -34,3 +34,11 @@
 .mw-cajon { overflow-y: auto; }
 .mw-lista { display: grid; gap: 12px; }
 .mw-lista-sec h3 { margin: 4px 8px 6px; color: #8d929d; font-size: 10.5px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; }
+
+/* Iconos de la lámina VANTS (silueta en máscara: gris en reposo, blanco sobre rojo al activarse). */
+.mw-ico { display: block; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; transition: transform .15s ease; }
+.vp-nav .vp-nav-btn .mw-ico { width: 20px; height: 20px; }
+.vp-nav-btn:hover .mw-ico { transform: scale(1.08); }
+.vp-nav-btn.mw-btn { color: #8a90a0; }
+.vp-nav-btn.mw-btn:hover { color: #fff; }
+.vp-nav-btn.mw-btn.activo { color: #fff; background: #ff4655; box-shadow: 0 0 0 3px rgba(255,70,85,0.22), 0 0 18px rgba(255,70,85,0.55); }

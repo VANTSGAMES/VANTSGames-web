@@ -20,10 +20,12 @@ const ICO = {
   entrar: "M14 4h5v16h-5M10 8l4 4-4 4M14 12H4",
 };
 
-function Btn({ d, label, activo, alerta, onClick }: { d: string; label: string; activo?: boolean; alerta?: boolean; onClick: () => void }) {
+function Btn({ d, img, label, activo, alerta, onClick }: { d: string; img?: string; label: string; activo?: boolean; alerta?: boolean; onClick: () => void }) {
   return (
     <button type="button" className={"vp-nav-btn" + (activo ? " activo" : "") + (alerta ? " alerta" : "")} onClick={onClick} title={label} aria-label={label} aria-current={activo ? "page" : undefined}>
-      <svg viewBox="0 0 24 24"><path d={d} /></svg>
+      {img
+        ? <span className="mw-ico" style={{ ["--ico" as string]: `url(/iconos-vp/${img}.webp)` }} aria-hidden />
+        : <svg viewBox="0 0 24 24"><path d={d} /></svg>}
     </button>
   );
 }
@@ -34,7 +36,7 @@ export function AccesosPie({ p, tab }: { p: MenuAppProps; tab?: TabLauncher }) {
       {p.isPc && <Btn d={ICO.juegos} label="Biblioteca de juegos" activo={tab === "juegos"} onClick={() => p.ir("juegos")} />}
       {p.isPc && <Btn d={ICO.shield} label={p.shieldAlerta ? "VANTS Shield · revisar alerta" : "VANTS Shield"} activo={tab === "shield"} alerta={p.shieldAlerta} onClick={() => p.ir("shield")} />}
       {p.conSesion
-        ? <Btn d={ICO.salir} label="Cerrar sesión" onClick={p.cerrarSesion} />
+        ? <Btn d={ICO.salir} img="m-salir" label="Cerrar sesión" onClick={p.cerrarSesion} />
         : <Btn d={ICO.entrar} label="Iniciar sesión" onClick={p.entrar} />}
     </>
   );

@@ -32,7 +32,7 @@ const media = (l: number[]) => (l.length ? l.reduce((a, b) => a + b, 0) / l.leng
 const num = (v: number | null | undefined, dec = 0, suf = "") =>
   v == null || Number.isNaN(v) ? "—" : v.toLocaleString("es-VE", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suf;
 
-function agrupar(partidas: PartidaValo[], campo: "agente" | "mapa"): Resumen[] {
+export function agrupar(partidas: PartidaValo[], campo: "agente" | "mapa"): Resumen[] {
   const m = new Map<string, Resumen>();
   for (const p of partidas) {
     const k = p[campo];
@@ -154,7 +154,7 @@ interface Datos {
 
 const TIERS_ID: [string, number][] = [["hierro", 3], ["bronce", 6], ["plata", 9], ["oro", 12], ["platino", 15], ["diamante", 18], ["ascendente", 21], ["inmortal", 24], ["radiante", 27]];
 /** Icono oficial (valorant-api) de un rango por su nombre en español: «Bronce», «Oro 2», «Radiante»… */
-function iconoRango(nombre: string | null | undefined): string | null {
+export function iconoRango(nombre: string | null | undefined): string | null {
   const n = (nombre || "").toLowerCase().trim();
   const base = TIERS_ID.find(([k]) => n.startsWith(k));
   if (!base) return null;

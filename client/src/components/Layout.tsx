@@ -337,14 +337,14 @@ function SelectorJuego({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 type ItemMenu = { label: string; to: string; Icon: typeof HomeIcon; testid: string; badge?: string; sutil?: boolean };
-type Categoria = { id: string; titulo: string; Icon: typeof HomeIcon; items?: ItemMenu[]; especial?: "buscar" | "juego"; testid: string };
+type Categoria = { id: string; titulo: string; Icon: typeof HomeIcon; img: string; items?: ItemMenu[]; especial?: "buscar" | "juego"; testid: string };
 
 /** Funciones del menú lateral, agrupadas por categoría (un icono por categoría en el panel). */
 const CATEGORIAS: Categoria[] = [
-  { id: "buscar", titulo: "Búsqueda", Icon: Search, especial: "buscar", testid: "menu-buscar" },
-  { id: "juego", titulo: "Juego", Icon: Gamepad2, especial: "juego", testid: "menu-juego" },
+  { id: "buscar", img: "m-buscar", titulo: "Búsqueda", Icon: Search, especial: "buscar", testid: "menu-buscar" },
+  { id: "juego", img: "m-juego", titulo: "Juego", Icon: Gamepad2, especial: "juego", testid: "menu-juego" },
   {
-    id: "jugar", titulo: "Jugar", Icon: Swords, testid: "menu-jugar",
+    id: "jugar", img: "m-jugar", titulo: "Jugar", Icon: Swords, testid: "menu-jugar",
     items: [
       { label: "Inicio", to: "/", Icon: HomeIcon, testid: "nav-inicio" },
       { label: "Rankeds", to: "/rankeds", Icon: Crosshair, testid: "nav-rankeds" },
@@ -355,21 +355,21 @@ const CATEGORIAS: Categoria[] = [
     ],
   },
   {
-    id: "stats", titulo: "Estadísticas", Icon: BarChart3, testid: "menu-stats",
+    id: "stats", img: "m-stats", titulo: "Estadísticas", Icon: BarChart3, testid: "menu-stats",
     items: [
       { label: "Estadísticas", to: "/track", Icon: BarChart3, testid: "nav-track" },
       { label: "Ranking global", to: "/ranking", Icon: Medal, testid: "nav-ranking" },
     ],
   },
   {
-    id: "clips", titulo: "Clips y VANTS PC", Icon: Film, testid: "menu-clips",
+    id: "clips", img: "m-clips", titulo: "Clips y VANTS PC", Icon: Film, testid: "menu-clips",
     items: [
       { label: "Clips", to: "/clips", Icon: Film, testid: "nav-clips" },
       { label: "VANTS PC", to: "/clipper", Icon: Monitor, testid: "nav-clipper", badge: "APP", sutil: true },
     ],
   },
   {
-    id: "comunidad", titulo: "Comunidad", Icon: Users, testid: "menu-comunidad",
+    id: "comunidad", img: "m-comunidad", titulo: "Comunidad", Icon: Users, testid: "menu-comunidad",
     items: [
       { label: "Directos y hub", to: "/comunidad", Icon: Radio, testid: "nav-comunidad" },
       { label: "Miembros", to: "/sala", Icon: UserCheck, testid: "nav-sala" },
@@ -377,14 +377,14 @@ const CATEGORIAS: Categoria[] = [
     ],
   },
   {
-    id: "equipo", titulo: "Equipo", Icon: UserPlus, testid: "menu-equipo",
+    id: "equipo", img: "m-equipo", titulo: "Equipo", Icon: UserPlus, testid: "menu-equipo",
     items: [
       { label: "Buscar compañeros", to: "/comunidad/lfg", Icon: Plus, testid: "nav-lfg" },
       { label: "Equipos del circuito", to: "/equipos", Icon: Users, testid: "nav-equipos" },
     ],
   },
   {
-    id: "market", titulo: "Marketplace", Icon: Store, testid: "menu-market",
+    id: "market", img: "m-market", titulo: "Marketplace", Icon: Store, testid: "menu-market",
     items: [
       { label: "Marketplace", to: "/tienda", Icon: ShoppingBag, testid: "nav-tienda" },
       { label: "VANTS PRO", to: "/membresias", Icon: Crown, testid: "nav-membresias", badge: "PRO" },
@@ -502,7 +502,7 @@ export function MenuCategorias({ modo = "iconos", onNavigate }: { modo?: "iconos
             data-testid={c.testid}
             onClick={() => setAbierta((a) => (a === c.id ? null : c.id))}
           >
-            <c.Icon strokeWidth={1.9} aria-hidden />
+            <span className="mw-ico" style={{ ["--ico" as string]: `url(/iconos-vp/${c.img}.webp)` }} aria-hidden />
             {c.id === "comunidad" && liveCount > 0 && <span className="mw-live" title={`${liveCount} en vivo`} aria-hidden />}
           </button>
         );

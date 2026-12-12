@@ -18,6 +18,7 @@ import { rangoDeXp } from "@/lib/rangos";
 import { Empty, AuthGate, Initials, AvatarImg, Mark, VANTS_DEFAULT_BANNER } from "@/components/ui-vants";
 import { GoogleIcon } from "@/components/LoginGateOverlay";
 import { BanderaPais } from "@/components/BanderaPais";
+import { FichaPerfil } from "./PerfilFicha";
 import {
   COUNTRIES,
   formatJoinDateEs,
@@ -226,6 +227,36 @@ function CabeceraPerfil() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** Inicio del perfil con el diseño nuevo (ficha, partidas, agentes, trofeos, torneo, equipo y combate). */
+function PerfilInicio() {
+  const { user, q, esFundador, selloAvatar, nombre } = usePerfilBase();
+  const pais = resolvePlayerCountry({ uid: user?.sub, apiCountry: q.data?.pais });
+  const foto = useApi<{ pid: string | null }>("/int/perfil/foto", { auth: true });
+  const pid = foto.data?.pid || null;
+  const [copiado, setCopiado] = useState(false);
+  const compartir = async () => {
+    if (!pid) return;
+    try { await navigator.clipboard.writeText(location.origin + "/u/" + pid); setCopiado(true); setTimeout(() => setCopiado(false), 2000); } catch { /* sin portapapeles */ }
+  };
+  return (
+    <div className="wrap pn-wrap pt-8 pb-16">
+      <FichaPerfil
+        foto={<FotoPerfil nombre={nombre || "?"} picture={user?.picture || null} size={166} sello={selloAvatar} />}
+        nombre={nombre}
+        pais={pais}
+        paisNombre={getCountryInfo(pais)?.name || null}
+        esFundador={esFundador}
+        xp={typeof q.data?.xp === "number" ? q.data.xp : null}
+        acciones={<>
+          <Link href="/perfil/ajustes" className="btn btn-rojo btn-sm">Editar perfil</Link>
+          {pid && <Link href={"/u/" + pid} className="btn btn-sm">Ver perfil público</Link>}
+          {pid && <button type="button" className="btn btn-sm" onClick={compartir} data-testid="perfil-compartir">{copiado ? "Enlace copiado" : "Compartir"}</button>}
+        </>}
+      />
+    </div>
   );
 }
 
@@ -869,10 +900,14 @@ export default function Perfil() {
   const S = SUB[sub];
   return (
     <AuthGate what="tu perfil">
-      <CabeceraPerfil />
+      {sub && <CabeceraPerfil />}
       <PerfilNav activo={sub} />
-      {sub && <div className="wrap pt-8 pb-2"><div className="eyebrow">Mi perfil</div><h2 className="d-2 mt-2">{S.t}</h2></div>}
-      <div className={sub ? "pb-16" : "pt-8"}><S.el /></div>
+      {sub ? (
+        <>
+          <div className="wrap pt-8 pb-2"><div className="eyebrow">Mi perfil</div><h2 className="d-2 mt-2">{S.t}</h2></div>
+          <div className="pb-16"><S.el /></div>
+        </>
+      ) : <PerfilInicio />}
     </AuthGate>
   );
 }
