@@ -4,6 +4,8 @@ import { useAuth } from "@/lib/auth";
 import { getAuthToken } from "@/lib/api";
 import { abrirAsistente } from "@/lib/panel";
 import { PaginaValorant } from "./PaginaValorant";
+import { ClipsEstudio, type ClipEstudio } from "./ClipsEstudio";
+import { useFeedback } from "@/components/FeedbackProvider";
 import type { MenuAppProps } from "./MenuApp";
 import type { ClipPortada } from "./PortadaExtras";
 import type { PlanPortada } from "./PortadaMas";
@@ -74,6 +76,13 @@ export function PortadaWeb() {
   const [equipos, setEquipos] = useState<EquipoFaceitItem[]>([]);
   const [clipsComunidad, setClipsComunidad] = useState<ClipComunidadItem[]>([]);
   const [pagando, setPagando] = useState<string | null>(null);
+  const { toast } = useFeedback();
+  const [favs, setFavs] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("vants.clips.favs") || "[]"); } catch { return []; } });
+  const alternarFav = (id: string) => setFavs((f) => {
+    const n = f.includes(id) ? f.filter((x) => x !== id) : [...f, id];
+    localStorage.setItem("vants.clips.favs", JSON.stringify(n));
+    return n;
+  });
 
   // Token de la sesión web (se renueva solo; se vuelve a pedir cada 5 minutos).
   useEffect(() => {
@@ -111,6 +120,19 @@ export function PortadaWeb() {
         source: "comunidad", onPlay: () => openUrl(c.url),
       };
     }),
+    [clipsComunidad],
+  );
+
+  /** Clips de la comunidad con el formato de la vista de Clips del launcher (los subidos se ven aquí mismo). */
+  const clipsEstudio = useMemo<ClipEstudio[]>(
+    () => clipsComunidad.map((c) => {
+      const ts = c.creado ? Date.parse(c.creado) : 0;
+      return {
+        id: "com:" + c.id, title: c.titulo, game: c.juego, author: c.autor || "Competidor VANTS",
+        when: ts ? haceCuanto(ts) : "Comunidad", ts: ts || 0, thumb: c.miniatura, source: "comunidad",
+        badge: (c.plataforma || "").toUpperCase(), video: c.plataforma === "subido" ? c.url : null, onPlay: () => openUrl(c.url),
+      };
+    }).sort((a, b) => b.ts - a.ts),
     [clipsComunidad],
   );
 
@@ -153,6 +175,19 @@ export function PortadaWeb() {
         torneos={torneos}
         clips={clips}
         espacioClipsMb={0}
+        vistaClips={(filtro) => (
+          <ClipsEstudio
+            locales={[]}
+            comunidad={clipsEstudio}
+            tamanos={{}}
+            favs={favs}
+            onFav={alternarFav}
+            nube={{}}
+            onSubir={() => undefined}
+            onToast={(m) => toast({ kind: "info", title: m })}
+            filtro={filtro}
+          />
+        )}
         ir={(t) => ir(t)}
         equipos={equipos}
         planes={PLANES_VANTS}
