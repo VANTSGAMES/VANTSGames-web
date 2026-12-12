@@ -176,7 +176,7 @@ export function LigasHub() {
 
           <div className="lg-dos">
             <section className="lg-caja">
-              <h2 className="lg-h2">Tu división</h2>
+              <h2 className="lg-h2">Divisiones y rango</h2>
               <Division juego={juego} />
             </section>
 
