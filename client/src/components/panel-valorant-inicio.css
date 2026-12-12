@@ -1,0 +1,118 @@
+/* Panel VALORANT del Inicio: mismo diseño que el Resumen de VANTS PC (apps/web/src/panelValorant.css). */
+.vx { --vx-rojo: #ff4655; --vx-teal: #1fd3a4; --vx-lila: #8b5cf6; --vx-card: #1b1b24; --vx-borde: rgba(255,255,255,0.07); --vx-gris: #8d949e; --vx-claro: #c5c9d2; color: #fff; }
+.vx { display: grid; gap: 14px; min-width: 0; }
+.vx h2, .vx h3, .vx h4 { margin: 0; }
+.vx-card { position: relative; overflow: hidden; padding: 16px 18px; border-radius: 16px; background: var(--vx-card); border: 1px solid var(--vx-borde); min-width: 0; }
+.vx-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.vx-cab h3 { font-size: 12.5px; font-weight: 800; letter-spacing: 0.06em; color: #fff; }
+.vx-eti { display: block; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: #fff; }
+.vx-sub { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; color: var(--vx-claro); text-transform: uppercase; }
+.vx-sub.grande { font-size: 13px; color: #fff; }
+.vx-pill { display: inline-flex; align-items: center; padding: 5px 11px; border-radius: 8px; background: #23232e; border: 1px solid var(--vx-borde); font-size: 10.5px; font-weight: 800; letter-spacing: 0.05em; color: #fff; white-space: nowrap; }
+.vx-pill.oscuro { background: #121218; justify-self: start; }
+.vx-link { background: none; border: 0; padding: 0; cursor: pointer; font-size: 11px; color: var(--vx-gris); }
+.vx-link:hover { color: #fff; }
+.vx-vacio { margin: 6px 0; font-size: 12.5px; color: var(--vx-gris); line-height: 1.45; }
+.vx-sin-arte { display: inline-grid; place-items: center; background: #26262f; color: var(--vx-gris); font-weight: 800; font-size: 11px; }
+.vx-nombre { display: flex; align-items: baseline; flex-wrap: wrap; gap: 12px; font-family: var(--f-display, "Saira Condensed"), sans-serif; font-size: 52px; font-weight: 800; line-height: 0.95; letter-spacing: 0.01em; color: var(--vx-rojo); }
+.vx-nombre.grande { font-size: 56px; }
+.vx-nombre span { font-family: Inter, sans-serif; font-size: 11px; font-weight: 800; color: var(--vx-claro); letter-spacing: 0.04em; }
+.vx-kpi small { display: block; font-size: 11px; font-weight: 600; color: var(--vx-claro); margin-bottom: 4px; }
+.vx-kpi strong { font-size: 16px; font-weight: 800; color: #fff; }
+.vx-kpi.barra { padding: 10px 12px; border-radius: 4px; background: linear-gradient(90deg, rgba(255,255,255,0.06), rgba(255,255,255,0.01)); box-shadow: inset 3px 0 0 #2bb3ff; }
+.vx-kpi.caja { padding: 12px 14px; border-radius: 10px; background: rgba(0,0,0,0.25); border: 1px solid var(--vx-borde); }
+.vx-kpi.caja small { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.03em; }
+.vx-kpi.caja strong { font-size: 24px; }
+.vx-fila-cifras { display: flex; flex-wrap: wrap; gap: 26px; }
+.vx-rango-mini { width: 26px; height: 26px; object-fit: contain; flex: none; border-radius: 50%; }
+.vx-ico-agente { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex: none; background: #2a2a35; }
+.vx-ico-agente.lg { width: 38px; height: 38px; }
+.vx-anillo { position: relative; width: 84px; height: 84px; flex: none; }
+.vx-anillo.grande { width: 104px; height: 104px; }
+.vx-anillo svg { width: 100%; height: 100%; }
+.vx-anillo-fondo { fill: none; stroke: #2c2c36; stroke-width: 7; }
+.vx-anillo-valor { fill: none; stroke-width: 7; stroke-linecap: round; }
+.vx-anillo > div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.vx-anillo small { font-size: 10px; color: var(--vx-claro); }
+.vx-anillo strong { font-size: 18px; font-weight: 800; }
+.vx-anillo.grande strong { font-size: 22px; }
+.vx-resumen { display: grid; gap: 14px; grid-template-columns: minmax(0, 1.75fr) minmax(170px, 0.75fr) minmax(280px, 1.1fr); grid-template-areas: "heroe sec ult" "over rangos ult"; }
+.vx-heroe { grid-area: heroe; min-height: 250px; padding: 20px 22px; background: radial-gradient(120% 140% at 80% 10%, #2a2a62 0%, #1a1a3c 45%, #15152a 100%); }
+.vx-heroe-txt { position: relative; z-index: 1; display: grid; gap: 10px; max-width: 58%; }
+.vx-heroe hr { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid rgba(255,255,255,0.12); }
+.vx-heroe-arte { position: absolute; right: -10px; top: -8px; height: calc(100% + 40px); width: 52%; object-fit: cover; object-position: center 12%; filter: drop-shadow(0 20px 30px rgba(0,0,0,0.6)); }
+.vx-habs-mini { display: flex; gap: 18px; }
+.vx-habs-mini span { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; }
+.vx-hab-mini { width: 22px; height: 22px; object-fit: contain; }
+.vx-secundarios { grid-area: sec; display: grid; gap: 14px; }
+.vx-agente-mini { display: flex; min-height: 118px; padding: 14px; background: linear-gradient(150deg, #173246 0%, #15202c 100%); }
+.vx-agente-mini.alt { background: linear-gradient(150deg, #3a1d3e 0%, #221626 100%); }
+.vx-agente-mini > div { position: relative; z-index: 1; display: grid; align-content: start; gap: 2px; }
+.vx-agente-mini h4 { margin-bottom: 16px; font-family: var(--f-display, "Saira Condensed"), sans-serif; font-size: 24px; font-weight: 800; line-height: 1; }
+.vx-agente-mini small { font-size: 10.5px; color: var(--vx-claro); }
+.vx-agente-mini strong { font-size: 13px; }
+.vx-agente-mini-arte { position: absolute; right: -6px; top: 0; height: 115%; width: 62%; object-fit: cover; object-position: center 10%; }
+.vx-ultimas { grid-area: ult; display: grid; align-content: start; }
+.vx-grupo { display: flex; align-items: center; gap: 8px; margin: -2px 0 10px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; color: #fff; }
+.vx-grupo i { width: 6px; height: 6px; border-radius: 50%; background: var(--vx-teal); }
+.vx-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.vx-lista li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 26px; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: linear-gradient(90deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02)); }
+.vx-lista li.gana { box-shadow: inset -3px 0 0 var(--vx-teal); background: linear-gradient(90deg, rgba(255,255,255,0.03), rgba(31,211,164,0.12)); }
+.vx-lista li.pierde { box-shadow: inset -3px 0 0 var(--vx-rojo); background: linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,70,85,0.12)); }
+.vx-lista-mapa { display: grid; min-width: 0; }
+.vx-lista-mapa strong { font-size: 11px; letter-spacing: 0.03em; }
+.vx-lista-mapa span { font-size: 11px; font-weight: 800; }
+.gana .vx-lista-mapa span { color: var(--vx-teal); }
+.pierde .vx-lista-mapa span { color: var(--vx-rojo); }
+.vx-lista-kda { display: grid; justify-items: start; }
+.vx-lista-kda small { font-size: 9.5px; letter-spacing: 0.1em; color: var(--vx-claro); }
+.vx-lista-kda strong { font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+.vx-overview { grid-area: over; }
+.vx-overview-top { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 18px; margin-bottom: 16px; }
+.vx-wl { display: flex; align-items: center; gap: 8px; padding: 12px 14px; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; }
+.vx-wl strong { font-size: 14px; }
+.vx-wl.gana { background: linear-gradient(90deg, rgba(31,211,164,0.12), transparent); box-shadow: inset 3px 0 0 var(--vx-teal); }
+.vx-wl.pierde { background: linear-gradient(90deg, rgba(255,70,85,0.14), transparent); box-shadow: inset 3px 0 0 var(--vx-rojo); }
+.vx-kpis3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; }
+.vx-rangos { grid-area: rangos; display: grid; gap: 14px; }
+.vx-rango, .vx-pico { display: grid; justify-items: center; align-content: center; gap: 8px; text-align: center; }
+.vx-rango { background: linear-gradient(160deg, #34204f 0%, #1d1828 100%); }
+.vx-rango img { width: 54px; height: 54px; object-fit: contain; filter: drop-shadow(0 0 14px rgba(176,124,255,0.6)); }
+.vx-rango strong { font-size: 13px; font-weight: 800; }
+.vx-rango span, .vx-pico span { font-size: 11px; color: var(--vx-claro); }
+.vx-rango-sin { width: 54px; height: 54px; border-radius: 50%; background: #2c2c36; }
+.vx-pico { background: linear-gradient(160deg, #3a2c16 0%, #1c1810 100%); border-color: rgba(245,197,66,0.2); }
+.vx-pico strong { font-family: var(--f-display, "Saira Condensed"), sans-serif; font-size: 24px; font-weight: 800; color: #f5c542; }
+@media (max-width: 1300px) {
+  .vx-resumen { grid-template-columns: minmax(0, 1.6fr) minmax(170px, 0.8fr); grid-template-areas: "heroe sec" "over rangos" "ult ult"; }
+}
+.vx-kpi.caja.oro strong { color: #f5c542; }
+
+/* Solo web: separación del Inicio, aviso de Riot y una columna en móvil. */
+.vx-inicio { margin-top: 18px; }
+.vx-conectar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; background: linear-gradient(90deg, rgba(255,70,85,0.16), rgba(255,70,85,0.04)); border-color: rgba(255,70,85,0.35); }
+.vx-conectar strong { display: block; font-size: 15px; }
+.vx-conectar p { margin: 4px 0 0; font-size: 13px; color: var(--vx-claro); }
+@media (max-width: 760px) {
+  .vx-resumen { grid-template-columns: minmax(0, 1fr); grid-template-areas: "heroe" "sec" "over" "rangos" "ult"; }
+}
+
+/* El Inicio se parte en dos rejillas para meter el panel de VALORANT entre el saludo y las tarjetas. */
+.pv-grid.pv-grid-arriba { grid-template-areas: "hero hero hero stats"; }
+.pv-grid.pv-grid-abajo { grid-template-areas: "c1 c2 c3 c4" "rangos tor tor tor"; }
+@media (max-width: 1100px) {
+  .pv-grid.pv-grid-arriba { grid-template-areas: "hero hero" "stats stats"; }
+  .pv-grid.pv-grid-abajo { grid-template-areas: "c1 c2" "c3 c4" "rangos rangos" "tor tor"; }
+}
+@media (max-width: 720px) {
+  .pv-grid.pv-grid-arriba { grid-template-areas: "hero" "stats"; }
+  .pv-grid.pv-grid-abajo { grid-template-areas: "c1" "c2" "c3" "c4" "rangos" "tor"; }
+}
+@media (max-width: 1280px) {
+  .pv-app-shell.con-rail .pv-grid.pv-grid-arriba { grid-template-areas: "hero hero" "stats stats"; }
+  .pv-app-shell.con-rail .pv-grid.pv-grid-abajo { grid-template-areas: "c1 c2" "c3 c4" "rangos rangos" "tor tor"; }
+}
+@media (max-width: 720px) {
+  .pv-app-shell.con-rail .pv-grid.pv-grid-arriba { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "stats"; }
+  .pv-app-shell.con-rail .pv-grid.pv-grid-abajo { grid-template-columns: minmax(0, 1fr); grid-template-areas: "c1" "c2" "c3" "c4" "rangos" "tor"; }
+}

@@ -13,6 +13,7 @@ import { VANTS_LOGO_PNG } from "@/components/ui-vants";
 import { ArrowRight, Gamepad2, Radio, Trophy, Users } from "lucide-react";
 import { EmblemaRango } from "@/components/EmblemaRango";
 import { RANGOS } from "@/lib/rangos";
+import { PanelValorantInicio } from "@/components/PanelValorantInicio";
 import { cifraCorta, useCifrasGlobales, useRangoVants, type Cifra } from "@/lib/panel";
 
 /* ============================================================
@@ -519,9 +520,12 @@ function Dashboard() {
 
   return (
     <section className="wrap py-8 md:py-10" data-testid="home-dash">
-      <div className="pv-grid">
+      <div className="pv-grid pv-grid-arriba">
         <div className="pv-a-hero"><HeroSaludo nick={nick} slides={banners} /></div>
         <EstadisticasGlobales />
+      </div>
+      <PanelValorantInicio />
+      <div className="pv-grid pv-grid-abajo mt-6">
         {ACCIONES.map((a, k) => (
           <TarjetaAccion key={a.t} a={a} k={k} />
         ))}
