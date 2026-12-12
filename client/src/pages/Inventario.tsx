@@ -38,6 +38,17 @@ function falta(ms: number) {
   return `${Math.floor(s / 3600)}h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}m`;
 }
 
+/** Junta las recompensas seguidas del mismo tipo (p. ej. tres clips) en una sola fila. */
+function agrupar(g: Recompensas["ganadas"]) {
+  const out: { texto: string; creditos: number; creado: string; n: number; motivo: string }[] = [];
+  for (const x of g) {
+    const u = out[out.length - 1];
+    if (u && u.motivo === x.motivo) { u.n += 1; u.creditos += Number(x.creditos) || 0; }
+    else out.push({ texto: x.texto, creditos: Number(x.creditos) || 0, creado: x.creado, n: 1, motivo: x.motivo });
+  }
+  return out;
+}
+
 export default function Inventario() {
   const { status, login } = useAuth();
   const dentro = status === "autenticado";
@@ -87,7 +98,7 @@ export default function Inventario() {
   type Item = { k: string; e: string; c: string; n: string; d: string; r: string; code?: Insignia };
   const items: Item[] = [
     ...(c?.plan.activo || c?.plan.owner ? [{ k: "plan", e: "Activo ahora", c: "vivo", n: "Plan " + c.plan.nombre, d: textoRenovacion(c.plan), r: c.plan.dias_restantes != null ? `${c.plan.dias_restantes} d` : "Sin caducidad" }] : []),
-    ...(rec.data?.ganadas || []).slice(0, 3).map((g, i) => ({ k: "g" + i, e: "Reclamado", c: "ok", n: g.texto, d: `+${num(g.creditos)} créditos · obtenido`, r: hace(fechaDb(g.creado), ahora) })),
+    ...agrupar(rec.data?.ganadas || []).slice(0, 3).map((g, i) => ({ k: "g" + i, e: "Reclamado", c: "ok", n: g.n > 1 ? `${g.texto} ×${g.n}` : g.texto, d: `+${num(g.creditos)} créditos · obtenido`, r: hace(fechaDb(g.creado), ahora) })),
     ...(c && !c.ilimitado ? [{ k: "bono", e: c.bono_hoy ? "Próximo" : "Disponible", c: "prox", n: "Bono diario", d: `+${num(c.proximo_bono.creditos)} créditos${c.racha > 1 ? ` · racha de ${c.racha} días` : ""}`, r: c.bono_hoy && !isNaN(prox) ? "En " + falta(prox - ahora) : "Hoy" }] : []),
     ...bloqueadas.slice(0, 2).map(({ b, p }) => ({ k: b.code, e: "Bloqueada", c: "lock", n: b.nombre, d: `Rareza ${rareza(b.rareza).toLowerCase()} · ${b.requisito}`, r: p ? `${num(p.actual)}/${num(p.meta)}` : "", code: b })),
   ];
