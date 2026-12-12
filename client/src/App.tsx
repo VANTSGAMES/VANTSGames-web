@@ -52,6 +52,7 @@ const Track = lazy(() => import("./pages/Track"));
 const Clasificacion = lazy(() => import("./pages/Clasificacion"));
 const MiEquipo = lazy(() => import("./pages/MiEquipo"));
 const Resumen = lazy(() => import("./pages/Resumen"));
+const Inventario = lazy(() => import("./pages/Inventario"));
 const Plantilla = lazy(() => import("./pages/Plantilla"));
 const CopasComunidad = lazy(() => import("./pages/CopasComunidad"));
 const Rankeds = lazy(() => import("./pages/Rankeds"));
@@ -63,7 +64,7 @@ const Servicios = lazy(() => import("./pages/Servicios"));
 /** URLs de la web anterior → equivalente en la nueva (enlaces externos, buscadores, Auth0/Stripe). */
 const ANTIGUAS: [string, string][] = [
   ["/index.html", "/"], ["/partidos", "/agenda"], ["/llaves", "/bracket"], ["/streams", "/en-vivo"],
-  ["/tienda-oficial", "/tienda"], ["/estadisticas", "/track"], ["/perfil/estadisticas", "/track"], ["/inventario", "/perfil"],
+  ["/tienda-oficial", "/tienda"], ["/estadisticas", "/track"], ["/perfil/estadisticas", "/track"],
   ["/play", "/torneos/competir"], ["/historia", "/"], ["/descargar", "/clipper"], ["/descargas", "/clipper"],
 ];
 
@@ -146,6 +147,7 @@ function Rutas() {
           <Route path="/en-vivo" component={EnVivo} />
           <Route path="/creadores" component={Creadores} />
           <Route path="/membresias">{() => <Privado what="los planes y membresías"><Membresias /></Privado>}</Route>
+          <Route path="/inventario" component={Inventario} />
           <Route path="/insignias" component={Insignias} />
           <Route path="/logros" component={Logros} />
           <Route path="/clasificacion" component={Clasificacion} />
