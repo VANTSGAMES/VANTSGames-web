@@ -20,3 +20,10 @@
   .vp-web .vx-titulo-seccion, .vp-web .vx-titulo-extra { flex-wrap: wrap; row-gap: 8px; }
   .vp-web .vx-pill { white-space: normal; }
 }
+/* Estudio de clips: que nada se salga de la portada en ventanas estrechas. */
+.vp-web .ce { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.vp-web .ce > * { min-width: 0; }
+.vp-web .ce-cabecera { flex-wrap: wrap; row-gap: 8px; }
+.vp-web .ce-cabecera h1 { min-width: 0; overflow-wrap: anywhere; }
+.vp-web .ce-pie { flex-wrap: wrap; row-gap: 10px; }
+.vp-web .ce-pie-botones { flex-wrap: wrap; }
