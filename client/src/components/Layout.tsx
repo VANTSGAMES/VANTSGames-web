@@ -358,6 +358,7 @@ const CATEGORIAS: Categoria[] = [
   {
     id: "stats", img: "m-stats", titulo: "Estadísticas", Icon: BarChart3, testid: "menu-stats",
     items: [
+      { label: "Resumen general", to: "/resumen", Icon: BarChart3, testid: "nav-resumen" },
       { label: "Estadísticas", to: "/track", Icon: BarChart3, testid: "nav-track" },
       { label: "Clasificación y logros", to: "/clasificacion", Icon: Medal, testid: "nav-ranking" },
     ],
