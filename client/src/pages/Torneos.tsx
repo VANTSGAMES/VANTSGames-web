@@ -7,6 +7,7 @@ import { PageHead, Section, Empty, Skel, ErrorBox, AuthGate, GameTag } from "@/c
 import { TournamentRow, TorneoCard, MatchRow } from "@/components/domain";
 import { dinero, fecha, hora } from "@/lib/format";
 import { useMisEquipos, MisInscripciones } from "./Vants";
+import { TorneosHub } from "./TorneosHub";
 import { JUEGO_POR_SLUG, filtrosJuegos } from "@/lib/juegos";
 import { normalizeJuegoSlug, parseQueryParam } from "@/lib/urlFilters";
 import {
@@ -208,7 +209,9 @@ export function TorneosLista({ competir = false, embedded = false }: { competir?
 
   return (
     <>
-      {!embedded ? (
+      {!embedded && !competir ? (
+        <TorneosHub />
+      ) : !embedded ? (
         <section className="v5-soc-hero v5-mem-hero mb-6">
           <img src={pub("img/social-connect-hero.jpg")} alt="" className="v5-soc-hero-bg" aria-hidden="true" />
           <div className="v5-soc-hero-scrim" aria-hidden="true" />
