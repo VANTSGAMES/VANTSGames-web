@@ -75,6 +75,8 @@ interface Props {
   pagar: (plan: PlanPortada, period: "mo" | "yr" | "one_time") => void;
   pagando: string | null;
   abrirIA: () => void;
+  /** Solo web: el menú de vants.cc por categorías, debajo de los iconos de la portada. */
+  extraNav?: ReactNode;
 }
 
 const MAS = new Set(["unrated", "deathmatch", "spikerush", "escalada", "recargar", "canjear", "transacciones", "inventario", "soporte", "partidos", "ligas", "copas", "agenda", "eventos", "historial", "equipo"]);
@@ -105,7 +107,7 @@ const ERRORES_RIOT: Record<string, string> = {
   red_no_disponible: "Sin conexión. Inténtalo de nuevo.",
 };
 
-export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insigniasCat, misInsignias, jugar, entrar, directos, verDirecto, torneos, clips, vistaClips, espacioClipsMb, ir, menu, equipos, planes, pagar, pagando, abrirIA }: Props) {
+export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insigniasCat, misInsignias, jugar, entrar, directos, verDirecto, torneos, clips, vistaClips, espacioClipsMb, ir, menu, equipos, planes, pagar, pagando, abrirIA, extraNav }: Props) {
   const [vista, setVista] = useState<VistaP>("resumen");
   const [filtros, setFiltros] = useState<Record<string, string>>({ agentes: "Todos", armas: "Todas", clasificacion: "clasificacion", directos: "todos", clips: "todos", torneos: "todos", tienda: "colecciones" });
   const [v, setV] = useState<ProgresoValorant | null>(null);
@@ -218,6 +220,7 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
               {ICONOS[id]}
             </button>
           ))}
+          {extraNav}
         </div>
         <div className="vp-nav-pie">
           {jugar && (

@@ -38,11 +38,19 @@ import {
   Plus,
   PlusCircle,
   Radio,
+  Gamepad2,
+  Search,
   ShoppingBag,
+  Store,
+  Swords,
   Trophy,
   UserCheck,
+  UserPlus,
   Users,
 } from "lucide-react";
+import { createPortal } from "react-dom";
+import "@/launcher/panelValorant.css";
+import "@/launcher/menu-web.css";
 
 const VantsAiAssistant = lazy(() => import("./VantsAiAssistant"));
 
@@ -328,209 +336,209 @@ function SelectorJuego({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-/** Barra lateral izquierda para usuarios con sesión (estilo FACEIT, 100% VANTS). */
-function Sidebar({
-  desktopAbierto,
-  movilAbierto,
-  onCloseMovil,
-}: {
-  desktopAbierto: boolean;
-  movilAbierto: boolean;
-  onCloseMovil: () => void;
-}) {
+type ItemMenu = { label: string; to: string; Icon: typeof HomeIcon; testid: string; badge?: string; sutil?: boolean };
+type Categoria = { id: string; titulo: string; Icon: typeof HomeIcon; items?: ItemMenu[]; especial?: "buscar" | "juego"; testid: string };
+
+/** Funciones del menú lateral, agrupadas por categoría (un icono por categoría en el panel). */
+const CATEGORIAS: Categoria[] = [
+  { id: "buscar", titulo: "Búsqueda", Icon: Search, especial: "buscar", testid: "menu-buscar" },
+  { id: "juego", titulo: "Juego", Icon: Gamepad2, especial: "juego", testid: "menu-juego" },
+  {
+    id: "jugar", titulo: "Jugar", Icon: Swords, testid: "menu-jugar",
+    items: [
+      { label: "Inicio", to: "/", Icon: HomeIcon, testid: "nav-inicio" },
+      { label: "Rankeds", to: "/rankeds", Icon: Crosshair, testid: "nav-rankeds" },
+      { label: "Torneos", to: "/torneos", Icon: Trophy, testid: "nav-torneos" },
+      { label: "Crear torneo", to: "/torneos/crear", Icon: PlusCircle, testid: "nav-crear-torneo", badge: "ORGANIZA" },
+      { label: "Agenda", to: "/agenda", Icon: Calendar, testid: "nav-agenda" },
+      { label: "Resultados", to: "/resultados", Icon: Award, testid: "nav-resultados" },
+    ],
+  },
+  {
+    id: "stats", titulo: "Estadísticas", Icon: BarChart3, testid: "menu-stats",
+    items: [
+      { label: "Estadísticas", to: "/track", Icon: BarChart3, testid: "nav-track" },
+      { label: "Ranking global", to: "/ranking", Icon: Medal, testid: "nav-ranking" },
+    ],
+  },
+  {
+    id: "clips", titulo: "Clips y VANTS PC", Icon: Film, testid: "menu-clips",
+    items: [
+      { label: "Clips", to: "/clips", Icon: Film, testid: "nav-clips" },
+      { label: "VANTS PC", to: "/clipper", Icon: Monitor, testid: "nav-clipper", badge: "APP", sutil: true },
+    ],
+  },
+  {
+    id: "comunidad", titulo: "Comunidad", Icon: Users, testid: "menu-comunidad",
+    items: [
+      { label: "Directos y hub", to: "/comunidad", Icon: Radio, testid: "nav-comunidad" },
+      { label: "Miembros", to: "/sala", Icon: UserCheck, testid: "nav-sala" },
+      { label: "Patrocinantes", to: "/patrocinadores", Icon: Handshake, testid: "nav-patrocinadores" },
+    ],
+  },
+  {
+    id: "equipo", titulo: "Equipo", Icon: UserPlus, testid: "menu-equipo",
+    items: [
+      { label: "Buscar compañeros", to: "/comunidad/lfg", Icon: Plus, testid: "nav-lfg" },
+      { label: "Equipos del circuito", to: "/equipos", Icon: Users, testid: "nav-equipos" },
+    ],
+  },
+  {
+    id: "market", titulo: "Marketplace", Icon: Store, testid: "menu-market",
+    items: [
+      { label: "Marketplace", to: "/tienda", Icon: ShoppingBag, testid: "nav-tienda" },
+      { label: "VANTS PRO", to: "/membresias", Icon: Crown, testid: "nav-membresias", badge: "PRO" },
+      { label: "Soporte", to: "/perfil/soporte", Icon: LifeBuoy, testid: "nav-perfil-soporte" },
+      { label: "Guía", to: "/guia", Icon: Compass, testid: "nav-guia" },
+    ],
+  },
+];
+
+function useRutaActiva() {
   const [path] = useLocation();
+  return (to: string) =>
+    to === "/" ? path === "/"
+      : to === "/torneos" ? path === "/torneos" || (path.startsWith("/torneos/") && path !== "/torneos/crear")
+      : to === "/comunidad" ? path === "/comunidad"
+      : path === to || path.startsWith(to + "/");
+}
+
+function ListaCategoria({ c, cerrar }: { c: Categoria; cerrar: () => void }) {
+  const activa = useRutaActiva();
   const { estado } = useRangoVants();
-  const { liveCount } = useDirectosLive();
-  const [comunidadAbierta, setComunidadAbierta] = useState(false);
-  const [statsAbierto, setStatsAbierto] = useState(false);
-
-  const esRutaExacta = (to: string) => (to === "/" ? path === "/" : path === to || path.startsWith(to + "/"));
-
-  const jugarItems: { label: string; to: string; Icon: typeof HomeIcon; testid: string; badge?: string }[] = [
-    { label: "Inicio", to: "/", Icon: HomeIcon, testid: "nav-inicio" },
-    { label: "Rankeds", to: "/rankeds", Icon: Crosshair, testid: "nav-rankeds" },
-    { label: "Torneos", to: "/torneos", Icon: Trophy, testid: "nav-torneos" },
-    { label: "Crear torneo", to: "/torneos/crear", Icon: PlusCircle, testid: "nav-crear-torneo", badge: "ORGANIZA" },
-    { label: "Agenda", to: "/agenda", Icon: Calendar, testid: "nav-agenda" },
-    { label: "Resultados", to: "/resultados", Icon: Award, testid: "nav-resultados" },
-  ];
-
-  const comunidadItems = [
-    { label: "Directos y hub", to: "/comunidad", Icon: Radio, testid: "nav-comunidad" },
-    { label: "Miembros", to: "/sala", Icon: UserCheck, testid: "nav-sala" },
-    { label: "Patrocinantes", to: "/patrocinadores", Icon: Handshake, testid: "nav-patrocinadores" },
-  ];
-
-  const statsActivo = path === "/track" || path === "/ranking";
-  const clipsActivo = esRutaExacta("/clips") || esRutaExacta("/clipper");
-  const comunidadActiva = comunidadItems.some((c) => esRutaExacta(c.to));
-
-  const rangoNombre = estado?.actual.nombre || "Sin rango";
-  const rangoColor = estado?.actual.color || "var(--gris-2)";
-
+  if (c.especial === "buscar") return <Buscador enLateral onNavigate={cerrar} />;
+  if (c.especial === "juego") return <SelectorJuego onNavigate={cerrar} />;
   return (
-    <aside
-      id="vants-sidebar"
-      className={"pv-rail" + (desktopAbierto ? " desktop-open" : " desktop-closed") + (movilAbierto ? " mobile-open" : "")}
-      aria-label="Navegación lateral"
-      data-testid="sidebar-nav"
-    >
-      <div className="pv-rail-frame">
-        <div className="pv-rail-top">
-          <Buscador enLateral onNavigate={onCloseMovil} />
-          <SelectorJuego onNavigate={onCloseMovil} />
-        </div>
+    <div className="mw-lista-items">
+      {c.id === "jugar" && (
+        <Link href="/rankeds" className="mw-rango" onClick={cerrar} title="Tu rango VANTS">
+          <span className="pv-rail-rank-dot" style={{ background: estado?.actual.color || "var(--gris-2)" }} aria-hidden />
+          <span>{estado?.actual.nombre || "Sin rango"}</span>
+        </Link>
+      )}
+      {c.items?.map(({ label, to, Icon, testid, badge, sutil }) => (
+        <Link key={to} href={to} className={"mw-link" + (activa(to) ? " activo" : "")} onClick={cerrar} data-testid={testid}>
+          <Icon size={16} strokeWidth={2} aria-hidden />
+          <span>{label}</span>
+          {badge && <span className={"mw-pill" + (sutil ? " sutil" : "")}>{badge}</span>}
+        </Link>
+      ))}
+    </div>
+  );
+}
 
-        <nav className="nav-hud pv-rail-scroll" aria-label="Principal">
-          {/* Bloque principal JUGAR (como PLAY en FACEIT) */}
-          <div className="pv-rail-card pv-rail-play">
-            <div className="pv-rail-play-head">
-              <Link href="/" className="pv-rail-play-title" onClick={onCloseMovil}>JUGAR</Link>
-              <Link href="/rankeds" className="pv-rail-rank-pill" title="Tu rango VANTS" onClick={onCloseMovil}>
-                <span className="pv-rail-rank-dot" style={{ background: rangoColor }} aria-hidden />
-                <span>{rangoNombre}</span>
-              </Link>
-            </div>
-            <div className="pv-rail-list">
-              {jugarItems.map(({ label, to, Icon, testid, badge }) => {
-                const activo = to === "/torneos" ? path === "/torneos" || (path.startsWith("/torneos/") && path !== "/torneos/crear") : esRutaExacta(to);
-                return (
-                  <Link
-                    key={to}
-                    href={to}
-                    className={"pv-rail-link" + (activo ? " activo" : "")}
-                    onClick={onCloseMovil}
-                    data-testid={testid}
-                  >
-                    <Icon size={16} strokeWidth={2} aria-hidden />
-                    <span>{label}</span>
-                    {badge && <span className="pv-rail-pill">{badge}</span>}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
+/**
+ * Menú de la web dentro del panel de iconos de VANTS PC: un icono por categoría
+ * (Búsqueda, Juego, Jugar, Estadísticas, Clips, Comunidad, Equipo y Marketplace)
+ * que abre sus funciones al lado. En el cajón del móvil se muestran todas en lista.
+ */
+export function MenuCategorias({ modo = "iconos", onNavigate }: { modo?: "iconos" | "lista"; onNavigate?: () => void }) {
+  const [path] = useLocation();
+  const activa = useRutaActiva();
+  const { liveCount } = useDirectosLive();
+  const [abierta, setAbierta] = useState<string | null>(null);
+  const [pos, setPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
+  const pop = useRef<HTMLDivElement>(null);
+  const botones = useRef<Record<string, HTMLButtonElement | null>>({});
+  const cerrar = () => { setAbierta(null); onNavigate?.(); };
 
-          {/* Tarjeta Estadísticas */}
-          <div className={"pv-rail-card" + (statsActivo ? " activo-card" : "")}>
-            <div className="pv-rail-row-head">
-              <Link
-                href="/track"
-                className={"pv-rail-single" + (path === "/track" ? " activo" : "")}
-                onClick={onCloseMovil}
-                data-testid="nav-track"
-              >
-                <BarChart3 size={16} strokeWidth={2} aria-hidden />
-                <span>Estadísticas</span>
-              </Link>
-              <button
-                type="button"
-                className="pv-rail-expand-btn"
-                aria-expanded={statsAbierto || statsActivo}
-                aria-label="Ver accesos de estadísticas"
-                onClick={() => setStatsAbierto((v) => !v)}
-              >
-                <ChevronDown size={14} className={"pv-rail-chev" + (statsAbierto || statsActivo ? " open" : "")} aria-hidden />
-              </button>
-            </div>
-            {(statsAbierto || statsActivo) && (
-              <div className="pv-rail-sublist">
-                <Link href="/ranking" className={"pv-rail-sublink" + (path === "/ranking" ? " activo" : "")} onClick={onCloseMovil}>
-                  <Medal size={14} aria-hidden />
-                  <span>Ranking global</span>
-                </Link>
-              </div>
-            )}
-          </div>
+  useEffect(() => setAbierta(null), [path]);
+  useEffect(() => {
+    if (!abierta) return;
+    const fuera = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (pop.current?.contains(t) || botones.current[abierta]?.contains(t)) return;
+      setAbierta(null);
+    };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setAbierta(null); };
+    const recolocar = () => {
+      const r = botones.current[abierta]?.getBoundingClientRect();
+      if (r) setPos({ left: r.right + 10, top: Math.max(70, Math.min(r.top - 8, window.innerHeight - (pop.current?.offsetHeight || 320) - 12)) });
+    };
+    recolocar();
+    const raf = requestAnimationFrame(recolocar);
+    document.addEventListener("mousedown", fuera);
+    document.addEventListener("keydown", esc);
+    window.addEventListener("resize", recolocar);
+    window.addEventListener("scroll", recolocar, true);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener("mousedown", fuera);
+      document.removeEventListener("keydown", esc);
+      window.removeEventListener("resize", recolocar);
+      window.removeEventListener("scroll", recolocar, true);
+    };
+  }, [abierta]);
 
-          {/* Tarjeta Clips y VANTS PC */}
-          <div className={"pv-rail-card" + (clipsActivo ? " activo-card" : "")}>
-            <div className="pv-rail-list compact">
-              <Link href="/clips" className={"pv-rail-link" + (esRutaExacta("/clips") ? " activo" : "")} onClick={onCloseMovil} data-testid="nav-clips">
-                <Film size={16} strokeWidth={2} aria-hidden />
-                <span>Clips</span>
-              </Link>
-              <Link href="/clipper" className={"pv-rail-link" + (esRutaExacta("/clipper") ? " activo" : "")} onClick={onCloseMovil} data-testid="nav-clipper">
-                <Monitor size={16} strokeWidth={2} aria-hidden />
-                <span>VANTS PC</span>
-                <span className="pv-rail-pill subtle">APP</span>
-              </Link>
-            </div>
-          </div>
+  if (modo === "lista") {
+    return (
+      <nav className="mw-lista" aria-label="Menú de VANTS">
+        {CATEGORIAS.map((c) => (
+          <section key={c.id} className="mw-lista-sec">
+            {!c.especial && <h3>{c.titulo}</h3>}
+            <ListaCategoria c={c} cerrar={() => onNavigate?.()} />
+          </section>
+        ))}
+      </nav>
+    );
+  }
 
-          {/* Tarjeta Comunidad (como Clubes en FACEIT) */}
-          <div className={"pv-rail-card" + (comunidadActiva ? " activo-card" : "")}>
-            <button
-              type="button"
-              className="pv-rail-group-btn"
-              aria-expanded={comunidadAbierta || comunidadActiva}
-              onClick={() => setComunidadAbierta((v) => !v)}
-            >
-              <Users size={16} strokeWidth={2} aria-hidden />
-              <span>Comunidad</span>
-              {liveCount > 0 && (
-                <span className="pv-rail-live" data-testid="nav-comunidad-live-alert" title={`${liveCount} en vivo en Comunidad`}>
-                  <span className="dot-live" aria-hidden />
-                  LIVE
-                </span>
-              )}
-              <ChevronDown size={14} className={"pv-rail-chev ml-auto" + (comunidadAbierta || comunidadActiva ? " open" : "")} aria-hidden />
-            </button>
-            {(comunidadAbierta || comunidadActiva) && (
-              <div className="pv-rail-sublist">
-                {comunidadItems.map(({ label, to, Icon, testid }) => (
-                  <Link
-                    key={to}
-                    href={to}
-                    className={"pv-rail-sublink" + (esRutaExacta(to) ? " activo" : "")}
-                    onClick={onCloseMovil}
-                    data-testid={testid}
-                  >
-                    <Icon size={14} aria-hidden />
-                    <span>{label}</span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
+  const actual = CATEGORIAS.find((c) => c.id === abierta);
+  return (
+    <>
+      <span className="vp-nav-sep" aria-hidden="true" />
+      {CATEGORIAS.map((c) => {
+        const enRuta = c.items?.some((i) => activa(i.to) && i.to !== "/") ?? false;
+        return (
+          <button
+            key={c.id}
+            ref={(el) => { botones.current[c.id] = el; }}
+            type="button"
+            className={"vp-nav-btn mw-btn" + (abierta === c.id || enRuta ? " activo" : "")}
+            title={c.titulo}
+            aria-label={c.titulo}
+            aria-expanded={abierta === c.id}
+            aria-haspopup="menu"
+            data-testid={c.testid}
+            onClick={() => setAbierta((a) => (a === c.id ? null : c.id))}
+          >
+            <c.Icon strokeWidth={1.9} aria-hidden />
+            {c.id === "comunidad" && liveCount > 0 && <span className="mw-live" title={`${liveCount} en vivo`} aria-hidden />}
+          </button>
+        );
+      })}
+      {actual && createPortal(
+        <div ref={pop} className="mw-pop" style={{ left: pos.left, top: pos.top }} role="menu" aria-label={actual.titulo} data-testid="menu-pop">
+          <div className="mw-pop-tit">{actual.titulo}{actual.id === "comunidad" && liveCount > 0 && <span className="pv-rail-live"><span className="dot-live" aria-hidden />LIVE</span>}</div>
+          <ListaCategoria c={actual} cerrar={cerrar} />
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+}
 
-          {/* Tarjeta Equipo / Buscar compañeros (como Equipo en FACEIT) */}
-          <div className="pv-rail-card pv-rail-team">
-            <Link href="/comunidad/lfg" className="pv-rail-team-main" onClick={onCloseMovil} data-testid="nav-lfg">
-              <span className="pv-rail-team-plus" aria-hidden><Plus size={16} strokeWidth={2.2} /></span>
-              <strong>Equipo</strong>
-              <small>Buscar compañeros</small>
-            </Link>
-            <Link href="/equipos" className={"pv-rail-team-foot" + (esRutaExacta("/equipos") ? " activo" : "")} onClick={onCloseMovil} data-testid="nav-equipos">
-              Ver equipos del circuito →
-            </Link>
-          </div>
-        </nav>
+/** Panel de iconos de VANTS PC fuera de la portada: logo para volver al Inicio y el menú por categorías. */
+function RailWeb({ abierto }: { abierto: boolean }) {
+  if (!abierto) return null;
+  return (
+    <aside className="pv-rail-iconos" aria-label="Navegación lateral" data-testid="sidebar-nav">
+      <nav className="vp-nav ri">
+        <Link href="/" className="vp-logo" aria-label="Volver al inicio" title="Inicio">
+          <svg viewBox="0 0 24 24"><path d="M2 4l9 12h5L4 4zM22 4l-8 10h5l3-4z" /></svg>
+        </Link>
+        <div className="vp-nav-iconos"><MenuCategorias /></div>
+        <div className="vp-nav-pie" />
+      </nav>
+    </aside>
+  );
+}
 
-        {/* Tarjeta inferior fija (como Tienda + Puntos en FACEIT) */}
-        <div className="pv-rail-foot">
-          <div className="pv-rail-foot-main">
-            <Link href="/tienda" className={"pv-rail-shop" + (esRutaExacta("/tienda") ? " activo" : "")} onClick={onCloseMovil} data-testid="nav-tienda">
-              <ShoppingBag size={16} strokeWidth={2} aria-hidden />
-              <span>Marketplace</span>
-            </Link>
-            <Link href="/membresias" className={"pv-rail-pro" + (esRutaExacta("/membresias") ? " activo" : "")} onClick={onCloseMovil} data-testid="nav-membresias">
-              <Crown size={13} strokeWidth={2.2} aria-hidden />
-              <span>PRO</span>
-            </Link>
-          </div>
-          <div className="pv-rail-foot-sub">
-            <Link href="/perfil/soporte" className={esRutaExacta("/perfil/soporte") ? "activo" : undefined} onClick={onCloseMovil} data-testid="nav-perfil-soporte">
-              <LifeBuoy size={13} aria-hidden />
-              <span>Soporte</span>
-            </Link>
-            <Link href="/guia" className={esRutaExacta("/guia") ? "activo" : undefined} onClick={onCloseMovil} data-testid="nav-guia">
-              <Compass size={13} aria-hidden />
-              <span>Guía</span>
-            </Link>
-          </div>
-        </div>
-      </div>
+/** Cajón del móvil con el mismo menú, en lista. */
+function CajonMovil({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => void }) {
+  return (
+    <aside id="vants-sidebar" className={"pv-rail desktop-closed" + (abierto ? " mobile-open" : "")} aria-label="Navegación lateral" data-testid="sidebar-movil">
+      <div className="pv-rail-frame mw-cajon"><MenuCategorias modo="lista" onNavigate={onCerrar} /></div>
     </aside>
   );
 }
@@ -734,6 +742,9 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("keydown", esc);
   }, [movilAbierto]);
 
+  // En el Inicio la portada de VANTS PC ya trae su panel de iconos con el menú: no se repite.
+  const railVisible = desktopAbierto && path !== "/";
+
   const toggleRail = () => {
     if (esMovil) {
       setMovilAbierto((v) => !v);
@@ -750,7 +761,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="min-h-screen flex flex-col">
       <Header railAbierto={esMovil ? movilAbierto : desktopAbierto} onToggleRail={toggleRail} />
       {autenticado ? (
-        <div className={"pv-app-shell" + (desktopAbierto ? " con-rail" : " sin-rail")}>
+        <div className={"pv-app-shell" + (railVisible ? " con-rail" : " sin-rail")}>
           {movilAbierto ? (
             <button
               type="button"
@@ -759,7 +770,9 @@ export function Shell({ children }: { children: ReactNode }) {
               onClick={() => setMovilAbierto(false)}
             />
           ) : null}
-          <Sidebar desktopAbierto={desktopAbierto} movilAbierto={movilAbierto} onCloseMovil={() => setMovilAbierto(false)} />
+          {esMovil
+            ? <CajonMovil abierto={movilAbierto} onCerrar={() => setMovilAbierto(false)} />
+            : <RailWeb abierto={railVisible} />}
           <div className="pv-app-body">
             {/* Alto mínimo de una pantalla: mientras carga la página, el pie queda fuera de la vista y no salta (CLS). */}
             <main id="contenido" className="flex-1" style={{ minHeight: "100svh" }}><GuiaAviso />{children}</main>

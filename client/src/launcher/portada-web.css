@@ -27,3 +27,6 @@
 .vp-web .ce-cabecera h1 { min-width: 0; overflow-wrap: anywhere; }
 .vp-web .ce-pie { flex-wrap: wrap; row-gap: 10px; }
 .vp-web .ce-pie-botones { flex-wrap: wrap; }
+/* Menú de la web dentro del panel de la portada */
+.vp-web .vp-menu-web { display: contents; }
+@media (max-width: 1023px) { .vp-web .vp-menu-web { display: none; } }
