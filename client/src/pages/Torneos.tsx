@@ -9,6 +9,7 @@ import { dinero, fecha, hora } from "@/lib/format";
 import { useMisEquipos, MisInscripciones } from "./Vants";
 import { TorneosHub } from "./TorneosHub";
 import { LigasHub } from "./LigasHub";
+import { AgendaHub } from "./AgendaHub";
 import { JUEGO_POR_SLUG, filtrosJuegos } from "@/lib/juegos";
 import { normalizeJuegoSlug, parseQueryParam } from "@/lib/urlFilters";
 import {
@@ -768,7 +769,7 @@ export function Agenda({ modo }: { modo: "agenda" | "resultados" }) {
   const d = q.data?.data;
   return (
     <>
-      <PageHead eyebrow={modo === "agenda" ? "Agenda en vivo" : "Resultados"} title={modo === "agenda" ? "Agenda" : "Últimos resultados"} lead={modo === "agenda" ? "Partidos en directo y próximos. Los marcadores en vivo se actualizan cada 30 segundos." : "Resultados oficiales registrados por la organización."} />
+      {modo === "agenda" ? <AgendaHub /> : <PageHead eyebrow="Resultados" title="Últimos resultados" lead="Resultados oficiales registrados por la organización." />}
       <div className="wrap">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           {modo === "agenda" ? (
