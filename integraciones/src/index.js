@@ -36,6 +36,7 @@ import { rutasCreditos } from './creditos.js';
 import { rutasCodigos } from './codigos.js';
 import { rutasPagos } from './pagos.js';
 import { rutasRecompensas, procesarRecompensas } from './recompensas.js';
+import { rutasRiot, cronRiot } from './riot.js';
 import { rutasYoutube } from './youtube.js';
 import { rutasDescargas } from './descargas.js';
 import { alertarPagerDuty, handlePagerDutyDiscordWebhook } from './pagerduty.js';
@@ -439,6 +440,10 @@ async function rutas(req, env, url) {
   const rs = await rutasSoporte(req, env, url, p, m, { json, usuario }, { nickDe, pidDe: async (s2) => { const i = await identidadDe(env.DB, s2); return i ? i.pid : null; } });
   if (rs) return rs;
 
+  // VALORANT con la API oficial de Riot (Iniciar sesión con Riot + partidas).
+  const rriot = await rutasRiot(req, env, url, p, m, { json, usuario, estado });
+  if (rriot) return rriot;
+
   const rv = await rutasValotracker(req, env, url, p, m, { json, cacheado, usuario, estado, esOwner, identidades });
   if (rv) return rv;
 
@@ -611,6 +616,10 @@ export default {
         const rec = await procesarRecompensas(env, notificar);
         if (rec.abonadas) console.log(JSON.stringify({ tipo: 'cron_recompensas', ...rec }));
       } catch (e) { console.error('cron_recompensas', String(e)); }
+      try {
+        const rr = await cronRiot(env, estado);
+        if (rr.errores && rr.errores.length) console.error('cron_riot', JSON.stringify(rr));
+      } catch (e) { console.error('cron_riot', String(e)); }
       try {
         const v = await cronValotracker(env, estado);
         if (!v.omitido && !v.ok) console.error('cron_valotracker', v.error);
