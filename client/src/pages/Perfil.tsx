@@ -143,7 +143,7 @@ const PESTANAS_PERFIL: { to: string; label: string }[] = [
   { to: "/perfil/logros", label: "Insignias y logros" },
   { to: "/nube", label: "VANTS Cloud" },
   { to: "/perfil/ajustes", label: "Configuración" },
-  { to: "/perfil/soporte", label: "Soporte" },
+  { to: "/soporte", label: "Soporte" },
 ];
 
 function PerfilNav({ activo }: { activo: string }) {
