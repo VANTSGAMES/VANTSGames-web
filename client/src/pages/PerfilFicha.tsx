@@ -170,7 +170,7 @@ export function FichaPerfil({ foto, nombre, pais, paisNombre, esFundador, xp, ac
       <section className="pn-centro pn-caja">
         <h2 className="pn-titulo">Resumen del jugador <span>//</span> VALORANT</h2>
 
-        <h3 className="pn-sub">Partidas recientes</h3>
+        <h3 className="pn-sub pn-sub-link">Partidas recientes <Link href="/perfil/partidas">Ver historial →</Link></h3>
         {partidas.length ? (
           <div className="pn-partidas">
             {partidas.slice(0, 3).map((p, i) => {

@@ -19,6 +19,7 @@ import { Empty, AuthGate, Initials, AvatarImg, Mark, VANTS_DEFAULT_BANNER } from
 import { GoogleIcon } from "@/components/LoginGateOverlay";
 import { BanderaPais } from "@/components/BanderaPais";
 import { FichaPerfil } from "./PerfilFicha";
+import HistorialPartidas from "./HistorialPartidas";
 import {
   COUNTRIES,
   formatJoinDateEs,
@@ -134,6 +135,7 @@ function FotoPerfil({ nombre, picture, size = 112, sello }: { nombre: string; pi
 /** Pestañas del perfil, como en el perfil de VANTS TRACK: todas las secciones a un clic. */
 const PESTANAS_PERFIL: { to: string; label: string }[] = [
   { to: "/perfil", label: "Mi perfil" },
+  { to: "/perfil/partidas", label: "Partidas" },
   { to: "/track", label: "Estadísticas" },
   { to: "/perfil/cuentas", label: "Cuentas" },
   { to: "/perfil/membresia", label: "Planes" },
@@ -896,13 +898,13 @@ const SUB: Record<string, { t: string; el: () => JSX.Element }> = {
 
 export default function Perfil() {
   const params = useParams<{ sub?: string }>();
-  const sub = SUB[params.sub || ""] ? params.sub || "" : "";
+  const sub = SUB[params.sub || ""] || params.sub === "partidas" ? params.sub || "" : "";
   const S = SUB[sub];
   return (
     <AuthGate what="tu perfil">
-      {sub && <CabeceraPerfil />}
+      {S && sub && <CabeceraPerfil />}
       <PerfilNav activo={sub} />
-      {sub ? (
+      {sub === "partidas" ? <HistorialPartidas /> : sub ? (
         <>
           <div className="wrap pt-8 pb-2"><div className="eyebrow">Mi perfil</div><h2 className="d-2 mt-2">{S.t}</h2></div>
           <div className="pb-16"><S.el /></div>
