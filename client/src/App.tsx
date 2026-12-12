@@ -49,6 +49,7 @@ const Control = lazy(() => import("./pages/Control"));
 const JuegoPagina = lazy(() => import("./pages/JuegoPagina"));
 const Clipper = lazy(() => import("./pages/Clipper"));
 const Track = lazy(() => import("./pages/Track"));
+const Clasificacion = lazy(() => import("./pages/Clasificacion"));
 const Rankeds = lazy(() => import("./pages/Rankeds"));
 const Patrocinadores = lazy(() => import("./pages/Patrocinadores"));
 const Riot = lazy(() => import("./pages/Riot"));
@@ -139,6 +140,7 @@ function Rutas() {
           <Route path="/membresias">{() => <Privado what="los planes y membresías"><Membresias /></Privado>}</Route>
           <Route path="/insignias" component={Insignias} />
           <Route path="/logros" component={Logros} />
+          <Route path="/clasificacion" component={Clasificacion} />
           <Route path="/progreso" component={Progreso} />
           <Route path="/tienda">{() => <Privado what="la tienda oficial"><Tienda /></Privado>}</Route>
           <Route path="/tienda/:cat">{() => <Privado what="la tienda oficial"><Tienda /></Privado>}</Route>
