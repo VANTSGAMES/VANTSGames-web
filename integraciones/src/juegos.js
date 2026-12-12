@@ -282,9 +282,22 @@ export async function datosValorant(env, subs) {
   const lista = (Array.isArray(subs) ? subs : [subs]).filter(Boolean);
   if (!lista.length) return null;
   const q = lista.map(() => '?').join(',');
-  const fila = await db.prepare(`SELECT nombre, tag FROM integ_riot WHERE auth0_sub IN (${q}) ORDER BY actualizado DESC LIMIT 1`).bind(...lista).first().catch(() => null);
+  const fila = await db.prepare(`SELECT nombre, tag, puuid, verificado, region, datos FROM integ_riot WHERE auth0_sub IN (${q}) ORDER BY verificado DESC, actualizado DESC LIMIT 1`).bind(...lista).first().catch(() => null);
   const riot = fila ? fila.nombre + '#' + fila.tag : null;
   const vacio = { rr: null, elo: null, pico_id: null, pico: null, nivel_cuenta: null, competitivas: null, victorias: null, partidas: [] };
+  // 1) API oficial de Riot (cuenta conectada con «Iniciar sesión con Riot»).
+  let rd = null;
+  try { rd = fila && fila.verificado && fila.puuid && fila.datos ? JSON.parse(fila.datos) : null; } catch { rd = null; }
+  if (rd && rd.totales && rd.totales.partidas) {
+    const t = rd.totales;
+    return {
+      ok: true, fuente: 'riot', riot, ...vacio, region: rd.region || fila.region || null,
+      tier_id: rd.tier_id || null, tier: TIERS_VALO[rd.tier_id] || null, division: null,
+      pico_id: rd.pico_id || null, pico: TIERS_VALO[rd.pico_id] || null,
+      competitivas: t.competitivas || 0, victorias: t.victorias || 0,
+      partidas: rd.partidas || [], totales: t, actualizado: rd.sincronizado || null,
+    };
+  }
   const vt = await valotrackerDe(db, lista).catch(() => ({ discord: false }));
   if (vt.tier_id) {
     return {
@@ -304,6 +317,28 @@ export async function datosValorant(env, subs) {
   return { ok: true, fuente: 'pendiente', riot, aviso, region: vt.region || null, ...vacio };
 }
 const isoD1 = (s) => (/[TZ]/.test(s) ? s : String(s).replace(' ', 'T') + 'Z');
+
+/** Estadísticas extra con la API de Riot (totales de todo el historial leído). */
+export function statsRiot(t) {
+  if (!t || !t.partidas) return {};
+  const pct = (a, b) => (b ? Math.round((a / b) * 10000) / 100 : null);
+  const disparos = t.disparos || 0;
+  return {
+    partidas: t.partidas, competitivas: t.competitivas || 0, victorias: t.victorias || 0, derrotas: t.derrotas || 0,
+    winrate: pct(t.victorias || 0, (t.victorias || 0) + (t.derrotas || 0)),
+    muertes: t.muertes || 0, asistencias: t.asistencias || 0, headshots: t.headshots || 0,
+    dano_ronda: t.rondas ? Math.round(((t.dano || 0) / t.rondas) * 100) / 100 : null,
+    cabeza: pct(t.headshots || 0, disparos), cuerpo: pct(t.cuerpo || 0, disparos), piernas: pct(t.piernas || 0, disparos),
+    impactos_cabeza: t.headshots || 0, impactos_cuerpo: t.cuerpo || 0, impactos_piernas: t.piernas || 0,
+    primeras: t.primeras || 0,
+  };
+}
+export function agenteTop(t) {
+  const a = t && t.agentes ? Object.entries(t.agentes).sort((x, y) => y[1].partidas - x[1].partidas)[0] : null;
+  if (!a) return null;
+  const [nombre, s] = a;
+  return { nombre, partidas: s.partidas, winrate: s.partidas ? Math.round((s.victorias / s.partidas) * 1000) / 10 : null, kd: s.muertes ? Math.round((s.kills / s.muertes) * 100) / 100 : s.kills };
+}
 
 export function metricasValorant(d) {
   if (!d || !d.ok || d.fuente === 'pendiente') return null;
@@ -332,6 +367,15 @@ export function metricasValorant(d) {
     v.kd = de ? Math.round((k / de) * 100) / 100 : (k ? k : null);
     v.hs = sh ? Math.round((hs / sh) * 1000) / 10 : null;
     v.partidas = Math.max(n0(v.partidas), P.length); v.victorias = Math.max(n0(v.victorias), w);
+  }
+  // Con la API de Riot hay totales de todo el historial: mandan sobre las últimas partidas.
+  const t = d.totales;
+  if (t && t.partidas) {
+    v.kills = t.kills || 0; v.headshots = t.headshots || 0; v.asistencias = t.asistencias || 0; v.dano = t.dano || 0;
+    v.max_kills = Math.max(n0(v.max_kills), t.max_kills || 0); v.max_acs = Math.max(n0(v.max_acs), t.max_acs || 0);
+    v.kd = t.muertes ? Math.round((t.kills / t.muertes) * 1000) / 1000 : (t.kills || null);
+    v.hs = t.disparos ? Math.round((t.headshots / t.disparos) * 10000) / 100 : null;
+    v.partidas = Math.max(n0(v.partidas), t.competitivas || 0); v.victorias = Math.max(n0(v.victorias), t.victorias || 0);
   }
   return v;
 }
@@ -413,7 +457,8 @@ export async function rutasJuegos(req, env, url, p, m, H) {
         tier_id: d && d.tier_id, tier: d && d.tier, division: d ? d.division ?? null : null, actualizado: d ? d.actualizado || null : null, icono: iconoTier(d && d.tier_id), rr: d && d.rr, elo: d && d.elo,
         pico: d && d.pico, pico_id: d && d.pico_id, pico_icono: iconoTier(d && d.pico_id), nivel_cuenta: d && d.nivel_cuenta, tarjeta: d && d.tarjeta,
         region: d && d.region, competitivas: d && d.competitivas, victorias: d && d.victorias,
-        stats: v.activo && d && d.partidas && d.partidas.length ? { kills: v.valores.kills, kd: v.valores.kd, hs: v.valores.hs, max_kills: v.valores.max_kills, max_acs: v.valores.max_acs } : null,
+        stats: v.activo && d && d.partidas && d.partidas.length ? { kills: v.valores.kills, kd: v.valores.kd, hs: v.valores.hs, max_kills: v.valores.max_kills, max_acs: v.valores.max_acs, ...statsRiot(d.totales) } : null,
+        agente_top: agenteTop(d && d.totales),
         partidas: (d && d.partidas ? d.partidas.slice(0, 10) : []),
         logros: { conseguidos: v.conseguidos, total: 500 },
       },
