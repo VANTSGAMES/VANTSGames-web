@@ -2,6 +2,9 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
+    <!-- Autocuración: si un CSS/JS de /assets/ no carga (copia vieja de la página tras un despliegue),
+         borra el service worker y la caché y recarga una sola vez. -->
+    <script>(function(){var k="vants-sanar";function sanar(){try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){return}var p=[];try{if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}));if(window.caches)p.push(caches.keys().then(function(c){return Promise.all(c.map(function(n){return caches.delete(n)}))}))}catch(e){}Promise.all(p).then(r,r);function r(){location.reload()}}addEventListener("error",function(e){var t=e.target,u=t&&(t.href||t.src);if(u&&(t.tagName==="LINK"||t.tagName==="SCRIPT")&&u.indexOf("/assets/")>-1)sanar()},true);addEventListener("load",function(){var l=document.querySelector('link[rel="stylesheet"][href*="/assets/"]');if(l&&!l.sheet)sanar();else setTimeout(function(){try{sessionStorage.removeItem(k)}catch(e){}},5000)})})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>VANTS GAMES — Torneos, Rankings y Esports en LATAM</title>
     <meta name="description" content="Compite en 7 videojuegos con VANTS GAMES: torneos con bracket, rankings verificados de FACEIT y Riot, clips y comunidad esports en Venezuela y LATAM." />

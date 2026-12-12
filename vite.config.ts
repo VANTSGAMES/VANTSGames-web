@@ -48,7 +48,10 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        globPatterns: ["index.html"],
+        // index.html NO se precachea: el precache servía la portada vieja en «/» tras cada despliegue
+        // (pedía /assets/ de la versión anterior, que ya no existen, y la web salía sin estilos).
+        // Las páginas usan la ruta NetworkFirst de abajo (red primero; copia solo sin conexión).
+        globPatterns: [],
         // Desactiva NavigationRoute precacheado para que el SW JAMÁS intercepte
         // /auth/google/start, /auth/google/callback, /api/* ni sirva versiones viejas.
         navigateFallback: null,
