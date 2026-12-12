@@ -152,6 +152,20 @@ interface Datos {
   acsLista: number[]; acsMedio: number | null; tot: { k: number; d: number; a: number; w: number }; sinPartidas: string;
 }
 
+const TIERS_ID: [string, number][] = [["hierro", 3], ["bronce", 6], ["plata", 9], ["oro", 12], ["platino", 15], ["diamante", 18], ["ascendente", 21], ["inmortal", 24], ["radiante", 27]];
+/** Icono oficial (valorant-api) de un rango por su nombre en español: «Bronce», «Oro 2», «Radiante»… */
+function iconoRango(nombre: string | null | undefined): string | null {
+  const n = (nombre || "").toLowerCase().trim();
+  const base = TIERS_ID.find(([k]) => n.startsWith(k));
+  if (!base) return null;
+  const div = Number(n.match(/\b([123])\b/)?.[1] || 1);
+  const id = base[1] === 27 ? 27 : base[1] + div - 1;
+  return `https://media.valorant-api.com/competitivetiers/03621f52-342b-cf4e-4f86-9350a49c6d04/${id}/largeicon.png`;
+}
+
+/** Agentes del diseño de la portada mientras no hay partidas: Omen al centro, Jett y Reyna al lado. */
+const AGENTES_PORTADA = ["Omen", "Jett", "Reyna"];
+
 function RangoMini({ v }: { v: ProgresoValorant | null }) {
   return v?.icono ? <img className="vx-rango-mini" src={v.icono} alt="" /> : <span className="vx-rango-mini vx-sin-arte" aria-hidden="true" />;
 }
@@ -189,7 +203,9 @@ function VistaResumen({ d }: { d: Datos }) {
             <Vacio>{d.cargando ? "Cargando tus partidas…" : "Juega competitivas para ver tu agente principal."}</Vacio>
           )}
         </div>
-        {top && <Img className="vx-heroe-arte" src={topCat?.retrato} texto={top.nombre} />}
+        {top
+          ? <Img className="vx-heroe-arte" src={topCat?.retrato} texto={top.nombre} />
+          : d.arte(AGENTES_PORTADA[0])?.retrato && <img className="vx-heroe-arte vx-arte-guia" src={d.arte(AGENTES_PORTADA[0])!.retrato!} alt="" aria-hidden="true" />}
       </section>
 
       <div className="vx-secundarios">
@@ -203,7 +219,10 @@ function VistaResumen({ d }: { d: Datos }) {
                   <Img className="vx-agente-mini-arte" src={d.arte(a.nombre)?.retrato} texto={a.nombre} />
                 </>
               ) : (
-                <Vacio>Sin más agentes recientes</Vacio>
+                <>
+                  <div><h4>{AGENTES_PORTADA[i].toUpperCase()}</h4><small>% victorias</small><strong>—</strong></div>
+                  {d.arte(AGENTES_PORTADA[i])?.retrato && <img className="vx-agente-mini-arte vx-arte-guia" src={d.arte(AGENTES_PORTADA[i])!.retrato!} alt="" aria-hidden="true" />}
+                </>
               )}
             </section>
           );
@@ -253,7 +272,12 @@ function VistaResumen({ d }: { d: Datos }) {
         </section>
         <section className="vx-card vx-pico">
           <small className="vx-eti">RANGO MÁXIMO</small>
-          <strong>{(d.v?.pico || "—").toUpperCase()}</strong>
+          {(() => {
+            // El rango máximo nunca es menor que el actual: sin dato de pico se usa el rango de ahora.
+            const pico = d.v?.pico || d.v?.tier || null;
+            const ico = d.v?.pico ? iconoRango(d.v.pico) : d.v?.icono || iconoRango(d.v?.tier);
+            return <>{ico ? <img src={ico} alt="" /> : null}<strong>{(pico || "—").toUpperCase()}</strong></>;
+          })()}
           <span>Logros {d.v?.logros ? `${d.v.logros.conseguidos}/${d.v.logros.total}` : "—"}</span>
         </section>
       </div>

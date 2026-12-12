@@ -36,3 +36,11 @@
   .vp-web .vp-solo { grid-template-columns: minmax(0, 1fr); }
   .vp-web .vp-solo > .vp-nav { display: none; }
 }
+/* Inicio a pantalla completa, como el resto de páginas: el panel de iconos a la izquierda y el
+   resumen ocupando todo el ancho (mismo tamaño que las demás secciones de la web). */
+@media (min-width: 1024px) {
+  .wrap.vp-web, .vp-web { max-width: none; margin: 0; padding: 10px 24px 28px 10px; }
+  .vp-web .vp { grid-template-columns: 68px minmax(0, 1fr); gap: 22px; min-height: calc(100vh - 80px); background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+  .vp-web .vp > .vp-nav { position: sticky; top: 70px; align-self: start; height: calc(100vh - 80px); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; background: #101016; overflow-y: auto; scrollbar-width: none; }
+  .vp-web .vp-cuerpo { padding: 8px 0 0; background: none; }
+}

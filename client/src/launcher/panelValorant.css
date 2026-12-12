@@ -751,3 +751,6 @@ button.vp-campana:hover { background: rgba(255, 255, 255, 0.06); }
   cursor: pointer;
 }
 
+/* Arte de agente de la portada cuando aún no hay partidas: se ve, pero algo apagado. */
+.vx-arte-guia { opacity: 0.85; filter: drop-shadow(0 20px 30px rgba(0,0,0,0.6)); }
+.vx-pico img { width: 54px; height: 54px; object-fit: contain; filter: drop-shadow(0 0 14px rgba(245,197,66,0.45)); }
