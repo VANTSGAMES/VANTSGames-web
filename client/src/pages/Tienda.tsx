@@ -199,9 +199,10 @@ export function TiendaContenido({ embedded = false, cat }: { embedded?: boolean;
                   >
                     <img
                       src={pub(VANTS_LOGO_PNG)}
-                      alt={`VANTS · ${item.nombre}`}
+                      alt=""
+                      aria-hidden="true"
                       className="v5-shop-brand-logo"
-                      loading="lazy"
+                      decoding="async"
                     />
                     <span className="v5-shop-badge" style={{ background: item.badgeColor }}>
                       ★ {item.badge}

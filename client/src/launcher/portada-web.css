@@ -1,0 +1,22 @@
+/* Solo web: encaja la portada de VANTS PC dentro de vants.cc. */
+.vp-web .vp { min-height: calc(100vh - 140px); }
+@media (max-width: 720px) {
+  .vp-web { padding-left: 0; padding-right: 0; }
+  .vp-web .vp { grid-template-columns: minmax(0, 1fr); border-radius: 0; border-left: 0; border-right: 0; }
+  .vp-web .vp-nav { grid-template-rows: none; grid-auto-flow: column; justify-content: start; overflow-x: auto; padding: 10px 12px; border-right: 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .vp-web .vp-nav-iconos, .vp-web .vp-nav-pie { display: flex; gap: 8px; }
+  .vp-web .vp-cuerpo { padding: 14px 12px 20px; }
+  .vp-web .vp-barra { flex-wrap: wrap; }
+  .vp-web .vp-barra-izq { max-width: 100%; overflow-x: auto; }
+}
+@media (max-width: 900px) {
+  .vp-web .vp-cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .vp-web .vp-cuerpo > * { min-width: 0; }
+  .vp-web .vp-barra-izq { min-width: 0; overflow-x: auto; }
+}
+@media (max-width: 900px) {
+  .vp-web .vp-cuerpo > .vx { grid-template-columns: minmax(0, 1fr); }
+  .vp-web .vp-cuerpo > .vx > * { min-width: 0; }
+  .vp-web .vx-titulo-seccion, .vp-web .vx-titulo-extra { flex-wrap: wrap; row-gap: 8px; }
+  .vp-web .vx-pill { white-space: normal; }
+}
