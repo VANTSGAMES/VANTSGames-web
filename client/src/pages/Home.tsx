@@ -8,8 +8,6 @@ import { useAuth } from "@/lib/auth";
 import { PREVIA_SIN_LOGIN } from "@/lib/previa";
 import { torneosPorJuego } from "@/lib/juegos";
 import { MARCAS_VANTS } from "@/lib/marcas";
-import { CATALOGO_VANTS } from "@/lib/tiendaCatalogo";
-import { VANTS_LOGO_PNG } from "@/components/ui-vants";
 import { ArrowRight, Gamepad2, Radio, Trophy, Users } from "lucide-react";
 import { EmblemaRango } from "@/components/EmblemaRango";
 import { RANGOS } from "@/lib/rangos";
@@ -164,77 +162,6 @@ function Pasos() {
       </div>
       <div className="flex justify-center mt-8">
         <Link href="/registro" className="btn btn-rojo">Crear cuenta gratis</Link>
-      </div>
-    </section>
-  );
-}
-
-/* ---------- Sección: vista previa de Tienda VANTS (mismo catálogo que /tienda) ---------- */
-function Recarga() {
-  return (
-    <section className="wrap py-14 md:py-20 grid gap-6" data-testid="home-recarga">
-      <div className="v5-shop-soon-hero" data-testid="home-tienda-banner">
-        <div className="flex items-start gap-4 min-w-0">
-          <span className="v5-shop-soon-mark" aria-hidden="true">
-            <img src={pub(VANTS_LOGO_PNG)} alt="" width={28} height={28} style={{ width: 28, height: 28, objectFit: "contain" }} />
-          </span>
-          <div className="grid gap-1.5 min-w-0">
-            <span className="v5-shop-soon-pill w-fit">
-              <span className="v5-shop-soon-dot" aria-hidden="true" />
-              <span>MUY PRONTO</span>
-            </span>
-            <h2 className="v5-soc-bento-title" style={{ fontSize: "1.35rem" }}>
-              TIENDA OFICIAL VANTS · <span style={{ color: "var(--rojo)" }}>MUY PRONTO</span>
-            </h2>
-            <p className="text-sm muted max-w-2xl">
-              Muy pronto podrás conseguir pases, recompensas, accesorios gaming y contenido exclusivo del ecosistema competitivo VANTS.
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2.5 shrink-0">
-          <Link href="/tienda" className="btn btn-rojo btn-sm" data-testid="home-tienda-cta">
-            Ir a la tienda →
-          </Link>
-        </div>
-      </div>
-
-      <div className="v5-shop-grid" data-testid="home-tienda-grid">
-        {CATALOGO_VANTS.map((item) => (
-          <Link
-            key={item.id}
-            href="/tienda"
-            className="v5-shop-card is-soon"
-            data-testid={"home-tienda-item-" + item.id}
-          >
-            <div
-              className="v5-shop-thumb v5-shop-thumb-brand"
-              style={{ background: `radial-gradient(220px 130px at 50% 48%, ${item.glow}, #0a0a10 74%)` }}
-            >
-              <img
-                src={pub(VANTS_LOGO_PNG)}
-                alt={`VANTS · ${item.nombre}`}
-                className="v5-shop-brand-logo"
-                loading="lazy"
-              />
-              <span className="v5-shop-badge" style={{ background: item.badgeColor }}>
-                ★ {item.badge}
-              </span>
-            </div>
-            <div className="v5-shop-card-body">
-              <h3 className="font-bold text-base text-white leading-tight">{item.nombre}</h3>
-              <p className="text-xs muted line-clamp-2">{item.subtitulo}</p>
-              <div className="v5-shop-card-foot">
-                <span className="flex items-center gap-1.5 text-sm font-bold text-white">
-                  <img src={pub(VANTS_LOGO_PNG)} alt="" width={18} height={18} style={{ width: 18, height: 18, objectFit: "contain" }} />
-                  <span>{item.precio}</span>
-                </span>
-                <span className="v5-shop-soon-btn" aria-label={`${item.nombre} disponible muy pronto`}>
-                  {item.cta}
-                </span>
-              </div>
-            </div>
-          </Link>
-        ))}
       </div>
     </section>
   );
@@ -566,7 +493,6 @@ export default function Home() {
       <Shield />
       <Marquee items={marquee} />
       {autenticado ? null : <Pasos />}
-      <Recarga />
       <Respaldan />
       {autenticado ? null : <Final />}
     </>
