@@ -380,6 +380,7 @@ const CATEGORIAS: Categoria[] = [
     id: "equipo", img: "m-equipo", titulo: "Equipo", Icon: UserPlus, testid: "menu-equipo",
     items: [
       { label: "Buscar compañeros", to: "/comunidad/lfg", Icon: Plus, testid: "nav-lfg" },
+      { label: "Mi equipo", to: "/mi-equipo", Icon: Users, testid: "nav-mi-equipo" },
       { label: "Equipos del circuito", to: "/equipos", Icon: Users, testid: "nav-equipos" },
     ],
   },
