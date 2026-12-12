@@ -1,15 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { CATEGORIAS_ARMA, cargarCatalogo, clave, type AgenteCat, type ArmaCat, type Catalogo } from "@/lib/valorantCatalogo";
-
-/* Copia del panel de VALORANT de VANTS PC (VANTS-desktop apps/web/src/components/PanelValorant.tsx). Mantener ambos iguales. */
-export interface JugadorItem { pid: string; nick: string; avatar: string | null; fundador: boolean; xp: number; sello: string | null; nivel: number | null; elo: number | null }
-export interface InsigniaCatalogItem { code: string; nombre: string; categoria: string; rareza: string; color: string; forma: string; icono: string; descripcion: string; requisito: string; titulares?: number }
-export interface PartidaValo { victoria: boolean; mapa: string | null; marcador: string | null; agente: string | null; kills: number; muertes: number; asistencias: number; acs: number | null }
-export interface ProgresoValorant {
-  activo: boolean; riot: string | null; fuente: string | null; tier: string | null; icono: string | null; rr: number | null; pico: string | null;
-  region: string | null; competitivas: number | null; victorias: number | null;
-  stats: Record<string, number | null> | null; partidas: PartidaValo[]; logros: { conseguidos: number; total: number };
-}
+import type { InsigniaCatalogItem, JugadorItem, PartidaValo, ProgresoValorant } from "./vantsApi";
+import { CATEGORIAS_ARMA, cargarCatalogo, clave, type AgenteCat, type ArmaCat, type Catalogo } from "./valorantCatalogo";
 
 /**
  * Pantallas del tracker de VALORANT (portada del launcher y panel del perfil):

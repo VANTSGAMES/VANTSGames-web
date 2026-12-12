@@ -11,7 +11,7 @@ import { MARCAS_VANTS } from "@/lib/marcas";
 import { ArrowRight, Gamepad2, Radio, Trophy, Users } from "lucide-react";
 import { EmblemaRango } from "@/components/EmblemaRango";
 import { RANGOS } from "@/lib/rangos";
-import { PanelValorantInicio } from "@/components/PanelValorantInicio";
+import { PortadaWeb } from "@/launcher/PortadaWeb";
 import { cifraCorta, useCifrasGlobales, useRangoVants, type Cifra } from "@/lib/panel";
 
 /* ============================================================
@@ -51,61 +51,6 @@ function Cifra({ n, cargando }: { n: number; cargando?: boolean }) {
     return () => { io.disconnect(); cancelAnimationFrame(raf); };
   }, [n, cargando]);
   return <span ref={ref} className="num">{cargando ? "—" : compacto(v)}</span>;
-}
-
-/** Fecha de hoy en mayúsculas estilo "LUNES, 7 DIC". */
-function fechaHoy(): string {
-  try {
-    return new Date().toLocaleDateString("es-VE", { weekday: "long", day: "numeric", month: "short" }).toUpperCase();
-  } catch {
-    return "";
-  }
-}
-
-type Slide = { cta: string; texto: string; href: string };
-
-/** Saludo del jugador: trofeo de fondo, «Hola, NICK» y un botón que rota entre las acciones destacadas cada 6 s. */
-function HeroSaludo({ nick, slides }: { nick: string; slides: Slide[] }) {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (sinMovimiento() || slides.length < 2) return;
-    const t = setInterval(() => setI((v) => (v + 1) % slides.length), 6000);
-    return () => clearInterval(t);
-  }, [slides.length]);
-  const s = slides[Math.min(i, slides.length - 1)];
-  return (
-    <div
-      className="a6-hero"
-      data-testid="home-banners"
-      style={{
-        ["--cta-izq" as string]: `url(${pub("img/panel/cta-izq.webp")})`,
-        ["--cta-centro" as string]: `url(${pub("img/panel/cta-centro.webp")})`,
-        ["--cta-der" as string]: `url(${pub("img/panel/cta-der.webp")})`,
-      }}
-    >
-      <img className="a6-hero-fondo" src={pub("img/home-trofeo-fondo.webp")} alt="" aria-hidden />
-      <img className="a6-hero-trofeo" src={pub("img/home-trofeo.webp")} alt="" aria-hidden />
-      <div className="a6-hero-txt">
-        <div className="a5-fecha">{fechaHoy()}</div>
-        <h1 className="a6-saludo">
-          Hola,{" "}
-          <span className="a6-nick">
-            <span className="roja">{nick}</span> <span className="a6-mano" aria-hidden>👋</span>
-          </span>
-        </h1>
-        <p className="a6-sub">¿Listo para competir hoy?</p>
-        <Link href={s.href} className="a6-cta" key={i} title={s.texto}>
-          <svg viewBox="0 0 12 14" aria-hidden><path d="M0 0 12 7 0 14Z" fill="currentColor" /></svg>
-          <span>{s.cta}</span>
-        </Link>
-        <div className="a5-dots" role="tablist" aria-label="Acciones destacadas">
-          {slides.map((x, k) => (
-            <button key={k} type="button" className={"a5-dot" + (k === i ? " activo" : "")} aria-label={x.cta} aria-selected={k === i} onClick={() => setI(k)} />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
 }
 
 /** Marquesina con el manifiesto y los juegos del circuito. */
@@ -301,166 +246,9 @@ function HeroInvitado({ equipos, jugadores, torneos, cargando, directos }: { equ
 }
 
 /* ---------- Dashboard del jugador (autenticado) ---------- */
-/** Rangos oficiales que se ven dentro de la tarjeta «Rangos» (como en el diseño). */
-const RANGOS_TARJETA = ["RANGO BRONCE", "RANGO PLATA", "RANGO ORO", "RANGO DIAMANTE", "RANGO MAESTRO"];
-
-type Accion = { t: string; s: string; href: string; arte: string; icono?: string; rangos?: boolean };
-const ACCIONES: Accion[] = [
-  { t: "Buscar ranked", s: "Encuentra partidas competitivas", href: "/rankeds", arte: "img/panel/accion-mecha-1.webp", icono: "img/panel/icono-mira.webp" },
-  { t: "Torneos", s: "Participa en eventos globales", href: "/torneos", arte: "img/panel/accion-mecha-2.webp", icono: "img/panel/icono-trofeo.webp" },
-  { t: "Rangos", s: "Ver todos", href: "/rankeds", arte: "img/panel/accion-mecha-3.webp", rangos: true },
-  { t: "Buscar equipo", s: "Forma tu squad", href: "/comunidad/lfg", arte: "img/panel/accion-mecha-3.webp", icono: "img/panel/icono-equipo.webp" },
-];
-
-function TarjetaAccion({ a, k }: { a: Accion; k: number }) {
-  return (
-    <Link href={a.href} className={"pv-accion2 pv-a-c" + (k + 1)} data-testid={"home-accion-" + (k + 1)}>
-      <img className="pv-accion2-arte" src={pub(a.arte)} alt="" aria-hidden loading="lazy" />
-      <span className="pv-accion2-vis" aria-hidden>
-        {a.rangos ? (
-          <span className="pv-accion2-rangos">
-            <img className="pv-accion2-cresta" src={pub("img/panel/rangos-cresta.webp")} alt="" />
-            <span className="pv-accion2-emblemas">
-              {RANGOS_TARJETA.map((code) => {
-                const r = RANGOS.find((x) => x.code === code);
-                return (
-                  <span key={code} className="pv-accion2-emb">
-                    <EmblemaRango code={code} size={50} />
-                    <small>{r?.nombre}</small>
-                  </span>
-                );
-              })}
-            </span>
-          </span>
-        ) : (
-          a.icono && <img className="pv-accion2-ico" src={pub(a.icono)} alt="" width={84} height={84} loading="lazy" />
-        )}
-      </span>
-      <span className="pv-accion2-t">{a.t}</span>
-      <span className="pv-accion2-s">{a.s}</span>
-      <span className="pv-accion2-flecha" aria-hidden><ArrowRight size={20} /></span>
-    </Link>
-  );
-}
-
-function CifraTile({ c, etiqueta, Icono, tono, extra }: { c: Cifra; etiqueta: string; Icono: typeof Trophy; tono: string; extra?: string }) {
-  return (
-    <div className={"pv-cifra pv-tono-" + tono}>
-      <span className="pv-cifra-ico" aria-hidden><Icono size={20} strokeWidth={2.2} /></span>
-      <span className="pv-cifra-num num">{c.cargando ? "…" : cifraCorta(c.valor)}</span>
-      <span className="pv-cifra-lbl">{etiqueta}</span>
-      {extra && <span className="pv-cifra-extra">{extra}</span>}
-    </div>
-  );
-}
-
-/** Cifras reales del circuito: jugadores, torneos, equipos y canales en directo. */
-function EstadisticasGlobales() {
-  const c = useCifrasGlobales();
-  return (
-    <div className="pv-card pv-a-stats" data-testid="home-estadisticas">
-      <h2 className="pv-card-t"><span className="pv-barras" aria-hidden><i /><i /><i /></span>Estadísticas globales</h2>
-      <div className="pv-cifras">
-        <CifraTile c={c.jugadores} etiqueta="Jugadores" Icono={Gamepad2} tono="rojo" />
-        <CifraTile c={c.torneos} etiqueta="Torneos" Icono={Trophy} tono="oro" />
-        <CifraTile c={c.equipos} etiqueta="Equipos" Icono={Users} tono="azul" />
-        <CifraTile c={c.enDirecto} etiqueta="En directo" Icono={Radio} tono="verde" extra="Twitch y Kick" />
-      </div>
-    </div>
-  );
-}
-
-/** Los rangos VANTS con su emblema; el del jugador, destacado. */
-function RangosCompetitivos() {
-  const { estado } = useRangoVants();
-  return (
-    <div className="pv-card pv-a-rangos" data-testid="home-rangos">
-      <div className="pv-card-cab">
-        <h2 className="pv-card-t"><Trophy size={15} aria-hidden /> Rangos competitivos</h2>
-        <Link href="/rankeds" className="pv-ver">Ver todos <ArrowRight size={13} aria-hidden /></Link>
-      </div>
-      <div className="pv-rangos">
-        {RANGOS.map((r) => (
-          <Link key={r.code} href="/rankeds" className={"pv-rango" + (estado?.actual.code === r.code ? " actual" : "")} title={r.lema}>
-            <EmblemaRango code={r.code} size={44} />
-            <span>{r.nombre}</span>
-          </Link>
-        ))}
-      </div>
-      {estado && (
-        <div className="pv-mi-rango">
-          <span>Tu rango: <b style={{ color: estado.actual.color }}>{estado.actual.nombre}</b></span>
-          <span className="pv-barra" aria-hidden><i style={{ width: Math.round(estado.progreso * 100) + "%", background: estado.actual.color }} /></span>
-          <span className="num">{estado.siguiente ? Math.round(estado.progreso * 100) + "% a " + estado.siguiente.nombre : "Rango máximo"}</span>
-        </div>
-      )}
-    </div>
-  );
-}
-
-const ESTADO_TORNEO: Record<string, string> = { live: "En vivo", ongoing: "En vivo", upcoming: "Próximo", open: "Inscripciones", finished: "Finalizado" };
-
-/** Torneos del circuito (los dos primeros de /api/tournaments). */
-function TorneosDestacados() {
-  const q = useApi<{ data?: { items?: Tournament[] } }>("/api/tournaments");
-  const items = (q.data?.data?.items || []).slice(0, 2) as any[];
-  return (
-    <div className="pv-card pv-a-torneos" data-testid="home-torneos-destacados">
-      <div className="pv-card-cab">
-        <h2 className="pv-card-t"><Trophy size={15} aria-hidden /> Torneos destacados</h2>
-        <Link href="/torneos" className="pv-ver">Ver todos <ArrowRight size={13} aria-hidden /></Link>
-      </div>
-      <div className="pv-torneos">
-        {q.isLoading && <div className="pv-vacio">Cargando torneos…</div>}
-        {!q.isLoading && !items.length && <div className="pv-vacio">Inscripciones de la Temporada S4 próximamente.</div>}
-        {items.map((t) => {
-          const vivo = t.estado === "live" || t.estado === "ongoing";
-          return (
-            <Link key={t.slug} href={"/torneos/" + t.slug} className="pv-torneo">
-              <span className="pv-torneo-art" aria-hidden>
-                <img src={pub(t.logo_url || "img/home-trofeo.webp")} alt="" loading="lazy" />
-                <b>VANTS</b>
-              </span>
-              <span className="pv-torneo-info">
-                <span className={"pv-chip" + (vivo ? " vivo" : "")}>{ESTADO_TORNEO[t.estado] || t.estado}</span>
-                <span className="pv-torneo-n">{t.nombre}</span>
-                <span className="pv-torneo-m">{[t.game?.nombre, t.formato, t.max_teams ? t.max_teams + " equipos" : null].filter(Boolean).join(" · ")}</span>
-              </span>
-              <span className="pv-torneo-cta">{vivo ? "Ver directo" : "Ver torneo"}</span>
-            </Link>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
+/** Inicio con sesión: la portada de VANTS PC con todas sus secciones. */
 function Dashboard() {
-  const { user } = useAuth();
-  const nick = (user?.nickname || "Jugador").toUpperCase();
-
-  const banners: Slide[] = [
-    { cta: "Crea tu torneo y transmítelo", texto: "Brackets automáticos, resultados en vivo y calendario de tu equipo.", href: "/torneos/crear" },
-    { cta: "Sube de rango", texto: "Juega, suma XP y escala de Recluta a Leyenda VANTS en la escalera.", href: "/rankeds" },
-    { cta: "Descarga VANTS PC + Clipper", texto: "Instant Replay en GPU y subida directa a YouTube.", href: "/clipper" },
-  ];
-
-  return (
-    <section className="wrap py-8 md:py-10" data-testid="home-dash">
-      <div className="pv-grid pv-grid-arriba">
-        <div className="pv-a-hero"><HeroSaludo nick={nick} slides={banners} /></div>
-        <EstadisticasGlobales />
-      </div>
-      <PanelValorantInicio />
-      <div className="pv-grid pv-grid-abajo mt-6">
-        {ACCIONES.map((a, k) => (
-          <TarjetaAccion key={a.t} a={a} k={k} />
-        ))}
-        <RangosCompetitivos />
-        <TorneosDestacados />
-      </div>
-    </section>
-  );
+  return <PortadaWeb />;
 }
 
 export default function Home() {
