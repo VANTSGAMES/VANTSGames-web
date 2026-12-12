@@ -267,7 +267,7 @@ function paginaListo(ok, error, nick) {
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0c10;color:#fff;font:15px/1.5 Inter,system-ui,sans-serif}
 main{max-width:420px;padding:32px;border-radius:16px;background:#15161d;border:1px solid #ffffff14;text-align:center}
 h1{font-size:20px;margin:0 0 10px;color:${ok ? '#2ee6a6' : '#ff4655'}}p{color:#b5b8c4;margin:0 0 18px}a{color:#fff;background:#ff4655;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700}</style></head>
-<body><main><h1>${esc(titulo)}</h1><p>${esc(texto)}</p><a href="https://vants.cc/perfil">Ir a mi perfil</a></main></body></html>`,
+<body><main><h1>${esc(titulo)}</h1><p>${esc(texto)}</p><a href="https://vants.cc/riot">Volver a VANTS</a></main></body></html>`,
     { status: ok ? 200 : 400, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-vants-riot': ok ? 'ok' : String(error || 'error') } },
   );
 }

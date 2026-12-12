@@ -51,6 +51,7 @@ const Clipper = lazy(() => import("./pages/Clipper"));
 const Track = lazy(() => import("./pages/Track"));
 const Rankeds = lazy(() => import("./pages/Rankeds"));
 const Patrocinadores = lazy(() => import("./pages/Patrocinadores"));
+const Riot = lazy(() => import("./pages/Riot"));
 const Guia = lazy(() => import("./pages/Guia"));
 const Servicios = lazy(() => import("./pages/Servicios"));
 
@@ -106,6 +107,7 @@ function Rutas() {
           <Route path="/rankeds" component={Rankeds} />
           <Route path="/rangos">{() => <Redirect to="/rankeds" replace />}</Route>
           <Route path="/patrocinadores" component={Patrocinadores} />
+          <Route path="/riot" component={Riot} />
           <Route path="/patrocinantes">{() => <Redirect to="/patrocinadores" replace />}</Route>
           <Route path="/guia" component={Guia} />
           <Route path="/servicios" component={Servicios} />
