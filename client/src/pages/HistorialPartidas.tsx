@@ -50,7 +50,7 @@ function Anillo({ pct }: { pct: number | null }) {
     <svg viewBox="0 0 180 180" className="hp-anillo" role="img" aria-label={"Porcentaje de victorias: " + num(pct, 1, "%")}>
       <defs><linearGradient id="hp-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#2ee6d6" /><stop offset="1" stopColor="#1fa3ff" /></linearGradient></defs>
       <circle cx="90" cy="90" r={r} className="hp-anillo-fondo" />
-      <circle cx="90" cy="90" r={r} className="hp-anillo-valor" stroke="url(#hp-g)" strokeDasharray={`${c * f} ${c}`} transform="rotate(-90 90 90)" />
+      {f > 0 && <circle cx="90" cy="90" r={r} className="hp-anillo-valor" stroke="url(#hp-g)" strokeDasharray={`${c * f} ${c}`} transform="rotate(-90 90 90)" />}
       <text x="90" y="74" textAnchor="middle" className="hp-anillo-t">% Victorias</text>
       <text x="90" y="104" textAnchor="middle" className="hp-anillo-v">{num(pct, 1, "%")}</text>
     </svg>
@@ -83,7 +83,8 @@ export default function HistorialPartidas() {
   const porAgente = Object.entries(lista.reduce<Record<string, number>>((o, p) => { if (p.agente) o[p.agente] = (o[p.agente] || 0) + 1; return o; }, {}))
     .sort((a, b) => b[1] - a[1]).slice(0, 3);
   const cargando = q.isLoading;
-  const sinRiot = !cargando && q.data?.valorant?.fuente !== "riot";
+  const fuente = q.data?.valorant?.fuente;
+  const sinRiot = !cargando && fuente !== "riot";
 
   return (
     <div className="wrap pn-wrap pt-8 pb-16" data-testid="historial-partidas">
@@ -115,7 +116,7 @@ export default function HistorialPartidas() {
             <Anillo pct={winRate} />
             <div className="hp-kpis">
               <div className="hp-kpi"><small>Partidas jugadas</small><b className="num">{lista.length || "—"}</b></div>
-              <div className="hp-kpi"><small>Victorias / derrotas</small><b className="num"><span className="gana">{v}V</span> / <span className="pierde">{d}D</span></b></div>
+              <div className="hp-kpi"><small>Victorias / derrotas</small><b className="num">{v + d ? <><span className="gana">{v}V</span> / <span className="pierde">{d}D</span></> : "—"}</b></div>
             </div>
           </div>
           <div className="hp-kpis dos">
@@ -144,7 +145,12 @@ export default function HistorialPartidas() {
         <section className="pn-caja hp-partidas">
           <div className="hp-caja-cab"><h2>Partidas recientes</h2><small>{lista.length ? `${lista.length} ${lista.length === 1 ? "partida" : "partidas"}` : ""}</small></div>
           {cargando ? <p className="pn-vacio">Cargando tus partidas…</p>
-            : sinRiot ? <p className="pn-vacio">Para ver tu historial, <Link href="/perfil/cuentas">conecta tu cuenta de Riot</Link>. VANTS lee tus partidas con la API oficial de Riot.</p>
+            : sinRiot ? (
+              <p className="pn-vacio">
+                {fuente && fuente !== "pendiente" ? "Tu rango ya llega a VANTS, pero el historial necesita que conectes tu cuenta con «Conectar con Riot»: así VANTS lee tus partidas con la API oficial de Riot. " : "VANTS lee tus partidas con la API oficial de Riot. "}
+                <Link href="/riot">Conectar con Riot →</Link>
+              </p>
+            )
             : !todas.length ? <p className="pn-vacio">Tu cuenta de Riot está conectada, pero aún no hay partidas leídas. Se actualizan solas cada cierto tiempo.</p>
             : !lista.length ? <p className="pn-vacio">No hay partidas con estos filtros.</p>
             : (

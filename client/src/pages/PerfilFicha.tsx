@@ -188,7 +188,7 @@ export function FichaPerfil({ foto, nombre, pais, paisNombre, esFundador, xp, ac
             })}
           </div>
         ) : (
-          <p className="pn-vacio">{prog.isLoading ? "Cargando tus partidas…" : <>Aún no hay partidas importadas. <Link href="/perfil/cuentas">Conecta tu cuenta de Riot</Link> para verlas aquí.</>}</p>
+          <p className="pn-vacio">{prog.isLoading ? "Cargando tus partidas…" : <>Aún no hay partidas importadas. <Link href="/riot">Conecta con Riot</Link> para verlas aquí.</>}</p>
         )}
 
         <h3 className="pn-sub">Agentes principales</h3>
