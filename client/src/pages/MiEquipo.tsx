@@ -17,7 +17,8 @@ import "./mi-equipo.css";
 type MiembroVants = { nick: string; rol: string; nivel: number | null; elo: number | null; slug: string | null; pid?: string | null; avatar?: string | null };
 
 const SECCIONES = [
-  { to: "/mi-equipo", t: "Plantilla" },
+  { to: "/mi-equipo", t: "Mi equipo" },
+  { to: "/mi-equipo/plantilla", t: "Gestión de plantilla" },
   { to: "/equipos", t: "Equipos" },
   { to: "/torneos", t: "Torneos" },
   { to: "/mi-calendario", t: "Mis eventos" },
@@ -51,7 +52,6 @@ function Linea({ serie }: { serie: number[] }) {
 }
 
 function PanelEquipo({ e }: { e: Equipo }) {
-  const [gestion, setGestion] = useState(false);
   const vq = useApi<{ vants: boolean; miembros: MiembroVants[] }>("/int/equipos/" + e.slug);
   const tq = useApi<{ data: Team }>("/api/teams/" + e.slug);
   const ins = useMisInscripciones();
@@ -138,10 +138,10 @@ function PanelEquipo({ e }: { e: Equipo }) {
                 <span className="me-flechas" aria-hidden><i>▲</i><i>▼</i></span>
                 <div><b>Victorias / Derrotas</b><span className="me-vd">{jugadas.length ? <><em className="v">{v}V</em> / <em className="d">{d}D</em></> : "—"}</span></div>
               </div>
-              <button type="button" className="me-gestionar" onClick={() => setGestion((g) => !g)} aria-expanded={gestion} data-testid="gestionar-equipo">
-                <b>{gestion ? "Cerrar gestión" : "Gestionar equipo"}</b>
-                <span>{e.capitan ? "Plantilla, código de invitación y salida" : "Plantilla y salida del equipo"}</span>
-              </button>
+              <Link href="/mi-equipo/plantilla" className="me-gestionar" data-testid="gestionar-equipo">
+                <b>Gestionar equipo</b>
+                <span>{e.capitan ? "Plantilla, invitaciones y permisos" : "Plantilla, permisos y salida"}</span>
+              </Link>
             </div>
           </section>
         </div>
@@ -170,7 +170,6 @@ function PanelEquipo({ e }: { e: Equipo }) {
         </aside>
       </div>
 
-      {gestion && <section className="me-gestion" data-testid="panel-gestion"><MisEquiposPanel /></section>}
     </>
   );
 }
