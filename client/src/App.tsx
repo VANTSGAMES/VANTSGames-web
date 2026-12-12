@@ -50,6 +50,7 @@ const JuegoPagina = lazy(() => import("./pages/JuegoPagina"));
 const Clipper = lazy(() => import("./pages/Clipper"));
 const Track = lazy(() => import("./pages/Track"));
 const Clasificacion = lazy(() => import("./pages/Clasificacion"));
+const MiEquipo = lazy(() => import("./pages/MiEquipo"));
 const Rankeds = lazy(() => import("./pages/Rankeds"));
 const Patrocinadores = lazy(() => import("./pages/Patrocinadores"));
 const Riot = lazy(() => import("./pages/Riot"));
@@ -84,6 +85,7 @@ function Rutas() {
           <Route path="/:lang/tournaments/*?">{() => <Privado what="los torneos"><TorneosLista /></Privado>}</Route>
           <Route path={new RegExp("^/(?<p>.+)\\.html$")}>{(m: any) => <Redirect to={"/" + m.p} replace />}</Route>
           <Route path="/sala" component={SalaJugadores} />
+          <Route path="/mi-equipo" component={MiEquipo} />
           <Route path="/equipos" component={Equipos} />
           <Route path="/equipos/:slug" component={EquipoDetalle} />
           <Route path="/equipo-vants" component={EquipoVants} />

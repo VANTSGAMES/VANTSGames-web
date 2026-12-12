@@ -29,7 +29,7 @@ export type EquipoRef = { slug: string; nombre: string; tag: string | null; jueg
 export type FilaFaceit = { pos: number; pid?: string | null; vants?: string | null; fundador?: boolean; sello?: string | null; nick: string; avatar: string | null; pais: string | null; nivel: number | null; elo: number | null; partidas: number | null; winrate: number | null; kd: number | null; url: string; equipo: EquipoRef | null; actualizado: string };
 export type FilaXp = { pos: number; pid?: string | null; avatar?: string | null; sello?: string | null; nick: string; xp: number; fundador: boolean; equipo: EquipoRef | null };
 type Miembro = { id?: string; nick: string; rol: string; unido: string; yo?: boolean };
-type MiEquipo = { slug: string; nombre: string; tag: string | null; juego: string; region: string | null; logo_url?: string | null; capitan: boolean; codigo: string | null; miembros: Miembro[] };
+export type MiEquipo = { slug: string; nombre: string; tag: string | null; juego: string; region: string | null; logo_url?: string | null; capitan: boolean; codigo: string | null; miembros: Miembro[] };
 type Inscripcion = { id: string; slug: string; name: string; tag: string; status: string; created_at: string; torneo: string | null; starts_at: string | null; estado: string | null; game_slug: string | null };
 type Logro = { code: string; nombre: string; descripcion: string; categoria: string; conseguido: boolean; progreso: { actual: number; meta: number } | null };
 export type Evento = { id: string; titulo: string; tipo: string; descripcion: string | null; juego: string | null; lugar: string | null; url: string | null; empieza: string; termina: string | null };
@@ -417,9 +417,9 @@ function CrearEquipo({ onOk }: { onOk: (slug: string) => void }) {
       <h3 className="d-3">Crear equipo</h3>
       <p className="small muted">Serás el capitán y recibirás un código para invitar a tus compañeros. Si tu equipo compite en FACEIT, selecciona <strong>CS2</strong> y escribe el nombre de tu equipo.</p>
       <div className="field"><label htmlFor="ce-n">Nombre del equipo</label><input id="ce-n" className="input" required minLength={2} maxLength={32} placeholder="Ej. VANTS Crimson" value={f.nombre} onChange={set("nombre")} /></div>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="field"><label htmlFor="ce-t">Tag</label><input id="ce-t" className="input" required maxLength={4} pattern="[A-Za-z0-9]{2,4}" placeholder="VNT" value={f.tag} onChange={set("tag")} /></div>
-        <div className="field"><label htmlFor="ce-j">Juego</label><select id="ce-j" className="input" value={f.juego} onChange={set("juego")}>{opcionesJuegos().map((j) => <option key={j.value} value={j.value}>{j.label}</option>)}</select></div>
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+        <div className="field min-w-0"><label htmlFor="ce-t">Tag</label><input id="ce-t" className="input" required maxLength={4} pattern="[A-Za-z0-9]{2,4}" placeholder="VNT" value={f.tag} onChange={set("tag")} /></div>
+        <div className="field min-w-0"><label htmlFor="ce-j">Juego</label><select id="ce-j" className="input w-full min-w-0" value={f.juego} onChange={set("juego")}>{opcionesJuegos().map((j) => <option key={j.value} value={j.value}>{j.label}</option>)}</select></div>
       </div>
       {f.juego === "cs2" && (
         <p className="text-xs muted">Equipo de CS2 (compatible con torneos VANTS y competición en FACEIT).</p>
