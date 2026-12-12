@@ -687,9 +687,13 @@ export function Footer() {
           <Link href="/privacidad" className="hover:text-white">Privacidad</Link>
           <Link href="/terminos" className="hover:text-white">Términos</Link>
           <Link href="/eula" className="hover:text-white">EULA</Link>
+          <Link href="/riot" className="hover:text-white">Riot</Link>
           <button type="button" onClick={openCookieSettings} className="hover:text-white cursor-pointer" data-testid="footer-cookies">Configuración de cookies</button>
         </span>
       </div>
+      <p className="wrap pb-6 m-0 text-xs muted" data-testid="footer-riot-legal">
+        VANTS isn&apos;t endorsed by Riot Games and doesn&apos;t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+      </p>
     </footer>
   );
 }
