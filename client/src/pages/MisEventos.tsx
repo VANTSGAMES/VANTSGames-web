@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Ico } from "@/components/Ico";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
@@ -90,7 +91,7 @@ export function MisEventos() {
   return (
     <section className="ev wrap" data-testid="mis-eventos">
       <div className="ev-cab">
-        <h1 className="ev-h1">Mis eventos</h1>
+        <h1 className="ev-h1"><Ico n="t-eventos" className="vi-titulo" />Mis eventos</h1>
         <span className="ev-chip">Inscritos y próximos · {activas.length} {activas.length === 1 ? "evento" : "eventos"}</span>
       </div>
       <nav className="ev-secciones" aria-label="Secciones de eventos">
@@ -121,7 +122,7 @@ export function MisEventos() {
                 <>
                   <p className="ev-titulo">Aún no estás inscrito en ningún evento</p>
                   <p className="ev-vacio">Inscribe a tu equipo en un torneo del circuito o en una copa de la comunidad y lo verás aquí, con su fecha y el estado de la inscripción.</p>
-                  <div className="ev-acc"><Link href="/torneos" className="ev-cta ev-cta-sm">Descubrir torneos</Link><Link href="/copas" className="ev-link">Ver copas comunitarias →</Link></div>
+                  <div className="ev-acc"><Link href="/torneos" className="ev-cta ev-cta-sm"><Ico n="espadas" className="vi-btn" />Descubrir torneos</Link><Link href="/copas" className="ev-link">Ver copas comunitarias →</Link></div>
                 </>
               )}
             </div>
@@ -150,7 +151,7 @@ export function MisEventos() {
               {!chips.length && <p className="ev-vacio">Sin eventos esta semana.</p>}
               {primero ? (
                 <Link href={primero.tournament_slug ? "/torneos/" + primero.tournament_slug : "/agenda"} className="ev-cta" data-testid="cta-partido">
-                  <b>{primero.estado === "live" ? "Partido en vivo" : "Mi próximo partido"}</b>
+                  <b><Ico n="espadas" className="vi-btn" />{primero.estado === "live" ? "Partido en vivo" : "Mi próximo partido"}</b>
                   <span>{primero.equipos.a} vs {primero.equipos.b}{primero.estado !== "live" && primero.empieza_at ? ` · en ${cuenta(ms(primero.empieza_at) - ahora)}` : ""}</span>
                 </Link>
               ) : (

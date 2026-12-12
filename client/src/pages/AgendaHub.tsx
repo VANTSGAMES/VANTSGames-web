@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Ico } from "@/components/Ico";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { type Paged, type Tournament, type Match } from "@/lib/api";
@@ -84,7 +85,7 @@ export function AgendaHub() {
         {SECCIONES.map((s) => <Link key={s.to} href={s.to} className={"ag-sec" + (s.to === "/agenda" ? " on" : "")} aria-current={s.to === "/agenda" ? "page" : undefined}>{s.t}</Link>)}
       </nav>
       <div className="ag-cab">
-        <h1 className="ag-h1">Próximos partidos</h1>
+        <h1 className="ag-h1"><Ico n="t-agenda" className="vi-titulo" />Próximos partidos</h1>
         <span className="ag-chip">Agenda del circuito · {partidos.length} {partidos.length === 1 ? "partido" : "partidos"}</span>
       </div>
 
@@ -114,7 +115,7 @@ export function AgendaHub() {
               )}
             </div>
             <div className="ag-dest-der">
-              <img src="/iconos-vp/b-trofeo.webp" alt="" aria-hidden className="ag-copa" />
+              <Ico n="copa-laurel" className="ag-copa" />
               <small className="ag-sub">Cuenta atrás</small>
               {dest?.estado === "live" ? (
                 <><span className="ag-en-vivo"><i aria-hidden />En vivo</span><Link href="/en-vivo" className="ag-link">Ver directo →</Link></>
@@ -133,7 +134,7 @@ export function AgendaHub() {
             <div className="ag-torneos">
               {torneos.slice(0, 3).map((t) => (
                 <Link key={t.slug} href={"/torneos/" + t.slug} className="ag-torneo" data-testid="torneo-agenda">
-                  <img src="/iconos-vp/b-espadas.webp" alt="" aria-hidden />
+                  <Ico n={t.estado === "ongoing" ? "live" : "copa-plata"} />
                   <div><b>{t.nombre}</b><span>{t.max_teams ? `${t.max_teams} equipos · ` : ""}{t.estado === "ongoing" ? <em className="vivo">En juego</em> : <em>Inscripción abierta</em>}</span></div>
                   {t.estado === "ongoing" && <i className="ag-punto" aria-hidden />}
                 </Link>

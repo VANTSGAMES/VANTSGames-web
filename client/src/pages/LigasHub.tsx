@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Ico } from "@/components/Ico";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { type Paged, type Tournament, type Match } from "@/lib/api";
@@ -140,7 +141,7 @@ export function LigasHub() {
       </nav>
 
       <div className="lg-cab">
-        <h1 className="lg-h1">Ligas y torneos</h1>
+        <h1 className="lg-h1"><Ico n="t-ligas" className="vi-titulo" />Ligas y torneos</h1>
         <span className="lg-chip">Circuito VANTS · {nombreJuego}</span>
         <div className="lg-juegos" role="tablist" aria-label="Juego">
           {JUEGOS.map((j) => <button key={j.v} type="button" role="tab" aria-selected={juego === j.v} className={"lg-juego" + (juego === j.v ? " on" : "")} onClick={() => setJuego(j.v)} data-testid={"liga-" + j.v}>{j.t}</button>)}
@@ -191,7 +192,7 @@ export function LigasHub() {
                     <div><small>Estado</small><b className={"lg-estado " + liga.estado}>{liga.estado === "upcoming" ? "Inscripción abierta" : "En curso"}</b></div>
                   </div>
                   <Link href={"/torneos/" + liga.slug} className="lg-cta" data-testid="cta-liga">
-                    <b>{inscrito ? "Ver mi inscripción" : liga.estado === "upcoming" ? "Unirme a la liga" : "Ver la liga"}</b>
+                    <b><Ico n="espadas" className="vi-btn" />{inscrito ? "Ver mi inscripción" : liga.estado === "upcoming" ? "Unirme a la liga" : "Ver la liga"}</b>
                     <span>{nombreJuego}{liga.region ? ` · ${liga.region}` : ""}{liga.fee ? "" : " · Inscripción gratis"}</span>
                   </Link>
                 </>

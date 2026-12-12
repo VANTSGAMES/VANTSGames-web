@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Ico } from "@/components/Ico";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { useAuth } from "@/lib/auth";
@@ -29,10 +30,10 @@ const NOMBRE_COLA: Record<string, string> = {
   spikerush: "Spike Rush", ggteam: "Escalada", swiftplay: "Swiftplay", premier: "Premier",
 };
 const MODOS = [
-  { to: "/rankeds", img: "b-mira", t: "Rankeds VANTS", s: "Partidas clasificatorias 5v5", vivo: true },
-  { to: "/torneos", img: "b-trofeo", t: "Torneos", s: "Circuito oficial" },
-  { to: "/comunidad/misiones", img: "b-estrella", t: "Misiones", s: "Retos semanales con XP" },
-  { to: "/copas", img: "b-espadas", t: "Copas comunitarias", s: "Torneos de la comunidad" },
+  { to: "/rankeds", img: "m-competitivo", t: "Rankeds VANTS", s: "Partidas clasificatorias 5v5", vivo: true },
+  { to: "/torneos", img: "copa-plata", t: "Torneos", s: "Circuito oficial" },
+  { to: "/comunidad/misiones", img: "medalla", t: "Misiones", s: "Retos semanales con XP" },
+  { to: "/copas", img: "espadas-rojas2", t: "Copas comunitarias", s: "Torneos de la comunidad" },
 ];
 const num = (v: number | null | undefined, dec = 0, suf = "") =>
   v == null || Number.isNaN(v) ? "—" : v.toLocaleString("es-VE", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suf;
@@ -93,7 +94,7 @@ export default function Resumen() {
         {SECCIONES.map((x) => <Link key={x.to} href={x.to} className={"rs-sec" + (x.to === "/resumen" ? " on" : "")} aria-current={x.to === "/resumen" ? "page" : undefined}>{x.t}</Link>)}
       </nav>
       <div className="rs-cab">
-        <h1 className="rs-h1">Resumen</h1>
+        <h1 className="rs-h1"><Ico n="t-resumen" className="vi-titulo" />Resumen</h1>
         <span className="rs-chip">Estadísticas de carrera{v?.riot ? ` · ${v.riot}` : ""}</span>
       </div>
 
@@ -130,12 +131,12 @@ export default function Resumen() {
             <div className="rs-modos">
               {MODOS.map((m) => (
                 <Link key={m.to} href={m.to} className="rs-modo" data-testid="modo-juego">
-                  <img src={`/iconos-vp/${m.img}.webp`} alt="" aria-hidden />
+                  <Ico n={m.img} />
                   <div><b>{m.t}</b><span>{m.s}</span></div>
                   {m.vivo && <i className="rs-punto" aria-hidden />}
                 </Link>
               ))}
-              <Link href="/rankeds" className="rs-cta" data-testid="cta-rankeds"><b>Buscar partida</b><span>Rankeds VANTS · 5v5 competitivo</span></Link>
+              <Link href="/rankeds" className="rs-cta" data-testid="cta-rankeds"><b><Ico n="espadas" className="vi-btn" />Buscar partida</b><span>Rankeds VANTS · 5v5 competitivo</span></Link>
             </div>
           </section>
         </div>

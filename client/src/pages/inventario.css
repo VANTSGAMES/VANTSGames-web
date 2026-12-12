@@ -66,3 +66,8 @@
 .iv-it-der small { color: #fff; font-size: 0.85rem; font-weight: 700; }
 .iv-premios { margin-top: 14px; color: #93a0ab; font-size: 0.8rem; line-height: 1.5; }
 @media (max-width: 760px) { .iv { padding-top: 14px; } .iv-h1 { font-size: 1.5rem; } .iv-caja { padding: 16px; } .iv-stat b { font-size: 1.35rem; } .iv-sec { padding: 8px 14px; font-size: 0.85rem; } }
+.iv-eq { position: relative; }
+.iv-eq-ico { position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; }
+.iv-cta-ico { width: 22px; height: 22px; vertical-align: -5px; margin-right: 8px; }
+.iv-cofre { position: absolute; right: 3%; bottom: 8px; width: 96px; z-index: 1; pointer-events: none; filter: drop-shadow(0 8px 18px rgba(0,0,0,0.55)); }
+@media (max-width: 900px) { .iv-cofre { display: none; } }

@@ -2066,3 +2066,10 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
     transform: translateX(0); opacity: 1; pointer-events: auto;
   }
 }
+/* Iconos de las láminas de diseño */
+.vi { display: inline-block; object-fit: contain; user-select: none; }
+.iv-sec { display: inline-flex; align-items: center; gap: 8px; }
+.iv-sec-ico { width: 26px; height: 26px; margin: -6px 0 -6px -6px; filter: drop-shadow(0 0 6px rgba(255,70,85,0.45)); }
+.vi-titulo { width: 1.45em; height: 1.45em; vertical-align: -0.32em; margin-right: 0.4em; filter: drop-shadow(0 0 8px rgba(255,70,85,0.45)); }
+.vi-btn { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin-right: 0.45em; filter: brightness(0) invert(1); }
+.vi-h3 { width: 1.5em; height: 1.5em; vertical-align: -0.4em; margin-right: 0.45em; }
