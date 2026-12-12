@@ -197,6 +197,7 @@ export function PortadaWeb() {
         abrirIA={() => abrirAsistente()}
         menu={menu}
         extraNav={<span className="vp-menu-web"><MenuCategorias /></span>}
+        soloExtraNav
       />
     </section>
   );

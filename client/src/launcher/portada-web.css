@@ -30,3 +30,9 @@
 /* Menú de la web dentro del panel de la portada */
 .vp-web .vp-menu-web { display: contents; }
 @media (max-width: 1023px) { .vp-web .vp-menu-web { display: none; } }
+/* En la web el panel solo lleva el menú de vants.cc (las secciones de VALORANT son del launcher). */
+.vp-web .vp-solo .vp-menu-web > .vp-nav-sep:first-child { display: none; }
+@media (max-width: 1023px) {
+  .vp-web .vp-solo { grid-template-columns: minmax(0, 1fr); }
+  .vp-web .vp-solo > .vp-nav { display: none; }
+}
