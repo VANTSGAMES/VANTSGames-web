@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { pub, type Tournament } from "@/lib/api";
@@ -7,7 +7,6 @@ import { compacto } from "@/lib/portada";
 import { useAuth } from "@/lib/auth";
 import { PREVIA_SIN_LOGIN } from "@/lib/previa";
 import { torneosPorJuego } from "@/lib/juegos";
-import { MARCAS_VANTS } from "@/lib/marcas";
 import { ArrowRight, Gamepad2, Radio, Trophy, Users } from "lucide-react";
 import { EmblemaRango } from "@/components/EmblemaRango";
 import { RANGOS } from "@/lib/rangos";
@@ -107,44 +106,6 @@ function Pasos() {
       </div>
       <div className="flex justify-center mt-8">
         <Link href="/registro" className="btn btn-rojo">Crear cuenta gratis</Link>
-      </div>
-    </section>
-  );
-}
-
-/* ---------- Sección: nos respaldan ---------- */
-function Respaldan() {
-  return (
-    <section className="wrap py-14 md:py-16" data-testid="home-respaldan">
-      <div className="grid justify-items-center gap-2 mb-8">
-        <span className="a5-ceja">Nos respaldan</span>
-      </div>
-      <div className="v5-pat-brands">
-        {MARCAS_VANTS.map((p) => (
-          <Link
-            key={p.nombre}
-            href="/patrocinadores"
-            className="v5-pat-brand-card"
-            style={{ "--c": p.color } as CSSProperties}
-            data-testid={"marca-" + p.nombre.toLowerCase().replace(/\s+/g, "-")}
-          >
-            <img
-              src={pub(p.logo)}
-              alt={p.nombre}
-              width={44}
-              height={44}
-              className={"v5-pat-brand-logo" + (p.redondeado ? " rounded-xl" : "")}
-              loading="lazy"
-            />
-            <div className="grid gap-0.5">
-              <div className="font-bold text-sm text-white">{p.nombre}</div>
-              <div className="text-[11px] muted">{p.rol}</div>
-            </div>
-          </Link>
-        ))}
-      </div>
-      <div className="flex justify-center mt-6">
-        <Link href="/patrocinadores" className="a5-marca-slot dash">¿Tu marca aquí? →</Link>
       </div>
     </section>
   );
@@ -281,7 +242,6 @@ export default function Home() {
       <Shield />
       <Marquee items={marquee} />
       {autenticado ? null : <Pasos />}
-      <Respaldan />
       {autenticado ? null : <Final />}
     </>
   );
