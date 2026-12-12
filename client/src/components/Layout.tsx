@@ -349,6 +349,7 @@ const CATEGORIAS: Categoria[] = [
       { label: "Inicio", to: "/", Icon: HomeIcon, testid: "nav-inicio" },
       { label: "Rankeds", to: "/rankeds", Icon: Crosshair, testid: "nav-rankeds" },
       { label: "Torneos", to: "/torneos", Icon: Trophy, testid: "nav-torneos" },
+      { label: "Copas comunitarias", to: "/copas", Icon: Trophy, testid: "nav-copas" },
       { label: "Crear torneo", to: "/torneos/crear", Icon: PlusCircle, testid: "nav-crear-torneo", badge: "ORGANIZA" },
       { label: "Agenda", to: "/agenda", Icon: Calendar, testid: "nav-agenda" },
       { label: "Resultados", to: "/resultados", Icon: Award, testid: "nav-resultados" },

@@ -18,7 +18,7 @@ import "./ligas-hub.css";
 type Juego = "valorant" | "cs2";
 type TorneoDet = Tournament & { participantes?: { name: string; tag: string | null }[] };
 type FilaValo = { pid: string; nick: string; avatar: string | null; tier: string | null; icono: string | null; region: string | null; tier_id: number | null };
-type Fila = { nombre: string; tag: string | null; pl: number; v: number; d: number; pts: number; forma: ("V" | "D" | "E")[] };
+export type Fila = { nombre: string; tag: string | null; pl: number; v: number; d: number; pts: number; forma: ("V" | "D" | "E")[] };
 
 const SECCIONES = [
   { to: "/ligas", t: "Ligas" },
@@ -37,7 +37,7 @@ const ELO_NIVEL = [100, 501, 751, 901, 1051, 1201, 1351, 1531, 1751, 2001];
 const norm = (s?: string | null) => (s || "").trim().toLowerCase();
 const diaHora = (iso: string | null) => (iso ? new Date(iso).toLocaleString("es-VE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "Hora por anunciar");
 
-function tabla(partidos: Match[], inscritos: { name: string; tag: string | null }[]): Fila[] {
+export function tabla(partidos: Match[], inscritos: { name: string; tag: string | null }[]): Fila[] {
   const m = new Map<string, Fila>();
   const fila = (nombre: string, tag: string | null = null) => {
     const k = norm(nombre);
