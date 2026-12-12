@@ -561,7 +561,7 @@ export function useMisEquipos() {
 }
 
 /** Gestión completa de equipos del jugador (crear, unirse, invitar, salir). */
-export function MisEquiposPanel() {
+export function MisEquiposPanel({ sinVacio = false }: { sinVacio?: boolean } = {}) {
   const q = useMisEquipos();
   const qc = useQueryClient();
   const [, nav] = useLocation();
@@ -570,7 +570,7 @@ export function MisEquiposPanel() {
   const eqs = q.data?.equipos || [];
   return (
     <div className="grid gap-6" data-testid="mis-equipos">
-      {q.isLoading ? <Skel n={2} /> : q.error ? <ErrorBox error={q.error} what="tus equipos" onRetry={() => q.refetch()} /> : eqs.length === 0 ? (
+      {q.isLoading ? <Skel n={2} /> : q.error ? <ErrorBox error={q.error} what="tus equipos" onRetry={() => q.refetch()} /> : eqs.length === 0 ? (sinVacio ? null :
         <Empty code="equipos · 0" title="Todavía no tienes equipo" text="Crea tu equipo eligiendo el juego (para equipos de FACEIT selecciona CS2) y escribe su nombre, o únete con el código que te pase tu capitán." />
       ) : eqs.map((e) => <TarjetaMiEquipo key={e.slug} e={e} refrescar={refrescar} />)}
       <div className="grid gap-6 md:grid-cols-2">

@@ -208,7 +208,7 @@ export default function MiEquipo() {
             <h1 className="me-h1">Mi equipo</h1>
             <p className="me-vacio">Todavía no perteneces a ningún equipo. Crea el tuyo (serás el capitán y tendrás un código para invitar a tus compañeros) o únete con el código que te pase tu capitán.</p>
           </div>
-          <section className="me-gestion"><MisEquiposPanel /></section>
+          <section className="me-gestion"><MisEquiposPanel sinVacio /></section>
         </>
       )}
     </section>
