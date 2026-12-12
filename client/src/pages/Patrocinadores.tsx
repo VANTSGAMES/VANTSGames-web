@@ -2,12 +2,10 @@ import { useRef, useState, type FormEvent } from "react";
 import { Link } from "wouter";
 import { api, pub } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
-import { MARCAS_VANTS } from "@/lib/marcas";
 
 /**
  * Patrocinadores VANTS:
  * 1) Hero CRECE CON LA ESCENA COMPETITIVA con arte VANTS + callout "JUNTOS SOMOS MÁS"
- * 2) Vitrina MARCAS Y PLATAFORMAS EN VANTS (Cloudflare, Discord, Twitch, FACEIT, Riot Games, Epic Games, Steam)
  * 3) TU MARCA DONDE SE COMPITE (3 pilares + estadio esports VANTS)
  * 4) ELIGE CÓMO PATROCINAR (4 niveles con acento rojo/oro/violeta/verde)
  * 5) ¿TIENES UNA IDEA? (POST /int/marcas → D1 + Discord) + cierre FORMA PARTE DE VANTS.
@@ -219,47 +217,6 @@ export default function Patrocinadores() {
             <span>SOMOS <em className="rojo not-italic">MÁS</em></span>
           </div>
         </div>
-      </section>
-
-      {/* 2. MARCAS Y PLATAFORMAS EN VANTS */}
-      <section className="wrap pt-10 pb-6" data-testid="pat-vitrina">
-        <div className="v5-pat-sec-head">
-          <div className="v5-pat-sec-title">
-            <span className="v5-pat-bar" aria-hidden="true" />
-            <h2>
-              MARCAS Y PLATAFORMAS EN <span style={{ color: "var(--rojo)" }}>VANTS</span>
-            </h2>
-          </div>
-          <a href={contacto} className="v5-soc-outline-btn">
-            <span>Conoce a nuestros partners</span>
-            <span aria-hidden="true">→</span>
-          </a>
-        </div>
-
-        <div className="v5-pat-brands">
-          {MARCAS_VANTS.map((p) => (
-            <div
-              key={p.nombre}
-              className="v5-pat-brand-card"
-              style={{ "--c": p.color } as React.CSSProperties}
-              data-testid={"pat-marca-" + p.nombre.toLowerCase().replace(/\s+/g, "-")}
-            >
-              <img
-                src={pub(p.logo)}
-                alt={p.nombre}
-                width={44}
-                height={44}
-                className={"v5-pat-brand-logo" + (p.redondeado ? " rounded-xl" : "")}
-                loading="eager"
-              />
-              <div className="grid gap-0.5">
-                <div className="font-bold text-sm text-white">{p.nombre}</div>
-                <div className="text-[11px] muted">{p.rol}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-        <p className="text-[11px] muted mt-3">Las marcas y logotipos mostrados pertenecen a sus respectivos propietarios.</p>
       </section>
 
       {/* 3. TU MARCA DONDE SE COMPITE */}
