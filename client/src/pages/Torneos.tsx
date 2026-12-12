@@ -8,6 +8,7 @@ import { TournamentRow, TorneoCard, MatchRow } from "@/components/domain";
 import { dinero, fecha, hora } from "@/lib/format";
 import { useMisEquipos, MisInscripciones } from "./Vants";
 import { TorneosHub } from "./TorneosHub";
+import { LigasHub } from "./LigasHub";
 import { JUEGO_POR_SLUG, filtrosJuegos } from "@/lib/juegos";
 import { normalizeJuegoSlug, parseQueryParam } from "@/lib/urlFilters";
 import {
@@ -822,7 +823,7 @@ export function Ligas() {
   );
   return (
     <>
-      <PageHead eyebrow="Ligas y temporadas" title="Ligas y temporadas" lead="Temporadas del circuito VANTS y su histórico de torneos organizados por videojuego." />
+      <LigasHub />
       <Section title="Torneos de temporadas anteriores">
         <div className="grid gap-4">
           <GameFilter value={juego} onChange={setJuego} counts={counts} totalTodos={todos.length} />
