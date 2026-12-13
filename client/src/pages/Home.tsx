@@ -200,15 +200,28 @@ function HeroInvitado({ cifras, activos, cargandoTorneos, directos, proximoIso }
             ))}
           </div>
         </div>
-        <div className="g6-arte" data-testid="home-mascota">
-          <span className="g6-forma g6-forma-a" aria-hidden />
-          <span className="g6-forma g6-forma-b" aria-hidden />
-          <span className="g6-forma g6-forma-c" aria-hidden />
-          <span className="g6-arte-img">
-            <img src={pub("img/mascota.webp")} alt="Mascota de VANTS: un águila con la camiseta del equipo" width={832} height={1248} fetchPriority="high" />
-          </span>
-          <img className="g6-trofeo" src={pub("img/home-trofeo.webp")} alt="" aria-hidden width={785} height={964} />
-          <CuentaAtras iso={proximoIso} />
+        <div className="g6-arte-col">
+          <div className="g6-arte" data-testid="home-mascota">
+            <span className="g6-forma g6-forma-suelo" aria-hidden />
+            <span className="g6-forma g6-forma-a" aria-hidden />
+            <span className="g6-forma g6-forma-b" aria-hidden />
+            <span className="g6-forma g6-forma-c" aria-hidden />
+            <span className="g6-slot g6-slot-izq">
+              <img src={pub("img/hero/fortnite.webp")} alt="Personaje de Fortnite" width={302} height={1100} fetchPriority="high" />
+            </span>
+            <span className="g6-slot g6-slot-der">
+              <img src={pub("img/hero/freefire.webp")} alt="Personaje de Free Fire" width={397} height={1100} fetchPriority="high" />
+            </span>
+            <span className="g6-slot g6-slot-centro">
+              <img src={pub("img/hero/valorant.webp")} alt="Jett, personaje de VALORANT" width={378} height={1100} fetchPriority="high" />
+            </span>
+            <CuentaAtras iso={proximoIso} />
+          </div>
+          <div className="g6-chips" aria-label="Juegos del circuito">
+            <span className="g6-pers-chip">Fortnite</span>
+            <span className="g6-pers-chip">Valorant</span>
+            <span className="g6-pers-chip">Free Fire</span>
+          </div>
         </div>
       </div>
     </section>
