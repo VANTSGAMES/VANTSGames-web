@@ -2073,3 +2073,362 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 .vi-titulo { width: 1.45em; height: 1.45em; vertical-align: -0.32em; margin-right: 0.4em; filter: drop-shadow(0 0 8px rgba(255,70,85,0.45)); }
 .vi-btn { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin-right: 0.45em; filter: brightness(0) invert(1); }
 .vi-h3 { width: 1.5em; height: 1.5em; vertical-align: -0.4em; margin-right: 0.45em; }
+
+/* ============================================================
+   Portada VANTS · v6 — «la plataforma definitiva» (mockup inicio)
+   Hero dividido con mascota + formas rojas + cuenta atrás real,
+   torneos destacados y fila de 3 columnas. Mismo lenguaje que la
+   casa: negro grafito, rojo VANTS, bordes finos, esquinas cortadas.
+   ============================================================ */
+.g6-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(1100px 520px at 88% 12%, rgba(255, 13, 46, 0.13), transparent 62%),
+    radial-gradient(760px 420px at 8% 100%, rgba(255, 13, 46, 0.06), transparent 60%),
+    var(--negro);
+}
+.g6-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 46px 46px;
+  -webkit-mask-image: radial-gradient(75% 80% at 55% 40%, #000 30%, transparent 100%);
+  mask-image: radial-gradient(75% 80% at 55% 40%, #000 30%, transparent 100%);
+  pointer-events: none;
+}
+.g6-hero-grid {
+  position: relative;
+  display: grid;
+  gap: 2.2rem;
+  align-items: center;
+  padding-top: clamp(3rem, 7vw, 5.5rem);
+  padding-bottom: clamp(2.5rem, 5vw, 3.5rem);
+}
+@media (min-width: 1024px) { .g6-hero-grid { grid-template-columns: 1.04fr 0.96fr; } }
+.g6-hero-envio { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.4rem; }
+.g6-h1 {
+  font-family: var(--f-display);
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  font-size: clamp(2.4rem, 4vw, 3.5rem);
+  line-height: 0.98;
+  margin: 0 0 1rem;
+}
+.g6-h1 .roja { color: var(--rojo); }
+.g6-ctas { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.9rem; margin-top: 1.6rem; }
+.g6-cta {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 64px;
+  padding: 0.55rem 2.1rem;
+  font-family: var(--f-display);
+  text-transform: uppercase;
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  transition: filter var(--t-fast) var(--ease), background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+}
+.g6-cta strong { font-size: 1.3rem; font-weight: 800; letter-spacing: 0.06em; line-height: 1; }
+.g6-cta small { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.22em; opacity: 0.85; }
+.g6-cta-rojo {
+  background: linear-gradient(160deg, var(--rojo-hover), var(--rojo) 55%, #c40022);
+  color: #fff;
+  box-shadow: 0 14px 34px rgba(255, 13, 46, 0.32);
+}
+.g6-cta-rojo:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.g6-cta-sec {
+  background: rgba(24, 24, 27, 0.85);
+  border: 1px solid var(--linea);
+  color: var(--blanco);
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.g6-cta-sec:hover { border-color: var(--rojo); background: var(--grafito-3); }
+.g6-entrar { margin-top: 1rem; font-size: 0.85rem; color: var(--gris-2); }
+.g6-entrar a { color: var(--blanco); font-weight: 600; border-bottom: 1px solid var(--rojo); }
+.g6-entrar a:hover { color: var(--rojo); }
+.g6-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--linea);
+  background: rgba(17, 17, 19, 0.72);
+  margin-top: 2rem;
+  max-width: 660px;
+}
+.g6-stat { padding: 0.95rem 1.1rem; border-left: 1px solid var(--linea-suave); min-width: 0; }
+.g6-stat:first-child { border-left: 0; }
+.g6-stat b { display: flex; align-items: baseline; font-size: 1.45rem; line-height: 1.1; color: var(--blanco); font-weight: 700; white-space: nowrap; }
+.g6-stat .sk { vertical-align: middle; }
+.g6-stat span { display: block; font-size: 0.78rem; color: var(--gris-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 560px) {
+  .g6-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g6-stat:nth-child(odd) { border-left: 0; }
+  .g6-stat:nth-child(n+3) { border-top: 1px solid var(--linea-suave); }
+}
+
+/* ---------- Arte del hero: formas rojas + mascota + trofeo + cuenta atrás ---------- */
+.g6-arte { position: relative; min-height: 460px; }
+@media (min-width: 1024px) { .g6-arte { min-height: 560px; } }
+.g6-forma { position: absolute; pointer-events: none; }
+.g6-forma-a {
+  left: 0;
+  top: 10%;
+  width: 56%;
+  height: 66%;
+  background: linear-gradient(155deg, #ff4a5f 0%, var(--rojo) 42%, #8f0019 100%);
+  clip-path: polygon(0 0, 100% 26%, 72% 100%, 0 74%);
+  opacity: 0.95;
+}
+.g6-forma-b {
+  right: 2%;
+  top: 0;
+  width: 30%;
+  height: 30%;
+  background: linear-gradient(200deg, #ff6274, #d40027 70%);
+  clip-path: polygon(0 0, 100% 0, 100% 72%, 34% 100%);
+}
+.g6-forma-c {
+  left: 6%;
+  bottom: 4%;
+  width: 14%;
+  height: 12%;
+  background: var(--rojo);
+  clip-path: polygon(0 100%, 100% 100%, 52% 0);
+  opacity: 0.8;
+}
+.g6-arte-img { position: absolute; inset: 0; display: flex; justify-content: flex-end; align-items: flex-end; }
+.g6-arte-img img {
+  height: 104%;
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  object-position: bottom;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14%), linear-gradient(to top, transparent 0, #000 12%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent 0, #000 14%), linear-gradient(to top, transparent 0, #000 12%);
+  mask-composite: intersect;
+}
+.g6-trofeo {
+  position: absolute;
+  left: 3%;
+  bottom: 17%;
+  width: clamp(120px, 13vw, 185px);
+  filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.65));
+  animation: mv-flotar 6s ease-in-out infinite;
+}
+.g6-cuenta {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 2;
+  background: rgba(12, 12, 14, 0.94);
+  border: 1px solid var(--linea);
+  padding: 0.85rem 1rem 0.95rem;
+  min-width: 246px;
+}
+.g6-cuenta-ceja {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ok);
+}
+.g6-cuenta-ceja::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 10px rgba(61, 220, 132, 0.8);
+}
+.g6-cuenta-cajas { display: flex; gap: 0.45rem; margin-top: 0.55rem; }
+.g6-cuenta-caja { min-width: 50px; padding: 0.4rem 0.3rem; background: var(--grafito-2); border: 1px solid var(--linea-suave); text-align: center; }
+.g6-cuenta-caja b { display: block; font-size: 1.12rem; line-height: 1; color: var(--blanco); }
+.g6-cuenta-caja span { display: block; font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gris-2); margin-top: 3px; }
+.g6-cuenta-link { font-size: 0.85rem; font-weight: 700; color: var(--rojo); display: inline-block; margin-top: 0.45rem; }
+@media (max-width: 1023px) { .g6-arte { min-height: 400px; margin-top: 0.6rem; } }
+@media (prefers-reduced-motion: reduce) { .g6-trofeo { animation: none; } }
+
+/* ---------- Secciones de la portada ---------- */
+.g6-sec { padding-top: clamp(2.8rem, 5vw, 4rem); }
+.g6-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1.3rem; }
+.g6-h2 {
+  position: relative;
+  padding-left: 0.95rem;
+  font-family: var(--f-display);
+  text-transform: uppercase;
+  font-weight: 800;
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  margin: 0;
+}
+.g6-h2::before { content: ""; position: absolute; left: 0; top: 10%; bottom: 10%; width: 4px; background: var(--rojo); }
+.g6-ver { color: var(--rojo); font-weight: 700; font-size: 0.88rem; white-space: nowrap; }
+.g6-ver:hover { text-decoration: underline; }
+.g6-vacio { padding: 1.1rem 1.2rem; border: 1px dashed var(--linea); color: var(--gris-2); font-size: 0.9rem; background: var(--grafito-1); }
+.g6-vacio a { color: var(--rojo); font-weight: 600; }
+
+/* Torneos destacados */
+.g6-torneos { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 700px) { .g6-torneos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.g6-tar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem;
+  background: var(--grafito-1);
+  border: 1px solid var(--linea-suave);
+  transition: border-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+}
+.g6-tar:hover { border-color: rgba(255, 13, 46, 0.55); transform: translateY(-2px); }
+.g6-tar-top { display: flex; gap: 0.8rem; align-items: center; min-width: 0; }
+.g6-tar-ico {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  object-fit: cover;
+  background: var(--grafito-2);
+  border: 1px solid var(--linea);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.g6-tar-ico-vacio { display: grid; place-items: center; color: var(--gris-2); }
+.g6-tar-nombre {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.g6-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.4rem; }
+.g6-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--gris-1);
+  background: var(--grafito-2);
+  border: 1px solid var(--linea);
+  white-space: nowrap;
+}
+.g6-tag-vivo { color: #fff; background: var(--rojo); border-color: var(--rojo); }
+.g6-tag-vivo .dot-live { background: #fff; }
+.g6-tag-oro { color: var(--aviso); border-color: rgba(245, 192, 68, 0.45); background: rgba(245, 192, 68, 0.08); }
+.g6-tar-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  margin-top: auto;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--linea-suave);
+}
+.g6-tar-fecha { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--gris-2); min-width: 0; }
+.g6-tar-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.42rem 0.9rem;
+  background: var(--rojo);
+  color: #fff;
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  transition: background var(--t-fast) var(--ease);
+}
+.g6-tar:hover .g6-tar-btn { background: var(--rojo-hover); }
+
+/* Fila de 3 columnas */
+.g6-tri { display: grid; gap: 1.6rem; grid-template-columns: 1fr; padding-bottom: clamp(3rem, 6vw, 4.5rem); }
+@media (min-width: 1024px) { .g6-tri { grid-template-columns: 0.92fr 1.04fr 1.04fr; } }
+.g6-pasos { display: grid; gap: 0.7rem; margin-top: 1.3rem; }
+.g6-paso { display: flex; gap: 0.8rem; align-items: flex-start; padding: 0.9rem 1rem; background: var(--grafito-1); border: 1px solid var(--linea-suave); }
+.g6-paso-num {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: #fff;
+  background: linear-gradient(150deg, #ff3350, var(--rojo) 55%, #a30020);
+  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+}
+.g6-paso .d-3 { margin-bottom: 2px; }
+.g6-paso p { margin: 0; }
+
+/* Jugadores top */
+.g6-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-top: 1.3rem; }
+@media (max-width: 700px) { .g6-top { grid-template-columns: 1fr; } }
+.g6-top-fila {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 0.5rem 0.65rem;
+  background: var(--grafito-1);
+  border: 1px solid var(--linea-suave);
+  transition: border-color var(--t-fast) var(--ease);
+}
+.g6-top-fila:hover { border-color: rgba(255, 13, 46, 0.55); }
+.g6-top-pos { flex: none; width: 1.3rem; text-align: center; font-size: 0.78rem; color: var(--gris-3); font-weight: 700; }
+.g6-top-dato { min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.g6-top-nombre { font-size: 0.85rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g6-top-sub { font-size: 0.72rem; color: var(--gris-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Directos en vivo */
+.g6-directos { display: grid; gap: 0.75rem; margin-top: 1.3rem; }
+.g6-dir-card { display: block; border: 1px solid var(--linea-suave); background: var(--grafito-1); overflow: hidden; transition: border-color var(--t-fast) var(--ease); }
+.g6-dir-card:hover { border-color: rgba(255, 13, 46, 0.55); }
+.g6-dir-foto { position: relative; display: block; aspect-ratio: 16 / 7; overflow: hidden; background: var(--grafito-3); }
+.g6-dir-thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.g6-dir-sin { display: grid; place-items: center; color: var(--gris-3); }
+.g6-dir-live {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.16rem 0.5rem;
+  background: var(--rojo);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+.g6-dir-live .dot-live { background: #fff; width: 6px; height: 6px; }
+.g6-dir-plat {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.16rem 0.5rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  background: rgba(10, 10, 11, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.g6-dir-meta { display: block; padding: 0.6rem 0.75rem 0.7rem; }
+.g6-dir-nombre { display: block; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g6-dir-titulo { display: block; font-size: 0.76rem; color: var(--gris-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.g6-dir-viendo { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.72rem; color: var(--gris-2); margin-top: 0.4rem; }
