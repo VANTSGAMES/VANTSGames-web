@@ -1113,14 +1113,18 @@ async function crearCheckout(sub, email, body, cfg = configStripe({})) {
   const return_to = retornoSeguro2(String(body?.return_to ?? ""), cfg.appUrl);
   const exito = return_to + "?paid=" + encodeURIComponent(plan);
   const fallo = return_to + "?paid=cancel";
+  const moneda = String(body?.currency ?? "").toLowerCase() === "usd" ? "usd" : "eur";
   const params = {
     mode: plan === "pase" || plan === "fee" ? "payment" : "subscription",
+    currency: moneda,
+    "adaptive_pricing[enabled]": "false",
     success_url: exito,
     cancel_url: fallo,
     client_reference_id: sub,
     "metadata[app]": "vants-games",
     "metadata[plan]": plan,
     "metadata[period]": period,
+    "metadata[currency]": moneda,
     "line_items[0][quantity]": "1"
   };
   if (email) params["customer_email"] = email;
@@ -1135,7 +1139,7 @@ async function crearCheckout(sub, email, body, cfg = configStripe({})) {
       return json5({ error: "fee_invalido", detalle: "El importe del fee esta fuera de rango" }, 400);
     }
     const nombre = "Fee de inscripci\\xF3n \\xB7 " + String(body?.name ?? "Torneo VANTS").slice(0, 80);
-    params["line_items[0][price_data][currency]"] = "usd";
+    params["line_items[0][price_data][currency]"] = moneda;
     params["line_items[0][price_data][unit_amount]"] = String(cents);
     params["line_items[0][price_data][tax_behavior]"] = "inclusive";
     params["line_items[0][price_data][product_data][name]"] = nombre;
@@ -1161,7 +1165,7 @@ async function handler3(req, env) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors5 });
   if (ruta === "" || ruta === "/") {
     const estado = {
-      _version: "v7-rk-live",
+      _version: "v8-rk-live-usd-eur",
       _stripe_secret_key: cfg.secretKey ? /^(sk|rk)_live_/.test(cfg.secretKey) ? "ok (live, sk/rk)" : "cargada pero NO es live (revisar modo)" : "falta STRIPE_SECRET_KEY (clave live sk_live_ o rk_live_ con permiso Checkout Sessions: Write)",
       _vants_site_url: "ok (" + cfg.appUrl + ")",
       _tabla: "purchases + entitlements (migracion 05-pagos.sql)"
