@@ -27,6 +27,9 @@ const DISCORD_AUTH_URL = 'https://discord.com/oauth2/authorize';
 const DISCORD_TOKEN_URL = 'https://discord.com/api/oauth2/token';
 const DISCORD_USER_URL = 'https://discord.com/api/users/@me';
 const DISCORD_SCOPES = ['identify', 'email'];
+const STEAM_OPENID_URL = 'https://steamcommunity.com/openid/login';
+const STEAM_OPENID_NS = 'http://specs.openid.net/auth/2.0';
+const STEAM_OPENID_ID_SELECT = 'http://specs.openid.net/auth/2.0/identifier_select';
 
 const ACCESS_TTL_SEC = 3600;             // 1 hora
 const REFRESH_TTL_SEC = 30 * 24 * 3600;  // 30 días
@@ -541,11 +544,11 @@ export async function resolverSubCanonico(db, { provider, providerSub, email, na
   }
 
   let canonicalSub;
-  if (provider === 'discord') {
-    // Si ese Discord ya estaba vinculado (OAuth del linker) a una cuenta de VANTS, entra en esa cuenta.
+  if (provider === 'discord' || provider === 'steam') {
+    // Si ese Discord o Steam ya estaba vinculado a una cuenta de VANTS, entra en esa misma cuenta.
     const vinculado = await db
-      .prepare("SELECT auth0_sub FROM vants_links WHERE platform = 'discord' AND platform_user_id = ? ORDER BY verified DESC, connected_at DESC LIMIT 1")
-      .bind(pSub)
+      .prepare('SELECT auth0_sub FROM vants_links WHERE platform = ? AND platform_user_id = ? ORDER BY verified DESC, connected_at DESC LIMIT 1')
+      .bind(provider, pSub)
       .first()
       .catch(() => null);
     if (vinculado && vinculado.auth0_sub) canonicalSub = String(vinculado.auth0_sub);
@@ -1133,6 +1136,174 @@ export async function rutasAuth(req, env, url, p, m, H) {
       avatarUrl,
       userAgent: req.headers.get('user-agent') || '',
       amr: ['discord_oauth'],
+    });
+
+    if (st.native) {
+      const appCallback =
+        'cc.vants.app://auth-callback?rt=' +
+        encodeURIComponent(session.refreshToken) +
+        '&returnTo=' +
+        encodeURIComponent(safeReturnTo(st.returnTo));
+      const nativeHeaders = new Headers({ location: appCallback, 'cache-control': 'no-store' });
+      nativeHeaders.append('set-cookie', formatCookie(COOKIE_OIDC, '', cookieOpts(env, 0)));
+      return new Response(null, { status: 302, headers: nativeHeaders });
+    }
+
+    const headers = new Headers({ location: siteBase + safeReturnTo(st.returnTo), 'cache-control': 'no-store' });
+    headers.append('set-cookie', formatCookie(COOKIE_OIDC, '', cookieOpts(env, 0)));
+    headers.append('set-cookie', formatCookie(COOKIE_RT, session.refreshToken, cookieOpts(env, REFRESH_TTL_SEC)));
+    return new Response(null, { status: 302, headers });
+  }
+
+  if (p === '/auth/steam/start' && m === 'GET') {
+    const siteBase = (env.SITE_URL || 'https://vants.cc').replace(/\/$/, '');
+    if (!env.VANTS_AUTH_PRIVATE_JWK) {
+      return new Response(null, {
+        status: 302,
+        headers: { location: `${siteBase}/entrar?auth_error=steam_no_configurado`, 'cache-control': 'no-store' },
+      });
+    }
+    const state = randomB64u(24);
+    const signedState = await firmarEstadoOidc(
+      {
+        state,
+        proveedor: 'steam',
+        returnTo: safeReturnTo(url.searchParams.get('returnTo')),
+        native: url.searchParams.get('native') === '1',
+        exp: Date.now() + OIDC_STATE_TTL_SEC * 1000,
+      },
+      env,
+    );
+    const returnUrl = `${siteBase}/auth/steam/callback?state=${encodeURIComponent(state)}`;
+    const sUrl = new URL(STEAM_OPENID_URL);
+    sUrl.searchParams.set('openid.ns', STEAM_OPENID_NS);
+    sUrl.searchParams.set('openid.mode', 'checkid_setup');
+    sUrl.searchParams.set('openid.return_to', returnUrl);
+    sUrl.searchParams.set('openid.realm', `${siteBase}/`);
+    sUrl.searchParams.set('openid.identity', STEAM_OPENID_ID_SELECT);
+    sUrl.searchParams.set('openid.claimed_id', STEAM_OPENID_ID_SELECT);
+    return new Response(null, {
+      status: 302,
+      headers: {
+        location: sUrl.toString(),
+        'set-cookie': formatCookie(COOKIE_OIDC, signedState, cookieOpts(env, OIDC_STATE_TTL_SEC)),
+        'cache-control': 'no-store',
+      },
+    });
+  }
+
+  if (p === '/auth/steam/callback' && m === 'GET') {
+    const siteBase = (env.SITE_URL || 'https://vants.cc').replace(/\/$/, '');
+    const failRedirect = (reason) => new Response(null, {
+      status: 302,
+      headers: {
+        location: `${siteBase}/entrar?auth_error=${encodeURIComponent(reason)}`,
+        'set-cookie': formatCookie(COOKIE_OIDC, '', cookieOpts(env, 0)),
+        'cache-control': 'no-store',
+      },
+    });
+
+    if (!env.VANTS_AUTH_PRIVATE_JWK) return failRedirect('steam_no_configurado');
+    const mode = url.searchParams.get('openid.mode');
+    if (mode === 'cancel') return failRedirect('steam_cancelado');
+    if (mode !== 'id_res') return failRedirect('steam_invalido');
+
+    const stateParam = url.searchParams.get('state');
+    const cookies = parseCookies(req);
+    if (!stateParam || !cookies[COOKIE_OIDC]) return failRedirect('estado_invalido');
+
+    let st;
+    try {
+      st = await verificarEstadoOidc(cookies[COOKIE_OIDC], env);
+    } catch {
+      return failRedirect('estado_invalido');
+    }
+    if (st.proveedor !== 'steam') return failRedirect('estado_invalido');
+    if (!timingSafeEqualStr(st.state, stateParam)) return failRedirect('estado_mismatch');
+
+    const claimedId = String(url.searchParams.get('openid.claimed_id') || '');
+    const idMatch = claimedId.match(/^https:\/\/steamcommunity\.com\/openid\/id\/(\d{17})$/);
+    if (!idMatch) return failRedirect('steam_invalido');
+    const steamId = idMatch[1];
+
+    // Verificación directa OpenID 2.0 contra Steam (check_authentication).
+    const checkBody = new URLSearchParams();
+    for (const [k, v] of url.searchParams.entries()) {
+      if (k.startsWith('openid.')) checkBody.set(k, v);
+    }
+    checkBody.set('openid.mode', 'check_authentication');
+
+    const verifyRes = await fetch(STEAM_OPENID_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: checkBody.toString(),
+    }).catch(() => null);
+    const verifyText = verifyRes && verifyRes.ok ? await verifyRes.text().catch(() => '') : '';
+    if (!/is_valid\s*:\s*true/i.test(verifyText)) return failRedirect('steam_no_verificado');
+
+    // Enriquecimiento opcional de nombre y avatar de Steam (sin bloquear el login si falla).
+    let steamName = null;
+    let steamAvatar = null;
+    try {
+      if (env.STEAM_API_KEY) {
+        const sr = await fetch(
+          `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=${encodeURIComponent(env.STEAM_API_KEY)}&steamids=${steamId}`,
+        ).catch(() => null);
+        const sd = sr && sr.ok ? await sr.json().catch(() => null) : null;
+        const pl = sd && sd.response && sd.response.players && sd.response.players[0];
+        if (pl) {
+          if (pl.personaname) steamName = String(pl.personaname).trim().slice(0, 40);
+          if (pl.avatarfull && /^https:\/\//.test(pl.avatarfull)) steamAvatar = String(pl.avatarfull).slice(0, 400);
+        }
+      } else {
+        const xr = await fetch(`https://steamcommunity.com/profiles/${steamId}/?xml=1`, {
+          headers: { accept: 'application/xml, text/xml' },
+        }).catch(() => null);
+        if (xr && xr.ok) {
+          const xml = await xr.text().catch(() => '');
+          const nm = xml.match(/<steamID><!\[CDATA\[([^\]]+)\]\]><\/steamID>/i);
+          const av = xml.match(/<avatarFull><!\[CDATA\[(https:\/\/[^\]]+)\]\]><\/avatarFull>/i);
+          if (nm && nm[1]) steamName = nm[1].trim().slice(0, 40);
+          if (av && av[1]) steamAvatar = av[1].trim().slice(0, 400);
+        }
+      }
+    } catch {
+      // No bloquear acceso si Steam community tarda o no responde perfil público
+    }
+
+    const displayName = steamName || `Steam_${steamId.slice(-6)}`;
+    const canonicalSub = await resolverSubCanonico(env.DB, {
+      provider: 'steam',
+      providerSub: steamId,
+      email: null,
+      name: displayName,
+      avatarUrl: steamAvatar,
+    });
+
+    try {
+      await env.DB
+        .prepare(
+          `INSERT INTO vants_links (auth0_sub, platform, platform_user_id, handle, avatar, verified, connected_at)
+           VALUES (?, 'steam', ?, ?, ?, 1, datetime('now'))
+           ON CONFLICT(auth0_sub, platform) DO UPDATE SET
+             platform_user_id = excluded.platform_user_id,
+             handle = excluded.handle,
+             avatar = COALESCE(excluded.avatar, vants_links.avatar),
+             verified = 1`,
+        )
+        .bind(canonicalSub, steamId, displayName, steamAvatar)
+        .run();
+    } catch {
+      // No bloquear el login si el esquema de prueba no tiene vants_links
+    }
+
+    const session = await crearSesion(env.DB, env, {
+      canonicalSub,
+      email: null,
+      name: displayName,
+      avatarUrl: steamAvatar,
+      userAgent: req.headers.get('user-agent') || '',
+      amr: ['steam_openid'],
     });
 
     if (st.native) {

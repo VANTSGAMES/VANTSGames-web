@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
-import { buildDiscordStartUrl } from "@/lib/vantsIdentity";
+import { buildDiscordStartUrl, buildSteamStartUrl } from "@/lib/vantsIdentity";
 import { Mark } from "./ui-vants";
 import { pub } from "@/lib/api";
 import { LOGIN_PROMPT_STORAGE_KEY, shouldShowLoginPrompt } from "@/lib/loginPrompt";
@@ -117,16 +117,16 @@ export function LoginGateOverlay() {
 
           <div className="grid gap-2.5">
             <a
-              href={buildDiscordStartUrl(path)}
-              className="ac-btn ac-discord w-full justify-center flex items-center gap-2.5"
-              data-testid="entry-login-discord"
+              href={buildSteamStartUrl(path)}
+              className="ac-btn ac-steam w-full justify-center flex items-center gap-2.5"
+              data-testid="entry-login-steam"
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0015.9 3l-.2.4c1.6.4 2.9 1 4.2 1.8a16.2 16.2 0 00-14 0c1.3-.8 2.7-1.5 4.2-1.8L9.9 3a19.7 19.7 0 00-4.4 1.4C2.8 8.3 2.1 12.1 2.4 15.8a19.9 19.9 0 005.5 2.8l1.1-1.8a12.9 12.9 0 01-1.9-.9l.5-.4a14.2 14.2 0 0011 0l.5.4c-.6.4-1.3.7-1.9.9l1.1 1.8a19.8 19.8 0 005.5-2.8c.4-4.3-.7-8-2.5-11.4zM9 13.6c-.9 0-1.6-.8-1.6-1.8S8.1 10 9 10s1.6.8 1.6 1.8-.7 1.8-1.6 1.8zm6 0c-.9 0-1.6-.8-1.6-1.8s.7-1.8 1.6-1.8 1.6.8 1.6 1.8-.7 1.8-1.6 1.8z" /></svg>
-              <span>Continuar con Discord</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-9.9 8.6l5.3 2.2a2.9 2.9 0 0 1 1.7-.5h.2l2.4-3.4v-.1a4 4 0 1 1 4 4h-.1l-3.4 2.4v.2a2.9 2.9 0 0 1-5.8.6L2.4 14.3A10 10 0 1 0 12 2zm-3.2 14.8a2.2 2.2 0 0 0 2.9-1.1 2.2 2.2 0 0 0-1.1-2.9l-1.3-.5a1.6 1.6 0 0 1 2.1.8 1.6 1.6 0 0 1-.8 2.1 1.6 1.6 0 0 1-1.6-.1l-.2.7zm7-6.1a2.7 2.7 0 1 0-2.7-2.7 2.7 2.7 0 0 0 2.7 2.7zm0-4.4a1.7 1.7 0 1 1-1.7 1.7 1.7 1.7 0 0 1 1.7-1.7z" /></svg>
+              <span>Continuar con Steam</span>
             </a>
             <button
               type="button"
-              className="btn btn-rojo w-full justify-center flex items-center gap-2.5"
+              className="ac-btn ac-google w-full justify-center flex items-center gap-2.5"
               disabled={signingIn}
               onClick={() => login()}
               data-testid="entry-login-google"
@@ -134,6 +134,22 @@ export function LoginGateOverlay() {
               <GoogleIcon />
               <span>{signingIn ? "Conectando con Google…" : "Continuar con Google"}</span>
             </button>
+            <a
+              href={buildDiscordStartUrl(path)}
+              className="ac-btn ac-discord w-full justify-center flex items-center gap-2.5"
+              data-testid="entry-login-discord"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0015.9 3l-.2.4c1.6.4 2.9 1 4.2 1.8a16.2 16.2 0 00-14 0c1.3-.8 2.7-1.5 4.2-1.8L9.9 3a19.7 19.7 0 00-4.4 1.4C2.8 8.3 2.1 12.1 2.4 15.8a19.9 19.9 0 005.5 2.8l1.1-1.8a12.9 12.9 0 01-1.9-.9l.5-.4a14.2 14.2 0 0011 0l.5.4c-.6.4-1.3.7-1.9.9l1.1 1.8a19.8 19.8 0 005.5-2.8c.4-4.3-.7-8-2.5-11.4zM9 13.6c-.9 0-1.6-.8-1.6-1.8S8.1 10 9 10s1.6.8 1.6 1.8-.7 1.8-1.6 1.8zm6 0c-.9 0-1.6-.8-1.6-1.8s.7-1.8 1.6-1.8 1.6.8 1.6 1.8-.7 1.8-1.6 1.8z" /></svg>
+              <span>Continuar con Discord</span>
+            </a>
+            <Link
+              href="/entrar"
+              className="ac-btn ac-primary-btn w-full justify-center"
+              onClick={cerrarVisitante}
+              data-testid="entry-login-email"
+            >
+              Entrar con código al correo
+            </Link>
           </div>
 
           {authError && (

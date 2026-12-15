@@ -55,6 +55,13 @@ export function buildDiscordStartUrl(returnTo?: string | null, authOrigin = ""):
   return `${base}/auth/discord/start?returnTo=${encodeURIComponent(next)}`;
 }
 
+/** Construye la URL first-party que inicia el inicio de sesión con Steam OpenID 2.0 en VANTS Identity. */
+export function buildSteamStartUrl(returnTo?: string | null, authOrigin = ""): string {
+  const base = String(authOrigin || "").trim().replace(/\/+$/, "");
+  const next = safeAuthReturnTo(returnTo);
+  return `${base}/auth/steam/start?returnTo=${encodeURIComponent(next)}`;
+}
+
 /** Traduce los códigos `?auth_error=` del callback /auth/google/callback a mensajes legibles. */
 export function formatVantsAuthError(code?: string | null): string | null {
   const c = String(code || "").trim();
@@ -67,6 +74,15 @@ export function formatVantsAuthError(code?: string | null): string | null {
   }
   if (c === "discord_no_configurado") {
     return "El inicio de sesión con Discord está temporalmente no disponible. Inténtalo más tarde.";
+  }
+  if (c === "steam_cancelado") {
+    return "Se canceló el inicio de sesión con Steam antes de completarlo.";
+  }
+  if (c === "steam_invalido" || c === "steam_no_verificado") {
+    return "No se pudo validar tu cuenta con Steam. Inténtalo de nuevo en unos segundos.";
+  }
+  if (c === "steam_no_configurado") {
+    return "El inicio de sesión con Steam está temporalmente no disponible. Inténtalo más tarde.";
   }
   if (c === "access_denied") {
     return "Se canceló el inicio de sesión con Google antes de completarlo.";
