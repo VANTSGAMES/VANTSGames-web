@@ -1,5 +1,5 @@
 /* /inventario (diseño «Inventory & Schedule»). */
-.iv { --iv-rojo: #ff4655; --iv-cian: #2ee6d6; --iv-oro: #f5a524; --iv-morado: #a66bff; padding-top: 24px; padding-bottom: 40px; }
+.iv { --iv-rojo: #ff4655; --iv-cian: #2ee6d6; --iv-oro: #f5a524; --iv-morado: #a66bff; padding-top: 10px; padding-bottom: 40px; }
 .iv-secciones { display: inline-flex; gap: 6px; padding: 6px; border-radius: 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.06); overflow-x: auto; max-width: 100%; scrollbar-width: none; }
 .iv-sec { padding: 10px 22px; border-radius: 10px; color: #6b7682; font-weight: 800; text-transform: uppercase; white-space: nowrap; font-size: 0.95rem; }
 .iv-sec:hover { color: #fff; } .iv-sec.on { color: #fff; background: rgba(255,255,255,0.08); }

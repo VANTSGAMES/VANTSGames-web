@@ -1,5 +1,5 @@
 /* /mi-equipo (diseño «My Team»). */
-.me { --me-rojo: #ff4655; --me-cian: #2ee6d6; padding-top: 28px; padding-bottom: 40px; }
+.me { --me-rojo: #ff4655; --me-cian: #2ee6d6; padding-top: 10px; padding-bottom: 40px; }
 .me-arriba { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .me-secciones, .me-selector { display: flex; gap: 4px; padding: 6px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .me-sec, .me-sel { padding: 10px 20px; border-radius: 10px; color: #7d8794; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.85rem; white-space: nowrap; }

@@ -1,5 +1,5 @@
 /* Cabecera de /ligas (diseño «Leagues & Tournaments»). */
-.lg { --lg-rojo: #ff4655; --lg-cian: #2ee6d6; --lg-oro: #f5c044; padding-top: 28px; padding-bottom: 28px; }
+.lg { --lg-rojo: #ff4655; --lg-cian: #2ee6d6; --lg-oro: #f5c044; padding-top: 10px; padding-bottom: 28px; }
 .lg-secciones, .lg-juegos { display: flex; gap: 4px; padding: 6px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); width: fit-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .lg-sec, .lg-juego { padding: 10px 20px; border-radius: 10px; color: #7d8794; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.85rem; white-space: nowrap; }
 .lg-sec:hover, .lg-juego:hover { color: #fff; }

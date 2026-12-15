@@ -34,7 +34,7 @@ export function Wordmark() {
 
 export function PageHead({ eyebrow, title, lead, actions }: { eyebrow: string; title: ReactNode; lead?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="wrap pt-12 pb-8 md:pt-16 md:pb-10 reveal">
+    <header className="wrap pt-4 pb-6 md:pt-5 md:pb-7 reveal">
       <div className="eyebrow mb-4">{eyebrow}</div>
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div className="min-w-0">

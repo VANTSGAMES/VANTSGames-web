@@ -419,7 +419,7 @@ export function PerfilPublicoPagina() {
   };
 
   return (
-    <div className="wrap pt-6 pb-20 grid gap-6" data-testid="perfil-publico-nuevo">
+    <div className="wrap pt-3 pb-20 grid gap-6" data-testid="perfil-publico-nuevo">
       {/* Cabecera moderna estilo ficha competitiva */}
       <header className="rounded-2xl overflow-hidden border border-white/[0.08] bg-[#111114] shadow-2xl">
         <div className="relative overflow-hidden h-44 sm:h-52">

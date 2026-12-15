@@ -84,7 +84,7 @@ export default function Clasificacion() {
   const principal = (f: Fila) => (tabla === "valorant" ? f.sub : String(f.cols[0]));
 
   return (
-    <div className="wrap pn-wrap pt-8 pb-16 cl" data-testid="clasificacion">
+    <div className="wrap pn-wrap pt-3 pb-16 cl" data-testid="clasificacion">
       <nav className="hp-modos" aria-label="Secciones">
         <span className="hp-modo on" aria-current="page">Clasificación y logros</span>
         <Link href="/resumen" className="hp-modo">Resumen</Link>

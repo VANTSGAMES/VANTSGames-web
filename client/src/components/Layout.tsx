@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRol } from "@/lib/rol";
 import { Link, useLocation } from "wouter";
-import { NAV_INVITADO, NAV_SUPERIOR, PERFIL_LINKS, SITE_SEARCH_LINKS } from "@/lib/nav";
+import { NAV_INVITADO, PERFIL_LINKS, SITE_SEARCH_LINKS } from "@/lib/nav";
 import { JUEGOS } from "@/lib/juegos";
 import { useRangoVants } from "@/lib/panel";
 import { PREVIA_SIN_LOGIN } from "@/lib/previa";
@@ -543,28 +543,7 @@ export function Header({
             </button>
           ) : null}
         </div>
-        {autenticado ? (
-          <nav className="hidden lg:flex pv-top-nav" aria-label="Interfaces principales" data-testid="nav-superior-auth">
-            {NAV_SUPERIOR.map((l) => {
-              const activo = l.to === "/" ? path === "/"
-                : l.to === "/resumen" ? path === "/resumen" || path === "/track" || path.startsWith("/track/") || path === "/perfil/partidas" || path === "/clasificacion"
-                : l.to === "/recargar" ? path === "/recargar" || path === "/inventario" || path === "/transacciones"
-                : l.to === "/mi-equipo" ? path === "/mi-equipo" || path.startsWith("/mi-equipo/") || path === "/equipos"
-                : esActivo(path, l.to);
-              return (
-                <Link
-                  key={l.to}
-                  href={l.to}
-                  className={"pv-top-pill" + (activo ? " activo" : "")}
-                  aria-current={activo ? "page" : undefined}
-                  data-testid={"nav-top-" + (l.to === "/" ? "inicio" : l.to.slice(1).replace(/\//g, "-"))}
-                >
-                  {l.label}
-                </Link>
-              );
-            })}
-          </nav>
-        ) : (
+        {!autenticado ? (
           <nav className="hidden lg:flex mx-auto pv-top-nav" aria-label="Principal">
             {NAV_INVITADO.map((l) => (
               <Link
@@ -577,7 +556,7 @@ export function Header({
               </Link>
             ))}
           </nav>
-        )}
+        ) : null}
         <div className="ml-auto flex items-center gap-2 shrink-0">
           <EnlaceControl />
           <AccountButton />
