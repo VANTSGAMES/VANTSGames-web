@@ -18,15 +18,6 @@ interface Partida {
 }
 interface DatosValorant { fuente?: string; riot?: string | null; partidas?: Partida[] }
 
-const ICONO_MODO: Record<string, string> = { competitivo: "m-competitivo", normal: "m-unrated", dm: "m-deathmatch", spike: "m-spikerush", escalada: "m-escalada" };
-const MODOS: { k: string; t: string; colas: string[] | null }[] = [
-  { k: "todas", t: "Todas", colas: null },
-  { k: "competitivo", t: "Competitivo", colas: ["competitive"] },
-  { k: "normal", t: "Sin clasificar", colas: ["unrated"] },
-  { k: "dm", t: "Deathmatch", colas: ["deathmatch", "hurm"] },
-  { k: "spike", t: "Spike Rush", colas: ["spikerush"] },
-  { k: "escalada", t: "Escalada", colas: ["ggteam"] },
-];
 const NOMBRE_COLA: Record<string, string> = {
   competitive: "Competitivo", unrated: "Sin clasificar", deathmatch: "Deathmatch", hurm: "Duelo por equipos",
   spikerush: "Spike Rush", ggteam: "Escalada", swiftplay: "Swiftplay", premier: "Premier", onefa: "Réplica", snowball: "Guerra de bolas",
@@ -63,7 +54,6 @@ export default function HistorialPartidas() {
   const q = useApi<{ valorant?: DatosValorant }>("/int/valorant", { auth: true });
   const [cat, setCat] = useState<Catalogo>({ agentes: [], armas: [], mapas: [] });
   useEffect(() => { void cargarCatalogo().then(setCat); }, []);
-  const [modo, setModo] = useState("todas");
   const [fAgente, setFAgente] = useState("");
   const [fMapa, setFMapa] = useState("");
 
@@ -72,8 +62,7 @@ export default function HistorialPartidas() {
   const mapaCat = (n: string | null) => (n ? cat.mapas.find((m) => clave(m.nombre) === clave(n)) : undefined);
   const opcionesAgente = useMemo(() => Array.from(new Set(todas.map((p) => p.agente).filter(Boolean) as string[])).sort(), [todas]);
   const opcionesMapa = useMemo(() => Array.from(new Set(todas.map((p) => p.mapa).filter(Boolean) as string[])).sort(), [todas]);
-  const colas = MODOS.find((m) => m.k === modo)?.colas ?? null;
-  const lista = todas.filter((p) => (!colas || colas.includes(p.cola || "")) && (!fAgente || p.agente === fAgente) && (!fMapa || p.mapa === fMapa));
+  const lista = todas.filter((p) => (!fAgente || p.agente === fAgente) && (!fMapa || p.mapa === fMapa));
 
   const v = lista.filter((p) => p.victoria).length;
   const d = lista.filter((p) => !p.victoria && !p.empate).length;
@@ -90,12 +79,6 @@ export default function HistorialPartidas() {
 
   return (
     <div className="wrap pn-wrap pt-8 pb-16" data-testid="historial-partidas">
-      <nav className="hp-modos" aria-label="Modo de juego">
-        {MODOS.map((x) => (
-          <button key={x.k} type="button" className={"hp-modo" + (modo === x.k ? " on" : "")} aria-pressed={modo === x.k} onClick={() => setModo(x.k)}>{ICONO_MODO[x.k] && <Ico n={ICONO_MODO[x.k]} className="hp-modo-ico" />}{x.t}</button>
-        ))}
-      </nav>
-
       <div className="hp-cab">
         <h1 className="hp-titulo"><Ico n="t-historial" className="vi-titulo" />Historial de partidas</h1>
         <span className="hp-chip">{todas.length ? `Últimas ${todas.length} partidas leídas de Riot` : "VALORANT"}</span>
@@ -113,7 +96,7 @@ export default function HistorialPartidas() {
 
       <div className="hp-grid">
         <section className="pn-caja hp-resumen">
-          <div className="hp-caja-cab"><h2>Resumen</h2><small>{MODOS.find((x) => x.k === modo)?.t}</small></div>
+          <div className="hp-caja-cab"><h2>Resumen</h2><small>Todas las partidas</small></div>
           <div className="hp-resumen-top">
             <Anillo pct={winRate} />
             <div className="hp-kpis">
