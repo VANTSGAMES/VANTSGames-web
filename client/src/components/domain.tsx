@@ -1,12 +1,9 @@
 import { Link } from "wouter";
 import type { Match, Team, Tournament, PtPlayer, YtVideo, Stream } from "@/lib/api";
 import { assetUrl, pub } from "@/lib/api";
-import { JUEGOS } from "@/lib/juegos";
+import { obtenerArteTorneo } from "@/lib/juegoArte";
 import { dinero, fecha, gameLabel, hace, hora } from "@/lib/format";
 import { AvatarImg, GameTag, Initials, VANTS_LOGO_PNG } from "./ui-vants";
-
-/** Portada de cada juego del circuito para el banner de las tarjetas. */
-const JUEGO_IMG: Record<string, string> = Object.fromEntries(JUEGOS.filter((j) => j.img).map((j) => [j.slug, j.img as string]));
 
 const ESTADO_T: Record<string, { l: string; c: string }> = {
   upcoming: { l: "Próximo", c: "tag" },
@@ -18,10 +15,15 @@ const ESTADO_T: Record<string, { l: string; c: string }> = {
 export function TournamentRow({ t }: { t: Tournament }) {
   const e = ESTADO_T[t.estado] || { l: t.estado, c: "tag" };
   const premio = t.prize ? dinero(t.prize.value, t.prize.currency) : null;
+  const arte = obtenerArteTorneo(t, "card");
   return (
     <Link href={"/torneos/" + t.slug} className="row grid-cols-[1fr_auto] md:grid-cols-[2.2fr_1fr_1fr_1fr_auto]" data-testid={"row-torneo-" + t.slug}>
       <div className="min-w-0 flex items-center gap-3">
-        {t.logo_url ? <img src={assetUrl(t.logo_url)!} alt="" width={44} height={44} className="chamfer object-cover" style={{ width: 44, height: 44 }} loading="lazy" /> : <Initials name={t.nombre} size={44} />}
+        {t.logo_url ? (
+          <img src={assetUrl(t.logo_url)!} alt="" width={44} height={44} className="chamfer object-cover" style={{ width: 44, height: 44 }} loading="lazy" />
+        ) : (
+          <img src={pub(arte.src)} alt={arte.alt} width={44} height={44} className="chamfer object-cover" style={{ width: 44, height: 44, objectPosition: arte.objectPosition }} loading="lazy" />
+        )}
         <div className="min-w-0">
           <div className="d-3 truncate">{t.nombre}</div>
           <div className="flex flex-wrap gap-1.5 mt-1">
@@ -40,17 +42,27 @@ export function TournamentRow({ t }: { t: Tournament }) {
   );
 }
 
-/** Tarjeta de torneo (v5): portada del juego, estadísticas con región/globo y botón Inscribirse. */
+/** Tarjeta de torneo (v5): arte curado del juego exacto, estadísticas con región y botón Inscribirse. */
 export function TorneoCard({ t }: { t: Tournament }) {
   const e = ESTADO_T[t.estado] || { l: t.estado, c: "tag" };
   const premio = t.prize && t.prize.value > 0 ? dinero(t.prize.value, t.prize.currency) : null;
-  const img = JUEGO_IMG[t.game?.slug || ""];
+  const arte = obtenerArteTorneo(t, "card");
   const finalizado = t.estado === "archive" || t.estado === "finished";
   const regionLabel = (t.region || "LATAM").trim();
   return (
-    <Link href={"/torneos/" + t.slug} className={"v5-torneo-card" + (t.estado === "ongoing" || t.estado === "live" ? " vivo" : "")} data-testid={"row-torneo-" + t.slug}>
+    <Link
+      href={"/torneos/" + t.slug}
+      className={"v5-torneo-card" + (t.estado === "ongoing" || t.estado === "live" ? " vivo" : "")}
+      data-testid={"row-torneo-" + t.slug}
+      data-juego-arte={arte.tema.slug}
+    >
       <div className="v5-torneo-banner">
-        {img ? <img src={pub(img)} alt="" loading="lazy" /> : <img src={pub("img/patrocinadores-arena.jpg")} alt="" loading="lazy" />}
+        <img
+          src={pub(arte.src)}
+          alt={arte.alt}
+          loading="lazy"
+          style={{ objectPosition: arte.objectPosition }}
+        />
         <div className="v5-torneo-scrim" aria-hidden="true" />
         <div className="v5-torneo-badges">
           <GameTag g={t.game} />
@@ -69,7 +81,7 @@ export function TorneoCard({ t }: { t: Tournament }) {
       </div>
 
       <div className="v5-torneo-body">
-        <div className="v5-torneo-logo">
+        <div className="v5-torneo-logo" style={{ borderColor: arte.tema.accentBorder }}>
           {t.logo_url ? (
             <img src={assetUrl(t.logo_url)!} alt="" width={42} height={42} loading="lazy" />
           ) : (

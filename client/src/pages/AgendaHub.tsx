@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { Ico } from "@/components/Ico";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
-import { type Paged, type Tournament, type Match } from "@/lib/api";
+import { pub, type Paged, type Tournament, type Match } from "@/lib/api";
 import { dinero } from "@/lib/format";
 import { JUEGO_POR_SLUG } from "@/lib/juegos";
+import { obtenerArteTorneo } from "@/lib/juegoArte";
 import "./agenda-hub.css";
 
 /**
@@ -132,13 +133,22 @@ export function AgendaHub() {
           <section className="ag-caja">
             <div className="ag-caja-cab"><h2 className="ag-h3">Torneos activos</h2><Link href="/torneos">Ver torneos →</Link></div>
             <div className="ag-torneos">
-              {torneos.slice(0, 3).map((t) => (
-                <Link key={t.slug} href={"/torneos/" + t.slug} className="ag-torneo" data-testid="torneo-agenda">
-                  <Ico n={t.estado === "ongoing" ? "live" : "copa-plata"} />
-                  <div><b>{t.nombre}</b><span>{t.max_teams ? `${t.max_teams} equipos · ` : ""}{t.estado === "ongoing" ? <em className="vivo">En juego</em> : <em>Inscripción abierta</em>}</span></div>
-                  {t.estado === "ongoing" && <i className="ag-punto" aria-hidden />}
-                </Link>
-              ))}
+              {torneos.slice(0, 3).map((t) => {
+                const arteT = obtenerArteTorneo(t, "card");
+                return (
+                  <Link key={t.slug} href={"/torneos/" + t.slug} className="ag-torneo" data-testid="torneo-agenda" data-juego-arte={arteT.tema.slug}>
+                    <img
+                      src={pub(arteT.src)}
+                      alt={arteT.alt}
+                      className="ag-torneo-thumb"
+                      style={{ objectPosition: arteT.objectPosition, borderColor: arteT.tema.accentBorder }}
+                      loading="lazy"
+                    />
+                    <div><b>{t.nombre}</b><span>{t.max_teams ? `${t.max_teams} equipos · ` : ""}{t.estado === "ongoing" ? <em className="vivo">En juego</em> : <em>Inscripción abierta</em>}</span></div>
+                    {t.estado === "ongoing" && <i className="ag-punto" aria-hidden />}
+                  </Link>
+                );
+              })}
               {!torneos.length && <p className="ag-vacio">{tCurso.isLoading || tProx.isLoading ? "Cargando…" : "No hay torneos abiertos ahora mismo."}</p>}
               <button type="button" className="ag-recordar" disabled={!dest?.empieza_at || dest.estado === "live"} onClick={() => dest && descargarIcs(dest, tDest?.nombre || nombreTorneo(dest))} data-testid="recordatorio">
                 <b>Añadir al calendario</b>

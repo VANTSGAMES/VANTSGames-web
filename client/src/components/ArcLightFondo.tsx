@@ -22,14 +22,13 @@ class ArcLightBoundary extends Component<BoundaryProps, BoundaryState> {
   }
 }
 
-function ArcLightFallback() {
+function ArcLightFallback({ color = "#ff0d2e" }: { color?: string }) {
   return (
     <div
       style={{
         width: "100%",
         height: "100%",
-        background:
-          "radial-gradient(68% 58% at 50% 8%, rgba(255, 13, 46, 0.28), transparent 72%), radial-gradient(45% 40% at 85% 30%, rgba(20, 241, 201, 0.12), transparent 65%), #0a0a0b",
+        background: `radial-gradient(68% 58% at 50% 8%, ${color}45, transparent 72%), radial-gradient(45% 40% at 85% 30%, rgba(20, 241, 201, 0.12), transparent 65%), #0a0a0b`,
       }}
     />
   );
@@ -37,9 +36,9 @@ function ArcLightFallback() {
 
 /**
  * Fondo interactivo oficial de Hyperiux Vault (`arc-light`) adaptado a vants.cc:
- * arco fluido en #ff0d2e sobre #0a0a0b que reacciona al puntero como tinta en agua.
+ * arco fluido sobre #0a0a0b que reacciona al puntero y adapta su color al juego activo.
  */
-export function ArcLightFondo() {
+export function ArcLightFondo({ color = "#ff0d2e" }: { color?: string }) {
   return (
     <div
       data-testid="home-arclight"
@@ -52,10 +51,10 @@ export function ArcLightFondo() {
         overflow: "hidden",
       }}
     >
-      <ArcLightBoundary fallback={<ArcLightFallback />}>
+      <ArcLightBoundary fallback={<ArcLightFallback color={color} />}>
         <ArcLight
           backgroundColor="#0a0a0b"
-          color="#ff0d2e"
+          color={color}
           saturation={1.25}
           intensity={1.15}
           softness={0.95}

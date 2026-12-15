@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   Award,
   CheckCircle2,
@@ -9,29 +12,42 @@ import {
   Crown,
   Eye,
   Film,
+  Flame,
+  Gamepad2,
   Play,
   Radio,
   RotateCcw,
   Shield,
+  Sparkles,
   Swords,
   Trophy,
   User,
   Zap,
 } from "lucide-react";
-import { pub } from "@/lib/api";
+import { pub, type Paged, type Tournament } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { useAuth } from "@/lib/auth";
 import { PREVIA_SIN_LOGIN } from "@/lib/previa";
 import { useRangoVants } from "@/lib/panel";
 import { JUEGOS } from "@/lib/juegos";
+import {
+  JUEGOS_PRINCIPALES_CIRCUITO,
+  obtenerTemaJuego,
+  resolverSlugJuego,
+  type JuegoDestacadoSlug,
+} from "@/lib/juegoArte";
 import { AvatarImg } from "@/components/ui-vants";
+import { TorneoCard } from "@/components/domain";
 import { BanderaPais } from "@/components/BanderaPais";
 import { useDirectosLive } from "@/components/DirectosLive";
 import { buildEmbedUrl } from "@/lib/liveStreams";
 import { ArcLightFondo } from "@/components/ArcLightFondo";
+import { JuegoShaderFondo } from "@/components/JuegoShaderFondo";
 import ImagePixelReveal, { type ImagePixelRevealHandle } from "@/components/effects/image-pixel-reveal";
 import { normalizeCountryCode, DEFAULT_COUNTRY_CODE } from "@/lib/playerProfileMeta";
 import type { FilaFaceit, FilaXp } from "./Vants";
+
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 /* ============================================================
    Inicio VANTS · Dual Mode (estilo FACEIT + VANTS)
@@ -549,18 +565,150 @@ function PortadaInvitado() {
 
 /* ============================================================
    2. DASHBOARD COMPETITIVO CON SESIÓN INICIADA
+      - Selector de circuito por juego (Todos · VALORANT · CS2 · Fortnite)
+      - Arte exacto de cada juego en modos, torneos activos y arenas
+      - Hyperiux (ArcLight en hero + ImagePixelReveal en vitrina)
+      - Shaders WebGPU (JuegoShaderFondo) separado del hero
+      - GSAP + ScrollTrigger (solo transform y opacity)
    ============================================================ */
+type FiltroCircuito = "todos" | JuegoDestacadoSlug;
+
+const FILTROS_CIRCUITO: readonly { id: FiltroCircuito; label: string; tag: string }[] = [
+  { id: "todos", label: "Circuito completo", tag: "ALL" },
+  { id: "valorant", label: "VALORANT", tag: "5V5" },
+  { id: "cs2", label: "CS2", tag: "FACEIT" },
+  { id: "fortnite", label: "Fortnite", tag: "BR" },
+] as const;
+
+function leerJuegoInicial(): FiltroCircuito {
+  if (typeof window === "undefined") return "todos";
+  try {
+    const saved = localStorage.getItem("vants_home_juego");
+    if (saved === "valorant" || saved === "cs2" || saved === "fortnite" || saved === "todos") {
+      return saved;
+    }
+  } catch {
+    // Sin localStorage
+  }
+  return "todos";
+}
+
 function DashboardInicio() {
   const { estado: rangoUsuario } = useRangoVants();
   const { liveChannels, liveCount } = useDirectosLive();
   const rk = useApi<{ faceit: FilaFaceit[]; xp: FilaXp[] }>("/int/ranking", { refetchMs: 120_000 });
+  const rv = useApi<{ jugadores: ValoRankRow[] }>("/int/valorant/ranking", { refetchMs: 120_000 });
+  const tCurso = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=ongoing&pag=1&porPagina=24");
+  const tProx = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=upcoming&pag=1&porPagina=24");
 
+  const [juegoActivo, setJuegoActivo] = useState<FiltroCircuito>(leerJuegoInicial);
+  const [vitrinaJuego, setVitrinaJuego] = useState<JuegoDestacadoSlug>("valorant");
+  const [vitrinaIdx, setVitrinaIdx] = useState(0);
   const [streamIdx, setStreamIdx] = useState(0);
   const [playStream, setPlayStream] = useState(false);
+
+  const pageRef = useRef<HTMLDivElement>(null);
   const postRevealRef = useRef<ImagePixelRevealHandle>(null);
 
+  const seleccionarJuego = (next: FiltroCircuito) => {
+    setJuegoActivo(next);
+    if (next !== "todos") {
+      setVitrinaJuego(next);
+      setVitrinaIdx(0);
+    }
+    try {
+      localStorage.setItem("vants_home_juego", next);
+    } catch {
+      // Sin localStorage
+    }
+  };
+
+  const temaHero = useMemo(
+    () => obtenerTemaJuego(juegoActivo === "todos" ? null : juegoActivo),
+    [juegoActivo],
+  );
+  const temaVitrina = useMemo(() => obtenerTemaJuego(vitrinaJuego), [vitrinaJuego]);
+  const piezaVitrina = temaVitrina.galeria[vitrinaIdx % temaVitrina.galeria.length] || temaVitrina.banner;
+
+  const torneosActivos = useMemo(() => {
+    const enCurso = (tCurso.data?.data?.items || []).filter((t) => !t.is_demo);
+    const proximos = (tProx.data?.data?.items || []).filter((t) => !t.is_demo);
+    const vistos = new Set<string>();
+    const lista: Tournament[] = [];
+    for (const item of [...enCurso, ...proximos]) {
+      if (vistos.has(item.slug)) continue;
+      vistos.add(item.slug);
+      lista.push(item);
+    }
+    return lista;
+  }, [tCurso.data, tProx.data]);
+
+  const conteosArena = useMemo(() => {
+    const counts: Record<JuegoDestacadoSlug, number> = { valorant: 0, cs2: 0, fortnite: 0 };
+    for (const t of torneosActivos) {
+      const slug = resolverSlugJuego(t.game?.slug, `${t.game?.nombre || ""} ${t.nombre}`);
+      if (slug === "valorant" || slug === "cs2" || slug === "fortnite") {
+        counts[slug] += 1;
+      }
+    }
+    return counts;
+  }, [torneosActivos]);
+
+  const torneosFiltrados = useMemo(() => {
+    if (juegoActivo === "todos") return torneosActivos.slice(0, 6);
+    return torneosActivos
+      .filter((t) => resolverSlugJuego(t.game?.slug, `${t.game?.nombre || ""} ${t.nombre}`) === juegoActivo)
+      .slice(0, 6);
+  }, [torneosActivos, juegoActivo]);
+
+  useGSAP(
+    () => {
+      const reduced =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+      if (reduced) return;
+
+      gsap.from(".vf-hero-stagger", {
+        y: 16,
+        opacity: 0,
+        duration: 0.55,
+        stagger: 0.07,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+      });
+
+      gsap.from(".vf-mode-card", {
+        y: 22,
+        opacity: 0,
+        duration: 0.6,
+        stagger: 0.09,
+        delay: 0.12,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+      });
+
+      gsap.utils.toArray<HTMLElement>(".vf-scroll-reveal").forEach((section) => {
+        gsap.from(section, {
+          y: 24,
+          opacity: 0,
+          duration: 0.6,
+          ease: "power2.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: section,
+            start: "top 88%",
+            once: true,
+          },
+        });
+      });
+    },
+    { scope: pageRef },
+  );
+
   useEffect(() => {
-    const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     if (reduced) {
       postRevealRef.current?.setProgress(1);
       return;
@@ -568,9 +716,9 @@ function DashboardInicio() {
     const timer = window.setTimeout(() => {
       postRevealRef.current?.setProgress(0);
       postRevealRef.current?.play();
-    }, 260);
+    }, 180);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [piezaVitrina.src]);
 
   useEffect(() => {
     if (streamIdx >= liveChannels.length && liveChannels.length > 0) {
@@ -580,17 +728,33 @@ function DashboardInicio() {
   }, [liveChannels.length, streamIdx]);
 
   const top5: TopRow[] = useMemo(() => {
-    const faceit = (rk.data?.faceit || []).slice(0, 5);
-    if (faceit.length > 0) {
-      return faceit.map((f, i) => ({
-        pos: f.pos || i + 1,
-        pid: f.pid || null,
-        nick: f.vants || f.nick,
-        avatar: f.avatar,
-        pais: normalizeCountryCode(f.pais) || DEFAULT_COUNTRY_CODE,
-        nivel: f.nivel != null ? `Nv. ${f.nivel}` : "FACEIT",
-        puntos: f.elo != null ? f.elo.toLocaleString("es-VE") : "—",
-      }));
+    if (juegoActivo === "valorant") {
+      const valo = (rv.data?.jugadores || []).slice(0, 5);
+      if (valo.length > 0) {
+        return valo.map((v, i) => ({
+          pos: i + 1,
+          pid: v.pid,
+          nick: v.nick,
+          avatar: v.avatar,
+          pais: DEFAULT_COUNTRY_CODE,
+          nivel: v.tier || "VALORANT",
+          puntos: v.region ? v.region.toUpperCase() : "LATAM",
+        }));
+      }
+    }
+    if (juegoActivo !== "fortnite") {
+      const faceit = (rk.data?.faceit || []).slice(0, 5);
+      if (faceit.length > 0) {
+        return faceit.map((f, i) => ({
+          pos: f.pos || i + 1,
+          pid: f.pid || null,
+          nick: f.vants || f.nick,
+          avatar: f.avatar,
+          pais: normalizeCountryCode(f.pais) || DEFAULT_COUNTRY_CODE,
+          nivel: f.nivel != null ? `Nv. ${f.nivel}` : "FACEIT",
+          puntos: f.elo != null ? f.elo.toLocaleString("es-VE") : "—",
+        }));
+      }
     }
     const xp = (rk.data?.xp || []).slice(0, 5);
     return xp.map((x, i) => ({
@@ -602,9 +766,21 @@ function DashboardInicio() {
       nivel: x.fundador ? "Fundador" : "VANTS",
       puntos: `${x.xp.toLocaleString("es-VE")} XP`,
     }));
-  }, [rk.data]);
+  }, [juegoActivo, rk.data, rv.data]);
 
-  const usaFaceit = (rk.data?.faceit?.length || 0) > 0;
+  const etiquetaTabla =
+    juegoActivo === "valorant" && (rv.data?.jugadores?.length || 0) > 0
+      ? "VALORANT · LATAM"
+      : juegoActivo !== "fortnite" && (rk.data?.faceit?.length || 0) > 0
+        ? "FACEIT CS2 · LATAM"
+        : "XP VANTS · LATAM";
+  const colPuntos =
+    juegoActivo === "valorant" && (rv.data?.jugadores?.length || 0) > 0
+      ? "Región"
+      : juegoActivo !== "fortnite" && (rk.data?.faceit?.length || 0) > 0
+        ? "Elo"
+        : "XP";
+
   const activeStream = liveChannels.length > 0 ? liveChannels[streamIdx % liveChannels.length] : null;
   const hostname = typeof window !== "undefined" ? window.location.hostname : "localhost";
 
@@ -619,15 +795,29 @@ function DashboardInicio() {
     postRevealRef.current?.play();
   };
 
+  const torneosHref = juegoActivo === "todos" ? "/torneos" : `/torneos?juego=${juegoActivo}`;
+  const crearHref = juegoActivo === "todos" ? "/torneos/crear" : `/torneos/crear?juego=${juegoActivo}`;
+  const bannerHeroArt = juegoActivo === "todos" ? obtenerTemaJuego("cs2").banner : temaHero.banner;
+
   return (
-    <div className="v6-page vf-home" data-testid="home-v6">
-      {/* 1. Banner promocional superior a todo ancho */}
+    <div ref={pageRef} className="v6-page vf-home" data-testid="home-v6" data-juego-activo={juegoActivo}>
+      {/* 1. Banner superior con Hyperiux ArcLight + arte del juego activo */}
       <section className="vf-banner" data-testid="home-hero">
-        <ArcLightFondo />
+        <ArcLightFondo color={temaHero.accent} />
+        <div
+          className="vf-banner-photo"
+          aria-hidden="true"
+          style={{
+            backgroundImage: `url(${pub(bannerHeroArt.src)})`,
+            backgroundPosition: bannerHeroArt.objectPosition,
+          }}
+        />
+        <div className="vf-banner-scrim" aria-hidden="true" />
+
         <div className="vf-banner-inner">
           <div className="vf-banner-copy">
-            <div className="vf-banner-kicker">
-              <span className="vf-dot" aria-hidden />
+            <div className="vf-banner-kicker vf-hero-stagger">
+              <span className="vf-dot" style={{ background: temaHero.accent, boxShadow: `0 0 10px ${temaHero.accent}` }} aria-hidden />
               <span>VANTS GAMES · TEMPORADA 4</span>
               {liveCount > 0 && (
                 <Link href="/en-vivo" className="vf-live-chip">
@@ -635,49 +825,103 @@ function DashboardInicio() {
                 </Link>
               )}
             </div>
-            <h1 className="vf-banner-title" data-testid="home-titular">
-              Mejora cada partida con <span className="vf-accent">VANTS Pro</span>
+
+            <h1 className="vf-banner-title vf-hero-stagger" data-testid="home-titular">
+              {juegoActivo === "todos" ? (
+                <>
+                  Mejora cada partida con <span className="vf-accent">VANTS Pro</span>
+                </>
+              ) : (
+                <>
+                  Circuito oficial de{" "}
+                  <span style={{ color: temaHero.accent }}>{temaHero.nombre}</span>
+                </>
+              )}
             </h1>
-            <p className="vf-banner-sub">
-              Juega torneos oficiales · Insignia PRO verificada · Obtén recompensas competitivas
+
+            <p className="vf-banner-sub vf-hero-stagger">
+              {juegoActivo === "todos"
+                ? "Torneos oficiales de VALORANT, CS2 y Fortnite · Insignia PRO verificada · Rankings LATAM en vivo"
+                : `${temaHero.subtitulo} · Brackets verificados, salas en vivo y recompensas competitivas`}
             </p>
-            <div className="vf-banner-actions">
+
+            {/* Selector rápido de juego del inicio autenticado */}
+            <div className="vf-game-switch vf-hero-stagger" role="tablist" aria-label="Cambiar juego del inicio" data-testid="home-game-switch">
+              {FILTROS_CIRCUITO.map((item) => {
+                const on = juegoActivo === item.id;
+                const itemTema = item.id === "todos" ? null : obtenerTemaJuego(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    onClick={() => seleccionarJuego(item.id)}
+                    className={"vf-game-pill" + (on ? " on" : "")}
+                    style={
+                      on && itemTema
+                        ? { borderColor: itemTema.accentBorder, background: itemTema.accentSoft }
+                        : undefined
+                    }
+                    data-testid={`home-filter-${item.id}`}
+                  >
+                    <span>{item.label}</span>
+                    <small>{item.tag}</small>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="vf-banner-actions vf-hero-stagger">
               <Link href="/membresias" className="vf-cta-primary" data-testid="hero-pro">
                 <Crown size={15} aria-hidden />
                 ACTUALIZAR AHORA
               </Link>
-              <Link href="/torneos" className="vf-cta-ghost" data-testid="hero-torneos">
+              <Link href={torneosHref} className="vf-cta-ghost" data-testid="hero-torneos">
                 <Swords size={15} aria-hidden />
-                Explorar torneos
+                {juegoActivo === "todos" ? "Explorar torneos" : `Torneos de ${temaHero.etiqueta}`}
               </Link>
             </div>
           </div>
 
-          <div className="vf-banner-art" aria-hidden="true">
-            <div className="vf-art-glow" />
-            <div className="vf-art-badge" data-testid="home-mascota">
+          {/* Tarjeta visual destacada del juego activo + emblema mascota */}
+          <div className="vf-banner-art vf-hero-stagger">
+            <div
+              className="vf-art-glow"
+              style={{
+                background: `radial-gradient(circle at center, ${temaHero.accent}42, transparent 68%)`,
+              }}
+            />
+            <div className="vf-hero-spotlight" style={{ borderColor: temaHero.accentBorder }}>
+              <img
+                src={pub(temaHero.destacado.src)}
+                alt={temaHero.destacado.alt}
+                style={{ objectPosition: temaHero.destacado.objectPosition }}
+                className="vf-hero-spotlight-img"
+              />
+              <div className="vf-hero-spotlight-foot">
+                <span className="vf-hero-spotlight-tag" style={{ color: temaHero.accent }}>
+                  {temaHero.etiqueta}
+                </span>
+                <strong>{temaHero.destacado.titulo}</strong>
+              </div>
+            </div>
+            <div className="vf-art-badge" data-testid="home-mascota" title="VANTS Games">
               <img
                 src={pub("img/mascota.webp")}
                 alt="Mascota oficial de VANTS"
-                width={96}
-                height={96}
+                width={64}
+                height={64}
                 className="vf-art-mascot"
               />
             </div>
-            <img
-              src={pub("img/home-trofeo.webp")}
-              alt=""
-              width={118}
-              height={140}
-              className="vf-art-trophy"
-            />
           </div>
         </div>
       </section>
 
       {/* Contenedor central */}
       <div className="vf-main">
-        {/* 2. Hub central: 3 modos verticales + Top 5 Rango */}
+        {/* 2. Hub central: 3 modos con arte del juego activo + Top 5 Rango */}
         <section className="vf-hub-card" aria-label="Centro competitivo" data-testid="home-hub">
           <div className="vf-hub-left">
             <div className="vf-status-bar">
@@ -694,27 +938,52 @@ function DashboardInicio() {
               </div>
               <div className="vf-status-pill">
                 <span className="vf-status-lbl">CIRCUITO</span>
-                <span className="vf-status-val vf-status-active">
-                  <Zap size={12} aria-hidden /> Temporada 4 · LATAM
+                <span className="vf-status-val vf-status-active" style={{ color: temaHero.accent }}>
+                  <Zap size={12} aria-hidden /> {juegoActivo === "todos" ? "Temporada 4 · LATAM" : `${temaHero.nombre} · S4`}
+                </span>
+              </div>
+              <div className="vf-status-pill">
+                <span className="vf-status-lbl">TORNEOS ABIERTOS</span>
+                <span className="vf-status-val">
+                  <Flame size={12} className="text-[#ff4d63]" aria-hidden />
+                  <span className="num">{torneosActivos.length}</span> activos
                 </span>
               </div>
             </div>
 
             <div className="vf-modes-grid">
-              {MODOS_PRINCIPALES.map(({ titulo, sub, detalle, to, Icon, testid }) => (
-                <Link key={to} href={to} className="vf-mode-card" data-testid={testid}>
-                  <div className="vf-mode-glow">
-                    <span className="vf-mode-emblem" aria-hidden>
-                      <Icon size={42} strokeWidth={1.75} />
-                    </span>
-                  </div>
-                  <div className="vf-mode-foot">
-                    <strong>{titulo}</strong>
-                    <span>{sub}</span>
-                    <small>{detalle}</small>
-                  </div>
-                </Link>
-              ))}
+              {MODOS_PRINCIPALES.map(({ titulo, sub, detalle, to, Icon, testid }, idx) => {
+                const pieza = temaHero.modos[idx] || temaHero.destacado;
+                const destino = to === "/torneos" && juegoActivo !== "todos" ? `/torneos?juego=${juegoActivo}` : to;
+                return (
+                  <Link key={to} href={destino} className="vf-mode-card" data-testid={testid}>
+                    <div className="vf-mode-media">
+                      <img
+                        src={pub(pieza.src)}
+                        alt={pieza.alt}
+                        loading="lazy"
+                        style={{ objectPosition: pieza.objectPosition }}
+                        className="vf-mode-img"
+                      />
+                      <div className="vf-mode-scrim" aria-hidden="true" />
+                      <span
+                        className="vf-mode-game-chip"
+                        style={{ borderColor: temaHero.accentBorder, color: "#fff" }}
+                      >
+                        {pieza.etiqueta}
+                      </span>
+                      <span className="vf-mode-emblem" aria-hidden>
+                        <Icon size={28} strokeWidth={1.8} />
+                      </span>
+                    </div>
+                    <div className="vf-mode-foot">
+                      <strong>{titulo}</strong>
+                      <span>{sub}</span>
+                      <small style={{ color: temaHero.accent }}>{detalle}</small>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </div>
 
@@ -722,9 +991,7 @@ function DashboardInicio() {
             <div className="vf-rank-head">
               <div>
                 <h2 className="vf-rank-title">Rango</h2>
-                <p className="vf-rank-sub">
-                  Top 5 · {usaFaceit ? "FACEIT CS2" : "XP VANTS"} · LATAM
-                </p>
+                <p className="vf-rank-sub">Top 5 · {etiquetaTabla}</p>
               </div>
               <Link href="/clasificacion" className="vf-rank-all">
                 VER TODO <ChevronRight size={14} aria-hidden />
@@ -736,9 +1003,9 @@ function DashboardInicio() {
                 <span role="columnheader">#</span>
                 <span role="columnheader">Jugador</span>
                 <span role="columnheader">Nivel</span>
-                <span role="columnheader" className="text-right">{usaFaceit ? "Elo" : "XP"}</span>
+                <span role="columnheader" className="text-right">{colPuntos}</span>
               </div>
-              {rk.isLoading ? (
+              {rk.isLoading && rv.isLoading ? (
                 <div className="vf-rank-empty">Cargando clasificación…</div>
               ) : top5.length === 0 ? (
                 <div className="vf-rank-empty">
@@ -772,158 +1039,354 @@ function DashboardInicio() {
           </div>
         </section>
 
-        {/* 3. Feed inferior en 3 columnas */}
-        <section className="vf-feed-grid" aria-label="Actividad del ecosistema">
-          <div className="vf-feed-col">
-            <div className="vf-feed-head">
-              <h2>Última publicación</h2>
-              <Link href="/comunidad" className="vf-feed-more">
-                Ver comunidad <ChevronRight size={13} aria-hidden />
+        {/* 3. Torneos activos en vivo con la imagen exacta de cada juego */}
+        <section className="vf-section vf-scroll-reveal" aria-label="Torneos activos del circuito" data-testid="home-torneos-activos">
+          <div className="vf-sec-top">
+            <div>
+              <span className="vf-sec-eyebrow">INSCRIPCIÓN EN VIVO · ARTE POR JUEGO</span>
+              <h2 className="vf-sec-title">
+                {juegoActivo === "todos"
+                  ? "Torneos activos del circuito"
+                  : `Torneos activos de ${temaHero.nombre}`}
+              </h2>
+            </div>
+            <div className="vf-sec-actions">
+              <Link href={crearHref} className="vf-mini-link">
+                Crear torneo
+              </Link>
+              <Link href={torneosHref} className="vf-feed-more">
+                Ver todos los torneos <ChevronRight size={14} aria-hidden />
               </Link>
             </div>
-            <article className="vf-post-card">
-              <div className="vf-post-author">
-                <span className="vf-post-mark" aria-hidden>V</span>
-                <div>
-                  <strong>VANTS GAMES</strong>
-                  <small>Temporada 4 · Destacado</small>
+          </div>
+
+          {tCurso.isLoading && tProx.isLoading ? (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {[0, 1, 2].map((n) => (
+                <div key={n} className="h-[290px] rounded-[14px] bg-white/[0.03] border border-white/[0.08] animate-pulse" />
+              ))}
+            </div>
+          ) : torneosFiltrados.length > 0 ? (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {torneosFiltrados.map((t) => (
+                <TorneoCard key={t.slug} t={t} />
+              ))}
+            </div>
+          ) : (
+            <div className="vf-empty-game-card" style={{ borderColor: temaHero.accentBorder }}>
+              <img
+                src={pub(temaHero.banner.src)}
+                alt={temaHero.banner.alt}
+                style={{ objectPosition: temaHero.banner.objectPosition }}
+                className="vf-empty-game-bg"
+                loading="lazy"
+              />
+              <div className="vf-empty-game-scrim" aria-hidden="true" />
+              <div className="vf-empty-game-body">
+                <span className="vf-sec-eyebrow" style={{ color: temaHero.accent }}>
+                  {temaHero.etiqueta} · PRÓXIMAMENTE
+                </span>
+                <h3>
+                  {juegoActivo === "todos"
+                    ? "Aún no hay torneos abiertos en el circuito"
+                    : `Aún no hay torneos abiertos de ${temaHero.nombre}`}
+                </h3>
+                <p>
+                  {juegoActivo === "todos"
+                    ? "Publica el primer torneo comunitario o vuelve pronto: los brackets oficiales aparecen aquí automáticamente."
+                    : `La arena de ${temaHero.nombre} está lista en VANTS. Publica el primer torneo comunitario o explora los brackets abiertos del circuito.`}
+                </p>
+                <div className="flex flex-wrap gap-2.5">
+                  <Link href={crearHref} className="vf-cta-primary">
+                    <Swords size={14} aria-hidden />
+                    {juegoActivo === "todos" ? "Crear torneo" : `Crear torneo de ${temaHero.etiqueta}`}
+                  </Link>
+                  {juegoActivo !== "todos" && (
+                    <button type="button" onClick={() => seleccionarJuego("todos")} className="vf-cta-ghost">
+                      Ver todos los juegos
+                    </button>
+                  )}
                 </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* 4. Tres arenas principales: VALORANT · CS2 · Fortnite */}
+        <section className="vf-section vf-scroll-reveal" aria-label="Arenas principales por juego" data-testid="home-arenas">
+          <div className="vf-sec-top">
+            <div>
+              <span className="vf-sec-eyebrow">ECOSISTEMA COMPETITIVO</span>
+              <h2 className="vf-sec-title">Arenas principales · VALORANT, CS2 y Fortnite</h2>
+            </div>
+            <Link href="/torneos" className="vf-feed-more">
+              Explorar circuito <ChevronRight size={14} aria-hidden />
+            </Link>
+          </div>
+
+          <div className="vf-arenas-grid">
+            {JUEGOS_PRINCIPALES_CIRCUITO.map((slug) => {
+              const tema = obtenerTemaJuego(slug);
+              const nActivos = conteosArena[slug];
+              const activo = juegoActivo === slug;
+              return (
+                <article
+                  key={slug}
+                  className={"vf-arena-card" + (activo ? " on" : "")}
+                  style={{ borderColor: activo ? tema.accentBorder : undefined }}
+                  data-testid={`arena-card-${slug}`}
+                >
+                  <div className="vf-arena-media">
+                    <img
+                      src={pub(tema.banner.src)}
+                      alt={tema.banner.alt}
+                      loading="lazy"
+                      style={{ objectPosition: tema.banner.objectPosition }}
+                    />
+                    <div className="vf-arena-scrim" aria-hidden="true" />
+                    <span className="vf-arena-badge" style={{ background: tema.accentSoft, borderColor: tema.accentBorder, color: "#fff" }}>
+                      <Gamepad2 size={12} style={{ color: tema.accent }} aria-hidden />
+                      {tema.etiqueta}
+                    </span>
+                    <span className="vf-arena-count num">
+                      {nActivos > 0 ? `${nActivos} ${nActivos === 1 ? "torneo" : "torneos"}` : "Arena lista"}
+                    </span>
+                  </div>
+                  <div className="vf-arena-body">
+                    <h3>{tema.nombre}</h3>
+                    <p>{tema.subtitulo}</p>
+                    <div className="vf-arena-actions">
+                      <Link href={`/torneos?juego=${slug}`} className="vf-arena-link" style={{ color: tema.accent }}>
+                        Ver torneos <ChevronRight size={14} aria-hidden />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => seleccionarJuego(activo ? "todos" : slug)}
+                        className="vf-arena-focus-btn"
+                      >
+                        {activo ? "Ver todos" : "Enfocar"}
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 5. Vitrina WebGPU Shaders + Hyperiux ImagePixelReveal (separada del Hero ArcLight) */}
+        <section
+          className="vf-shader-arena vf-scroll-reveal"
+          aria-label="Galería interactiva por juego con Shaders WebGPU"
+          data-testid="home-shader-arena"
+        >
+          <JuegoShaderFondo juego={vitrinaJuego} opacity={0.78} />
+
+          <div className="vf-shader-inner">
+            <div className="vf-shader-copy">
+              <div className="vf-shader-kicker">
+                <Sparkles size={13} style={{ color: temaVitrina.accent }} aria-hidden />
+                <span>ARENA VISUAL · SHADERS WEBGPU + HYPERIUX</span>
+              </div>
+              <h2 className="vf-shader-title">
+                Identidad propia para cada{" "}
+                <span style={{ color: temaVitrina.accent }}>{temaVitrina.nombre}</span>
+              </h2>
+              <p className="vf-shader-desc">
+                Explora la galería oficial de cada título del circuito. Selecciona un juego y haz clic en cualquier pieza para disparar la revelación pixelada con fondo reactivo WebGPU.
+              </p>
+
+              <div className="vf-shader-tabs" role="tablist" aria-label="Elegir juego en la galería">
+                {JUEGOS_PRINCIPALES_CIRCUITO.map((slug) => {
+                  const t = obtenerTemaJuego(slug);
+                  const on = vitrinaJuego === slug;
+                  return (
+                    <button
+                      key={slug}
+                      type="button"
+                      role="tab"
+                      aria-selected={on}
+                      onClick={() => {
+                        setVitrinaJuego(slug);
+                        setVitrinaIdx(0);
+                      }}
+                      className={"vf-shader-tab" + (on ? " on" : "")}
+                      style={on ? { borderColor: t.accentBorder, background: t.accentSoft } : undefined}
+                      data-testid={`shader-tab-${slug}`}
+                    >
+                      {t.etiqueta}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="vf-shader-thumbs" role="group" aria-label={`Galería de ${temaVitrina.nombre}`}>
+                {temaVitrina.galeria.map((item, idx) => {
+                  const activeThumb = idx === vitrinaIdx % temaVitrina.galeria.length;
+                  return (
+                    <button
+                      key={item.src}
+                      type="button"
+                      onClick={() => setVitrinaIdx(idx)}
+                      className={"vf-shader-thumb" + (activeThumb ? " on" : "")}
+                      style={activeThumb ? { borderColor: temaVitrina.accent } : undefined}
+                      title={item.titulo}
+                    >
+                      <img
+                        src={pub(item.src)}
+                        alt={item.alt}
+                        loading="lazy"
+                        style={{ objectPosition: item.objectPosition }}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="vf-shader-actions">
+                <Link href={`/torneos?juego=${vitrinaJuego}`} className="vf-cta-primary">
+                  <Trophy size={14} aria-hidden />
+                  Competir en {temaVitrina.etiqueta}
+                </Link>
                 <button
                   type="button"
                   onClick={repetirReveal}
-                  className="vf-replay-btn"
-                  title="Repetir efecto Pixel Reveal"
+                  className="vf-cta-ghost"
                   data-testid="button-replay-pixel-reveal"
                 >
-                  <RotateCcw size={12} aria-hidden />
+                  <RotateCcw size={14} aria-hidden />
+                  Repetir Pixel Reveal
                 </button>
               </div>
-              <p className="vf-post-copy">
-                Envía tus mejores jugadas de la Temporada 4 desde VANTS PC para destacar en la vitrina oficial de clips y ganar visibilidad en el circuito LATAM.
-              </p>
-              <div className="vf-post-media" data-testid="home-arena-reveal">
+            </div>
+
+            <div className="vf-shader-stage">
+              <div className="vf-post-media vf-shader-media" data-testid="home-arena-reveal">
                 <ImagePixelReveal
+                  key={piezaVitrina.src}
                   ref={postRevealRef}
-                  imageSrc={pub("img/patrocinadores-arena.jpg")}
-                  alt="Arena oficial de esports VANTS Games"
-                  gridSize={26}
-                  edgeHeight={0.4}
-                  duration={1.5}
+                  imageSrc={pub(piezaVitrina.src)}
+                  alt={piezaVitrina.alt}
+                  objectPosition={piezaVitrina.objectPosition}
+                  gridSize={24}
+                  edgeHeight={0.38}
+                  duration={1.25}
                   direction="down"
                   autoScrub={false}
                   className="vf-post-reveal"
                 />
-              </div>
-              <div className="vf-post-footer">
-                <div>
-                  <strong>Temporada 4 · Mejores Clips</strong>
-                  <small>Vitrina de la comunidad · VALORANT &amp; CS2</small>
+                <div className="vf-shader-caption">
+                  <div>
+                    <span style={{ color: temaVitrina.accent }}>{piezaVitrina.etiqueta}</span>
+                    <strong>{piezaVitrina.titulo}</strong>
+                  </div>
+                  <Link href="/clips" className="vf-mini-link">
+                    <Film size={13} aria-hidden /> Clips
+                  </Link>
                 </div>
-                <Link href="/clips" className="vf-mini-link">
-                  <Film size={13} aria-hidden /> Ir a Clips
-                </Link>
               </div>
-            </article>
+            </div>
+          </div>
+        </section>
+
+        {/* 6. Feed inferior en 3 columnas */}
+        <section className="vf-feed-grid vf-scroll-reveal" aria-label="Actividad del ecosistema">
+          <div className="vf-feed-col">
+            <div className="vf-feed-head">
+              <h2>Streams en vivo</h2>
+              <div className="vf-pager">
+                <button
+                  type="button"
+                  onClick={() => cambiarStream(-1)}
+                  disabled={liveChannels.length <= 1}
+                  aria-label="Stream anterior"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <span>
+                  {liveChannels.length > 0 ? `${(streamIdx % liveChannels.length) + 1} / ${liveChannels.length}` : "0 / 0"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => cambiarStream(1)}
+                  disabled={liveChannels.length <= 1}
+                  aria-label="Siguiente stream"
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            </div>
+
+            <div className="vf-stream-card">
+              {activeStream ? (
+                <>
+                  <div className="vf-stream-stage">
+                    {playStream ? (
+                      <iframe
+                        src={buildEmbedUrl(activeStream.plataforma, activeStream.canal, hostname)}
+                        title={`Directo de ${activeStream.nombre}`}
+                        allowFullScreen
+                        className="vf-stream-iframe"
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        className="vf-stream-preview"
+                        onClick={() => setPlayStream(true)}
+                        aria-label={`Reproducir directo de ${activeStream.nombre}`}
+                      >
+                        {activeStream.miniatura ? (
+                          <img src={activeStream.miniatura} alt={activeStream.nombre} loading="lazy" />
+                        ) : (
+                          <div className="vf-stream-placeholder" />
+                        )}
+                        <span className="vf-stream-play" aria-hidden>
+                          <Play size={24} fill="currentColor" />
+                        </span>
+                        <span className="vf-stream-plat">
+                          {activeStream.plataforma === "kick" ? "Kick" : "Twitch"}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                  <div className="vf-stream-meta">
+                    <div className="min-w-0">
+                      <strong className="truncate block">{activeStream.nombre}</strong>
+                      <small className="truncate block">{activeStream.juego || "En vivo"}</small>
+                    </div>
+                    <div className="vf-stream-viewers">
+                      <Eye size={13} aria-hidden />
+                      <span>{activeStream.espectadores ?? 0}</span>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <Link href="/en-vivo" className="vf-stream-empty">
+                  <Radio size={26} aria-hidden />
+                  <strong>Directos del circuito</strong>
+                  <small>Explora los canales oficiales de Twitch y Kick en vivo</small>
+                </Link>
+              )}
+            </div>
           </div>
 
-          <div className="vf-feed-col vf-feed-stack">
-            <div>
-              <div className="vf-feed-head">
-                <h2>Streams en vivo</h2>
-                <div className="vf-pager">
-                  <button
-                    type="button"
-                    onClick={() => cambiarStream(-1)}
-                    disabled={liveChannels.length <= 1}
-                    aria-label="Stream anterior"
-                  >
-                    <ChevronLeft size={14} />
-                  </button>
-                  <span>
-                    {liveChannels.length > 0 ? `${(streamIdx % liveChannels.length) + 1} / ${liveChannels.length}` : "0 / 0"}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => cambiarStream(1)}
-                    disabled={liveChannels.length <= 1}
-                    aria-label="Siguiente stream"
-                  >
-                    <ChevronRight size={14} />
-                  </button>
-                </div>
-              </div>
-
-              <div className="vf-stream-card">
-                {activeStream ? (
-                  <>
-                    <div className="vf-stream-stage">
-                      {playStream ? (
-                        <iframe
-                          src={buildEmbedUrl(activeStream.plataforma, activeStream.canal, hostname)}
-                          title={`Directo de ${activeStream.nombre}`}
-                          allowFullScreen
-                          className="vf-stream-iframe"
-                        />
-                      ) : (
-                        <button
-                          type="button"
-                          className="vf-stream-preview"
-                          onClick={() => setPlayStream(true)}
-                          aria-label={`Reproducir directo de ${activeStream.nombre}`}
-                        >
-                          {activeStream.miniatura ? (
-                            <img src={activeStream.miniatura} alt={activeStream.nombre} loading="lazy" />
-                          ) : (
-                            <div className="vf-stream-placeholder" />
-                          )}
-                          <span className="vf-stream-play" aria-hidden>
-                            <Play size={24} fill="currentColor" />
-                          </span>
-                          <span className="vf-stream-plat">
-                            {activeStream.plataforma === "kick" ? "Kick" : "Twitch"}
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                    <div className="vf-stream-meta">
-                      <div className="min-w-0">
-                        <strong className="truncate block">{activeStream.nombre}</strong>
-                        <small className="truncate block">{activeStream.juego || "En vivo"}</small>
-                      </div>
-                      <div className="vf-stream-viewers">
-                        <Eye size={13} aria-hidden />
-                        <span>{activeStream.espectadores ?? 0}</span>
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <Link href="/en-vivo" className="vf-stream-empty">
-                    <Radio size={26} aria-hidden />
-                    <strong>Directos del circuito</strong>
-                    <small>Explora los canales oficiales de Twitch y Kick en vivo</small>
-                  </Link>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <div className="vf-feed-head">
-                <h2>Recargar</h2>
-                <Link href="/recargar" className="vf-feed-more">
-                  Ver paquetes <ChevronRight size={13} aria-hidden />
-                </Link>
-              </div>
-              <Link href="/recargar" className="vf-promo-tile">
-                <div className="vf-promo-art vf-promo-recargar">
-                  <CreditCard size={34} strokeWidth={1.6} aria-hidden />
-                  <span>PASE S4 · PLANES · CÓDIGOS</span>
-                </div>
-                <div className="vf-promo-body">
-                  <strong>Recargas oficiales VANTS</strong>
-                  <small>Activa tu Pase S4, canjea códigos o elige tu plan con pago seguro por Stripe.</small>
-                </div>
+          <div className="vf-feed-col">
+            <div className="vf-feed-head">
+              <h2>Recargar</h2>
+              <Link href="/recargar" className="vf-feed-more">
+                Ver paquetes <ChevronRight size={13} aria-hidden />
               </Link>
             </div>
+            <Link href="/recargar" className="vf-promo-tile">
+              <div className="vf-promo-art vf-promo-recargar">
+                <CreditCard size={34} strokeWidth={1.6} aria-hidden />
+                <span>PASE S4 · PLANES · CÓDIGOS</span>
+              </div>
+              <div className="vf-promo-body">
+                <strong>Recargas oficiales VANTS</strong>
+                <small>Activa tu Pase S4, canjea códigos o elige tu plan con pago seguro por Stripe.</small>
+              </div>
+            </Link>
           </div>
 
           <div className="vf-feed-col vf-feed-stack">

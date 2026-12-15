@@ -42,6 +42,7 @@
 .ag-torneo { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03); min-width: 0; }
 .ag-torneo:hover { border-color: rgba(46, 230, 214, 0.4); }
 .ag-torneo img { width: 40px; height: 40px; object-fit: contain; flex: none; }
+.ag-torneo img.ag-torneo-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); }
 .ag-torneo > div { flex: 1; min-width: 0; }
 .ag-torneo b { display: block; color: #fff; font-weight: 900; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ag-torneo span { color: #93a0ab; font-size: 0.85rem; }

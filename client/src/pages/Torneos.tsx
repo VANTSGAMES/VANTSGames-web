@@ -12,6 +12,8 @@ import { LigasHub } from "./LigasHub";
 import { AgendaHub } from "./AgendaHub";
 import { MisEventos } from "./MisEventos";
 import { JUEGO_POR_SLUG, filtrosJuegos } from "@/lib/juegos";
+import { obtenerArtePorJuego, obtenerArteTorneo } from "@/lib/juegoArte";
+import { JuegoShaderFondo } from "@/components/JuegoShaderFondo";
 import { normalizeJuegoSlug, parseQueryParam } from "@/lib/urlFilters";
 import {
   countTournamentsByGame,
@@ -209,11 +211,12 @@ export function TorneosLista({ competir = false, embedded = false }: { competir?
   );
 
   const juegoActivo = juego ? JUEGO_POR_SLUG[juego] || null : null;
+  const arteCta = obtenerArtePorJuego(juego || null, "banner");
 
   return (
     <>
       {!embedded ? (
-        <TorneosHub />
+        <TorneosHub juegoFiltro={juego || undefined} />
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           <div>
@@ -354,8 +357,14 @@ export function TorneosLista({ competir = false, embedded = false }: { competir?
           )}
         </div>
 
-        <div className="v5-pat-final mt-4" data-testid="torneos-organizar-cta">
-          <img src={pub("img/patrocinadores-arena.jpg")} alt="" className="v5-pat-final-bg" aria-hidden="true" />
+        <div className="v5-pat-final mt-4" data-testid="torneos-organizar-cta" data-juego-arte={arteCta.tema.slug}>
+          <img
+            src={pub(arteCta.src)}
+            alt=""
+            className="v5-pat-final-bg"
+            style={{ objectPosition: arteCta.objectPosition }}
+            aria-hidden="true"
+          />
           <div className="v5-pat-final-scrim" aria-hidden="true" />
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
@@ -674,26 +683,47 @@ export function TorneoDetalle() {
   if (q.error) return <div className="wrap py-16">{q.error.status === 404 ? <Empty code="404 · torneo" title="Este torneo no existe o fue retirado" action={<Link href="/torneos" className="link-arrow">Volver a torneos →</Link>} /> : <ErrorBox error={q.error} what="el torneo" onRetry={() => q.refetch()} />}</div>;
   const t = q.data!.data;
   const premio = t.prize ? dinero(t.prize.value, t.prize.currency) : null;
+  const arteBanner = obtenerArteTorneo(t, "banner");
+  const arteCard = obtenerArteTorneo(t, "card");
   return (
     <>
-      <header className="border-b" style={{ borderColor: "var(--linea-suave)", background: "var(--grafito-1)" }}>
-        <div className="wrap py-10 md:py-14 grid gap-8 md:grid-cols-[1fr_auto] items-end">
+      <header className="vt-detail-hero" data-juego-arte={arteBanner.tema.slug}>
+        <JuegoShaderFondo juego={arteBanner.tema.slug} opacity={0.55} />
+        <img
+          src={pub(arteBanner.src)}
+          alt=""
+          aria-hidden="true"
+          className="vt-detail-bg"
+          style={{ objectPosition: arteBanner.objectPosition }}
+        />
+        <div className="vt-detail-scrim" aria-hidden="true" />
+        <div className="wrap relative z-10 py-10 md:py-14 grid gap-8 md:grid-cols-[1fr_auto] items-end">
           <div>
-            <Link href="/comunidad?tab=torneos" className="link-arrow mb-5">← Torneos</Link>
+            <Link href="/torneos" className="link-arrow mb-5">← Torneos</Link>
             <div className="flex flex-wrap gap-1.5 mb-4"><GameTag g={t.game} />{t.major && <span className="tag tag-rojo">Major</span>}{t.region && <span className="tag">{t.region}</span>}{t.is_demo && <span className="tag tag-aviso">Demo</span>}</div>
             <h1 className="d-1">{t.nombre}</h1>
             {t.descripcion && <p className="lead mt-4">{t.descripcion}</p>}
           </div>
-          {t.logo_url && <img src={assetUrl(t.logo_url)!} alt="" width={120} height={120} className="chamfer" />}
+          {t.logo_url ? (
+            <img src={assetUrl(t.logo_url)!} alt="" width={120} height={120} className="chamfer" />
+          ) : (
+            <div className="vt-detail-card-art hidden md:block" style={{ borderColor: arteCard.tema.accentBorder }}>
+              <img
+                src={pub(arteCard.src)}
+                alt={arteCard.alt}
+                style={{ objectPosition: arteCard.objectPosition }}
+              />
+            </div>
+          )}
         </div>
-        <div className="wrap grid grid-cols-2 md:grid-cols-5 gap-px pb-0" style={{ background: "var(--linea-suave)" }}>
+        <div className="wrap relative z-10 grid grid-cols-2 md:grid-cols-5 gap-px pb-0" style={{ background: "var(--linea-suave)" }}>
           {[
             ["Inicio", t.starts_at ? fecha(t.starts_at, { day: "2-digit", month: "short", year: "numeric" }) + " " + hora(t.starts_at) : "Por anunciar"],
             ["Fin", t.ends_at ? fecha(t.ends_at, { day: "2-digit", month: "short", year: "numeric" }) : "—"],
             ["Formato", t.formato || "—"],
             ["Plazas", t.max_teams ? String(t.max_teams) + " equipos" : "—"],
             ["Premio", premio || "—"],
-          ].map(([k, v]) => <div key={k} className="p-4" style={{ background: "var(--grafito-1)" }}><div className="eyebrow mb-1">{k}</div><div className="num">{v}</div></div>)}
+          ].map(([k, v]) => <div key={k} className="p-4" style={{ background: "rgba(17,17,20,0.9)" }}><div className="eyebrow mb-1">{k}</div><div className="num">{v}</div></div>)}
         </div>
       </header>
       <div className="wrap mt-6">

@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { PageHead, Section, Empty, Skel, ErrorBox } from "@/components/ui-vants";
 import { useAuth } from "@/lib/auth";
-import { api } from "@/lib/api";
+import { api, pub } from "@/lib/api";
 import { useMembresia } from "@/lib/useMembresia";
 import { JUEGOS } from "@/lib/juegos";
+import { obtenerArtePorJuego } from "@/lib/juegoArte";
+import { ImagenPixelReveal } from "@/components/ImagenPixelReveal";
 import { normalizeJuegoSlug, parseQueryParam } from "@/lib/urlFilters";
 import { PLANES } from "./Membresias";
 import { useApi } from "@/lib/useApi";
@@ -113,8 +115,47 @@ function FormularioTorneo() {
     );
   }
 
+  const artePreview = obtenerArtePorJuego(f.juego, "banner");
+
   return (
     <form onSubmit={enviar} className="wrap pb-14 grid gap-6 max-w-3xl" data-testid="form-crear-torneo" noValidate>
+      {/* Vista previa visual automática del juego elegido */}
+      <div
+        className="relative overflow-hidden rounded-2xl border bg-[#0e0f14] min-h-[168px] flex items-end p-5"
+        style={{ borderColor: artePreview.tema.accentBorder }}
+        data-testid="crear-torneo-preview"
+        data-juego-arte={artePreview.tema.slug}
+      >
+        <ImagenPixelReveal
+          key={artePreview.src}
+          src={pub(artePreview.src)}
+          alt={artePreview.alt}
+          objectPosition={artePreview.objectPosition}
+          gridSize={20}
+          duration={0.9}
+          direction="down"
+          className="!absolute inset-0 w-full h-full opacity-65"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background: "linear-gradient(95deg, rgba(10,10,14,0.92) 0%, rgba(10,10,14,0.58) 60%, rgba(10,10,14,0.28) 100%)",
+          }}
+        />
+        <div className="relative z-10 grid gap-1">
+          <span className="text-[11px] font-extrabold uppercase tracking-[0.12em]" style={{ color: artePreview.tema.accent }}>
+            Portada asignada · {artePreview.tema.etiqueta}
+          </span>
+          <strong className="text-xl font-black uppercase text-white">
+            {f.nombre.trim() || `Torneo de ${artePreview.tema.nombre}`}
+          </strong>
+          <span className="text-xs text-white/75">
+            {f.formato} · {f.plazas} equipos · {f.region}
+          </span>
+        </div>
+      </div>
+
       <div className="panel panel-pad grid gap-5">
         <div className="field">
           <label htmlFor="ct-nombre">Nombre del torneo *</label>

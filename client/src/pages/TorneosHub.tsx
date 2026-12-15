@@ -1,15 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Ico } from "@/components/Ico";
 import { Link } from "wouter";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 import { useApi } from "@/lib/useApi";
-import { type Paged, type Tournament, type Match } from "@/lib/api";
+import { pub, type Paged, type Tournament, type Match } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { dinero } from "@/lib/format";
 import { JUEGO_POR_SLUG } from "@/lib/juegos";
-import { cargarCatalogo } from "@/launcher/valorantCatalogo";
+import { obtenerArteTorneo } from "@/lib/juegoArte";
 import { ImagenPixelReveal } from "@/components/ImagenPixelReveal";
+import { JuegoShaderFondo } from "@/components/JuegoShaderFondo";
 import { useMisInscripciones } from "./Vants";
 import "./torneos-hub.css";
+
+gsap.registerPlugin(useGSAP);
 
 /**
  * Cabecera de /torneos con el diseño «Matches & Tournaments»: torneo destacado,
@@ -53,18 +58,18 @@ function etiquetaPartido(m: Match, ahora: number) {
   return { t: "En " + falta(ms).split(" ")[0], c: "prox" };
 }
 
-export function TorneosHub() {
+export function TorneosHub({ juegoFiltro }: { juegoFiltro?: string } = {}) {
   const { status } = useAuth();
   const ahora = useAhora();
+  const hubRef = useRef<HTMLElement>(null);
   const prox = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=upcoming&pag=1&porPagina=100");
   const curso = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=ongoing&pag=1&porPagina=100");
   const vivo = useApi<{ data: Paged<Match> }>("/api/matches?estado=live&pag=1&porPagina=6", { refetchMs: 30_000 });
   const proximos = useApi<{ data: Paged<Match> }>("/api/matches?estado=upcoming&pag=1&porPagina=6");
   const inscr = useMisInscripciones();
-  const [arte, setArte] = useState<string | null>(null);
-  useEffect(() => { void cargarCatalogo().then((c) => setArte(c.agentes.find((a) => a.nombre === "Viper")?.retrato || c.agentes[0]?.retrato || null)); }, []);
 
-  const real = (l?: Tournament[]) => (l || []).filter((t) => !t.is_demo);
+  const real = (l?: Tournament[]) =>
+    (l || []).filter((t) => !t.is_demo && (!juegoFiltro || t.game?.slug === juegoFiltro));
   const enCurso = real(curso.data?.data?.items);
   const abiertos = real(prox.data?.data?.items).sort((a, b) => (a.starts_at ? new Date(a.starts_at).getTime() : Infinity) - (b.starts_at ? new Date(b.starts_at).getTime() : Infinity));
   const destacado = enCurso.find((t) => t.major) || enCurso[0] || abiertos.find((t) => t.major) || abiertos[0] || null;
@@ -73,33 +78,64 @@ export function TorneosHub() {
   const misIns = (inscr.data?.inscripciones || []).slice(0, 3);
   const cargando = prox.isLoading || curso.isLoading;
 
+  const arteDestacado = destacado
+    ? obtenerArteTorneo(destacado, "featured")
+    : obtenerArteTorneo(juegoFiltro ? { game_slug: juegoFiltro } : null, "banner");
   const inicio = destacado?.starts_at ? new Date(destacado.starts_at).getTime() : null;
 
+  useGSAP(
+    () => {
+      const reduced =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+      if (reduced) return;
+      gsap.from(".th-anim", {
+        y: 16,
+        opacity: 0,
+        duration: 0.5,
+        stagger: 0.08,
+        ease: "power2.out",
+        clearProps: "transform,opacity",
+      });
+    },
+    { scope: hubRef },
+  );
+
   return (
-    <section className="th wrap" data-testid="torneos-hub">
+    <section ref={hubRef} className="th wrap" data-testid="torneos-hub">
       <nav className="th-secciones" aria-label="Secciones de torneos">
         {SECCIONES.map((s) => <Link key={s.to} href={s.to} className={"th-sec" + (s.to === "/torneos" ? " on" : "")} aria-current={s.to === "/torneos" ? "page" : undefined}>{s.t}</Link>)}
       </nav>
 
       <div className="th-grid">
         <div className="th-izq">
-          <div className="th-cab">
+          <div className="th-cab th-anim">
             <h1 className="th-h1"><Ico n="t-torneos" className="vi-titulo" />Torneos y partidos</h1>
             <span className="th-chip">Circuito VANTS · {enCurso.length ? `${enCurso.length} en curso` : `${abiertos.length} ${abiertos.length === 1 ? "próximo" : "próximos"}`}</span>
           </div>
 
-          <article className="th-destacado" data-testid="torneo-destacado">
-            {arte && (
-              <ImagenPixelReveal
-                src={arte}
-                gridSize={20}
-                duration={1.1}
-                direction="left"
-                className="th-arte !absolute"
-              />
-            )}
+          <article
+            className="th-destacado th-anim"
+            data-testid="torneo-destacado"
+            data-juego-arte={arteDestacado.tema.slug}
+            style={{ borderColor: arteDestacado.tema.accentBorder }}
+          >
+            <JuegoShaderFondo juego={arteDestacado.tema.slug} opacity={0.62} />
+            <ImagenPixelReveal
+              key={arteDestacado.src}
+              src={pub(arteDestacado.src)}
+              alt={arteDestacado.alt}
+              objectPosition={arteDestacado.objectPosition}
+              gridSize={20}
+              duration={1.05}
+              direction="left"
+              className="th-arte !absolute"
+            />
+            <div className="th-destacado-scrim" aria-hidden="true" />
             <div className="th-destacado-in">
-              <small className="th-sub">Torneo destacado</small>
+              <small className="th-sub" style={{ color: arteDestacado.tema.accent }}>
+                Torneo destacado · {arteDestacado.tema.etiqueta}
+              </small>
               {cargando ? <h2 className="th-h2">Cargando…</h2> : destacado ? (
                 <>
                   <h2 className="th-h2">{destacado.nombre}</h2>
@@ -126,15 +162,37 @@ export function TorneosHub() {
             </div>
           </article>
 
-          <section className="th-caja">
+          <section className="th-caja th-anim">
             <div className="th-caja-cab"><h3><Ico n="cuadro" className="vi-h3" />Próximos eventos</h3><Link href="/torneos/crear">Crear mi torneo →</Link></div>
             {otros.length ? (
               <div className="th-eventos">
                 {otros.map((t, i) => {
                   const ini = t.starts_at ? new Date(t.starts_at).getTime() : null;
+                  const arteEv = obtenerArteTorneo(t, "card");
                   return (
-                    <Link key={t.slug} href={"/torneos/" + t.slug} className={"th-evento " + (i === 0 ? "cian" : "rojo")} data-testid="evento">
-                      <div className="th-evento-cab"><b>{t.nombre}</b>{t.estado === "upcoming" && <span className="th-abierta"><i aria-hidden />Inscripción abierta</span>}</div>
+                    <Link
+                      key={t.slug}
+                      href={"/torneos/" + t.slug}
+                      className={"th-evento " + (i === 0 ? "cian" : "rojo")}
+                      data-testid="evento"
+                      data-juego-arte={arteEv.tema.slug}
+                    >
+                      <img
+                        src={pub(arteEv.src)}
+                        alt=""
+                        aria-hidden="true"
+                        loading="lazy"
+                        className="th-evento-bg"
+                        style={{ objectPosition: arteEv.objectPosition }}
+                      />
+                      <div className="th-evento-scrim" aria-hidden="true" />
+                      <div className="th-evento-cab">
+                        <div>
+                          <span className="th-evento-tag" style={{ color: arteEv.tema.accent }}>{arteEv.tema.etiqueta}</span>
+                          <b>{t.nombre}</b>
+                        </div>
+                        {t.estado === "upcoming" && <span className="th-abierta"><i aria-hidden />Inscripción abierta</span>}
+                      </div>
                       <div className="th-evento-pie">
                         <div className="th-fecha"><small>{t.starts_at ? new Date(t.starts_at).toLocaleDateString("es-VE", { month: "short" }).replace(".", "") : "Fecha"}</small><b>{t.starts_at ? new Date(t.starts_at).getDate() : "—"}</b></div>
                         <div><small>{premio(t) ? "Premio" : "Cupo"}</small><b>{premio(t) || (t.max_teams ? `${t.max_teams} equipos` : "—")}</b></div>

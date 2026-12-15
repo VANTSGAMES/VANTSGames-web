@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Ico } from "@/components/Ico";
 import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
-import { type Paged, type Tournament, type Match } from "@/lib/api";
+import { pub, type Paged, type Tournament, type Match } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { cargarCatalogo } from "@/launcher/valorantCatalogo";
+import { obtenerArtePorJuego } from "@/lib/juegoArte";
+import { ImagenPixelReveal } from "@/components/ImagenPixelReveal";
+import { JuegoShaderFondo } from "@/components/JuegoShaderFondo";
 import { useMisInscripciones, type FilaFaceit } from "./Vants";
 import { useMisInsignias } from "./Membresias";
 import { NivelFaceit } from "./PerfilFaceit";
@@ -16,7 +18,7 @@ import "./ligas-hub.css";
  * división, la liga con inscripción abierta y la actividad reciente.
  */
 
-type Juego = "valorant" | "cs2";
+type Juego = "valorant" | "cs2" | "fortnite";
 type TorneoDet = Tournament & { participantes?: { name: string; tag: string | null }[] };
 type FilaValo = { pid: string; nick: string; avatar: string | null; tier: string | null; icono: string | null; region: string | null; tier_id: number | null };
 export type Fila = { nombre: string; tag: string | null; pl: number; v: number; d: number; pts: number; forma: ("V" | "D" | "E")[] };
@@ -28,7 +30,11 @@ const SECCIONES = [
   { to: "/mi-equipo", t: "Mi equipo" },
   { to: "/resultados", t: "Historial" },
 ];
-const JUEGOS: { v: Juego; t: string }[] = [{ v: "valorant", t: "VALORANT" }, { v: "cs2", t: "CS2" }];
+const JUEGOS: { v: Juego; t: string }[] = [
+  { v: "valorant", t: "VALORANT" },
+  { v: "cs2", t: "CS2" },
+  { v: "fortnite", t: "FORTNITE" },
+];
 const TIER_URL = (id: number) => `https://media.valorant-api.com/competitivetiers/03621f52-342b-cf4e-4f86-9350a49c6d04/${id}/largeicon.png`;
 const DIVISIONES = ["Hierro", "Bronce", "Plata", "Oro", "Platino", "Diamante", "Ascendente", "Inmortal", "Radiante"];
 /** Primer tier de cada división en valorant-api (Hierro 1 = 3 … Radiante = 27). */
@@ -88,6 +94,19 @@ function Division({ juego }: { juego: Juego }) {
     );
   }
 
+  if (juego === "fortnite") {
+    return (
+      <div className="grid gap-3">
+        <p className="lg-vacio">
+          Las divisiones de <b>Fortnite</b> se calculan con tus puntos en copas y torneos Zero Build / Build del circuito VANTS Temporada 4.
+        </p>
+        <Link href="/torneos?juego=fortnite" className="link-arrow small">
+          Explorar torneos de Fortnite →
+        </Link>
+      </div>
+    );
+  }
+
   const f = (fx.data?.faceit || []).find((j) => j.pid === pid);
   if (!f || !f.nivel) return <p className="lg-vacio">Aún no tenemos tu nivel de FACEIT. <Link href="/perfil/cuentas">Vincula FACEIT →</Link></p>;
   const n = f.nivel, elo = f.elo ?? null;
@@ -114,8 +133,7 @@ function Division({ juego }: { juego: Juego }) {
 
 export function LigasHub() {
   const [juego, setJuego] = useState<Juego>("valorant");
-  const [arte, setArte] = useState<string | null>(null);
-  useEffect(() => { void cargarCatalogo().then((c) => setArte(c.agentes.find((a) => a.nombre === "Omen")?.retrato || null)); }, []);
+  const arteLiga = obtenerArtePorJuego(juego, "league");
   const prox = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=upcoming&pag=1&porPagina=100");
   const curso = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=ongoing&pag=1&porPagina=100");
   const fin = useApi<{ data: Paged<Match> }>(`/api/matches?estado=finished&pag=1&porPagina=100&juego=${juego}`);
@@ -150,8 +168,23 @@ export function LigasHub() {
 
       <div className="lg-grid">
         <div className="lg-izq">
-          <section className="lg-caja lg-tabla-caja">
-            {arte && <img className="lg-arte" src={arte} alt="" aria-hidden loading="lazy" />}
+          <section
+            className="lg-caja lg-tabla-caja"
+            data-juego-arte={arteLiga.tema.slug}
+            style={{ borderColor: arteLiga.tema.accentBorder }}
+          >
+            <JuegoShaderFondo juego={juego} opacity={0.55} />
+            <ImagenPixelReveal
+              key={arteLiga.src}
+              src={pub(arteLiga.src)}
+              alt={arteLiga.alt}
+              objectPosition={arteLiga.objectPosition}
+              gridSize={18}
+              duration={0.95}
+              direction="left"
+              className="lg-arte !absolute"
+            />
+            <div className="lg-tabla-scrim" aria-hidden="true" />
             <h2 className="lg-h2">Clasificación de la liga <span>({liga ? liga.nombre : nombreJuego})</span></h2>
             {fin.isLoading || det.isLoading ? <p className="lg-vacio">Cargando…</p> : filas.length ? (
               <div className="lg-tabla-wrap">
