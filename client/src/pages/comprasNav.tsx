@@ -3,18 +3,17 @@ import { Ico } from "@/components/Ico";
 import { Link } from "wouter";
 import { cargarCatalogo } from "@/launcher/valorantCatalogo";
 
-/** Pestañas comunes de Tienda › Recarga › Historial de compras › Soporte. */
+/** Pestañas comunes de Recarga › Inventario › Historial de compras › Soporte. */
 const SECCIONES = [
-  { to: "/tienda", t: "Tienda", i: "t-tienda" },
-  { to: "/inventario", t: "Inventario", i: "t-inventario" },
   { to: "/recargar", t: "Recargar", i: "t-tienda" },
+  { to: "/inventario", t: "Inventario", i: "t-inventario" },
   { to: "/transacciones", t: "Historial de compras", i: "t-transacciones" },
   { to: "/soporte", t: "Soporte", i: "t-soporte" },
 ];
 
 export function SeccionesCompras({ actual }: { actual: string }) {
   return (
-    <nav className="iv-secciones" aria-label="Secciones de la tienda">
+    <nav className="iv-secciones" aria-label="Secciones de recarga y compras">
       {SECCIONES.map((s) => (
         <Link key={s.to} href={s.to} className={"iv-sec" + (s.to === actual ? " on" : "")} aria-current={s.to === actual ? "page" : undefined}>{s.to === actual && <Ico n={s.i} className="iv-sec-ico" />}{s.t}</Link>
       ))}

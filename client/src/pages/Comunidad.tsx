@@ -12,7 +12,6 @@ import { JUEGOS } from "@/lib/juegos";
 import { DISCORD_VANTS } from "./Juegos";
 import { MiBiblioteca, ClipsComunidad, GuiaLauncher, type Clip } from "./MisClips";
 import { TorneosLista, UpsellPlan } from "./Torneos";
-import { TiendaContenido } from "./Tienda";
 import { MisInscripciones } from "./Vants";
 import { useMembresia } from "@/lib/useMembresia";
 import "./perfil-ficha.css";
@@ -374,16 +373,16 @@ export function Eventos() {
   );
 }
 
-type ComunidadTab = "envivo" | "clips" | "torneos" | "tienda";
+type ComunidadTab = "envivo" | "clips" | "torneos";
 
 function readInitialComunidadTab(search: string): ComunidadTab {
   const sp = new URLSearchParams(search || (typeof window !== "undefined" ? window.location.search : ""));
   const fromQuery = sp.get("tab");
-  if (fromQuery === "envivo" || fromQuery === "torneos" || fromQuery === "tienda" || fromQuery === "clips") return fromQuery;
+  if (fromQuery === "envivo" || fromQuery === "torneos" || fromQuery === "clips") return fromQuery;
   if (typeof window !== "undefined" && window.location.hash.includes("?")) {
     const hashSp = new URLSearchParams(window.location.hash.split("?")[1] || "");
     const fromHash = hashSp.get("tab");
-    if (fromHash === "envivo" || fromHash === "torneos" || fromHash === "tienda" || fromHash === "clips") return fromHash;
+    if (fromHash === "envivo" || fromHash === "torneos" || fromHash === "clips") return fromHash;
   }
   return "envivo";
 }
@@ -490,16 +489,6 @@ export function Comunidad() {
               data-testid="comunidad-tab-torneos"
             >
               Torneos
-            </button>
-            <button
-              type="button"
-              role="tab"
-              className={"pn-nav-pill cursor-pointer border-0 bg-transparent" + (tab === "tienda" ? " on" : "")}
-              aria-selected={tab === "tienda"}
-              onClick={() => setTab("tienda")}
-              data-testid="comunidad-tab-tienda"
-            >
-              Tienda
             </button>
           </div>
         </div>
@@ -796,14 +785,6 @@ export function Comunidad() {
               <MisInscripciones />
               <TorneosLista embedded />
             </div>
-          </AuthGate>
-        </Section>
-      )}
-
-      {tab === "tienda" && (
-        <Section id="tienda-comunidad" eyebrow="Merch oficial" title="Tienda">
-          <AuthGate what="la tienda oficial">
-            <TiendaContenido embedded />
           </AuthGate>
         </Section>
       )}

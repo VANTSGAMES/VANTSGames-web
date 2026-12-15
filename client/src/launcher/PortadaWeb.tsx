@@ -54,7 +54,7 @@ const PLANES_VANTS: PlanPortada[] = [
 /** Pestañas del launcher → páginas de vants.cc. */
 const RUTAS: Record<TabLauncher, string> = {
   inicio: "/", valorant: "/", torneos: "/torneos", lfg: "/sala", juegos: "/track", clips: "/clips", directos: "/en-vivo",
-  ranking: "/rankeds", tienda: "/tienda", perfil: "/perfil", planes: "/membresias", shield: "/clipper", ia: "/", legal: "/terminos",
+  ranking: "/rankeds", tienda: "/recargar", perfil: "/perfil", planes: "/membresias", shield: "/clipper", ia: "/", legal: "/terminos",
 };
 
 function haceCuanto(ts: number): string {

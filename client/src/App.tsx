@@ -33,7 +33,6 @@ const Membresias = lazy(() => import("./pages/Membresias"));
 const Insignias = lazy(() => import("./pages/Membresias").then((m) => ({ default: m.Insignias })));
 const Logros = lazy(() => import("./pages/Membresias").then((m) => ({ default: m.Logros })));
 const Progreso = lazy(() => import("./pages/Membresias").then((m) => ({ default: m.Progreso })));
-const Tienda = lazy(() => import("./pages/Tienda"));
 const Perfil = lazy(() => import("./pages/Perfil"));
 const Acceso = lazy(() => import("./pages/Perfil").then((m) => ({ default: m.Acceso })));
 const Legal = lazy(() => import("./pages/Legal"));
@@ -67,7 +66,7 @@ const Servicios = lazy(() => import("./pages/Servicios"));
 /** URLs de la web anterior → equivalente en la nueva (enlaces externos, buscadores, Auth0/Stripe). */
 const ANTIGUAS: [string, string][] = [
   ["/index.html", "/"], ["/partidos", "/agenda"], ["/llaves", "/bracket"], ["/streams", "/en-vivo"],
-  ["/tienda-oficial", "/tienda"], ["/compras", "/transacciones"], ["/historial-compras", "/transacciones"], ["/perfil/soporte", "/soporte"], ["/ayuda", "/soporte"], ["/estadisticas", "/resumen"], ["/perfil/estadisticas", "/resumen"],
+  ["/tienda", "/recargar"], ["/tienda-oficial", "/recargar"], ["/compras", "/transacciones"], ["/historial-compras", "/transacciones"], ["/perfil/soporte", "/soporte"], ["/ayuda", "/soporte"], ["/estadisticas", "/resumen"], ["/perfil/estadisticas", "/resumen"],
   ["/perfil/logros", "/clasificacion"], ["/perfil/creditos", "/recargar"], ["/perfil/membresia", "/membresias"], ["/logros", "/clasificacion"], ["/insignias", "/clasificacion"], ["/equipos", "/mi-equipo"],
   ["/play", "/torneos/competir"], ["/historia", "/"], ["/descargar", "/clipper"], ["/descargas", "/clipper"],
 ];
@@ -159,8 +158,8 @@ function Rutas() {
           <Route path="/logros" component={Logros} />
           <Route path="/clasificacion" component={Clasificacion} />
           <Route path="/progreso" component={Progreso} />
-          <Route path="/tienda">{() => <Privado what="la tienda oficial"><Tienda /></Privado>}</Route>
-          <Route path="/tienda/:cat">{() => <Privado what="la tienda oficial"><Tienda /></Privado>}</Route>
+          <Route path="/tienda">{() => <Redirect to="/recargar" replace />}</Route>
+          <Route path="/tienda/:cat">{() => <Redirect to="/recargar" replace />}</Route>
           <Route path="/perfil" component={Perfil} />
           <Route path="/perfil/:sub" component={Perfil} />
           <Route path="/entrar">{() => <Acceso modo="entrar" />}</Route>

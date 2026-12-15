@@ -398,11 +398,10 @@ const CATEGORIAS: Categoria[] = [
     ],
   },
   {
-    id: "market", img: "m-market", titulo: "Tienda", Icon: Store, testid: "menu-market",
+    id: "market", img: "m-market", titulo: "Recargar", Icon: CreditCard, testid: "menu-market",
     items: [
-      { label: "Marketplace", to: "/tienda", Icon: ShoppingBag, testid: "nav-tienda" },
-      { label: "Inventario", to: "/inventario", Icon: Gift, testid: "nav-inventario" },
       { label: "Recargar", to: "/recargar", Icon: CreditCard, testid: "nav-recargar" },
+      { label: "Inventario", to: "/inventario", Icon: Gift, testid: "nav-inventario" },
       { label: "Historial de compras", to: "/transacciones", Icon: Receipt, testid: "nav-transacciones" },
       { label: "VANTS PRO", to: "/membresias", Icon: Crown, testid: "nav-membresias", badge: "PRO" },
     ],
@@ -669,7 +668,7 @@ export function Header({
             {NAV_SUPERIOR.map((l) => {
               const activo = l.to === "/" ? path === "/"
                 : l.to === "/resumen" ? path === "/resumen" || path === "/track" || path.startsWith("/track/") || path === "/perfil/partidas" || path === "/clasificacion"
-                : l.to === "/tienda" ? path === "/tienda" || path.startsWith("/tienda/") || path === "/inventario" || path === "/recargar" || path === "/transacciones"
+                : l.to === "/recargar" ? path === "/recargar" || path === "/inventario" || path === "/transacciones"
                 : l.to === "/mi-equipo" ? path === "/mi-equipo" || path.startsWith("/mi-equipo/") || path === "/equipos"
                 : esActivo(path, l.to);
               return (
@@ -787,7 +786,7 @@ export function Footer() {
             <li><Link href="/en-vivo" className="muted hover:text-white">En vivo y comunidad</Link></li>
             <li><Link href="/clips" className="muted hover:text-white">Clips</Link></li>
             <li><Link href="/clipper" className="muted hover:text-white">VANTS PC</Link></li>
-            <li><Link href="/tienda" className="muted hover:text-white">Marketplace</Link></li>
+            <li><Link href="/recargar" className="muted hover:text-white">Recargar</Link></li>
             <li><Link href="/membresias" className="muted hover:text-white">VANTS Pro</Link></li>
           </ul>
         </div>
