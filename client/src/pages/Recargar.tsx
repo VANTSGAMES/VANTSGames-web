@@ -4,7 +4,14 @@ import { Link } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { PLANES, type PlanId } from "@/lib/planes";
+import {
+  PLANES,
+  formatPlanPrice,
+  getCheckoutCurrency,
+  setCheckoutCurrency,
+  type CheckoutCurrency,
+  type PlanId,
+} from "@/lib/planes";
 import { type ResumenCreditos } from "@/lib/creditos";
 import { useFeedback } from "@/components/FeedbackProvider";
 import { SeccionesCompras, useArteAgente, num } from "./comprasNav";
@@ -21,7 +28,6 @@ import "./compras.css";
 type Paquete = { id: string; plan: PlanId; period?: "mo" | "yr"; nombre: string; sub: string; precio: number; extra: string | null; tag: string | null; desc: string };
 type Recompensas = { pase?: { coste: number; dias: number } };
 
-const eur = (n: number) => n.toFixed(2).replace(".", ",") + " €";
 const ARTE_PAQ = ["sobre", "monedas-2", "monedas-3", "monedas-4", "monedas-5"];
 const PAQUETES: Paquete[] = PLANES.flatMap((p): Paquete[] => {
   if (!p.checkout) return [];
@@ -59,7 +65,12 @@ export default function Recargar() {
   const cred = useApi<ResumenCreditos>(dentro ? "/int/creditos" : null, { auth: true });
   const rec = useApi<Recompensas>(dentro ? "/int/recompensas" : null, { auth: true });
   const [sel, setSel] = useState<string>(PAQUETES.find((p) => p.tag)?.id || PAQUETES[0]?.id || "");
+  const [currency, setCurrencyState] = useState<CheckoutCurrency>(getCheckoutCurrency);
   const [pagando, setPagando] = useState(false);
+
+  const cambiarMoneda = (next: CheckoutCurrency) => {
+    setCurrencyState(setCheckoutCurrency(next));
+  };
   const [errPago, setErrPago] = useState<string | null>(null);
   const [codigo, setCodigo] = useState("");
   const [canje, setCanje] = useState<{ k: "idle" | "enviando" | "ok" | "mal"; m?: string }>({ k: "idle" });
@@ -79,7 +90,7 @@ export default function Recargar() {
     try {
       const r = await api<{ url: string }>("/fn/stripe-checkout/api/checkout/start", {
         method: "POST", auth: true,
-        body: { plan: paq.plan, period: paq.period, return_to: window.location.origin + "/transacciones" },
+        body: { plan: paq.plan, period: paq.period, currency, return_to: window.location.origin + "/transacciones" },
       });
       if (r && r.url && /^https:\/\/checkout\.stripe\.com\//.test(r.url)) window.location.href = r.url;
       else setErrPago("Stripe no devolvió una sesión de pago válida.");
@@ -121,7 +132,31 @@ export default function Recargar() {
       <SeccionesCompras actual="/recargar" />
       <div className="iv-cab">
         <h1 className="iv-h1"><Ico n="t-tienda" className="vi-titulo" />Recarga y tienda</h1>
-        <span className="iv-chip">Planes oficiales · precios en euros</span>
+        <span className="iv-chip">Planes oficiales · USD y EUR</span>
+        <div
+          className="inline-flex border p-0.5 gap-1 rounded-lg"
+          style={{ borderColor: "rgba(255,255,255,0.14)", background: "rgba(17,17,22,0.85)" }}
+          role="group"
+          aria-label="Moneda de pago"
+          data-testid="recargar-currency-toggle"
+        >
+          {(["usd", "eur"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => cambiarMoneda(m)}
+              aria-pressed={currency === m}
+              className="px-3 h-7 text-xs font-extrabold uppercase tracking-wider rounded-md cursor-pointer transition-colors"
+              style={{
+                background: currency === m ? "#ff0d2e" : "transparent",
+                color: currency === m ? "#fff" : "#9ba3b4",
+              }}
+              data-testid={"recargar-currency-" + m}
+            >
+              {m === "usd" ? "USD $" : "EUR €"}
+            </button>
+          ))}
+        </div>
         {c && (
           <span className="cp-saldo" data-testid="recargar-saldo">
             <span><Ico n="credito" className="cp-saldo-ico" /><em>{c.ilimitado ? "∞" : num(c.saldo)}</em> créditos</span>
@@ -142,7 +177,7 @@ export default function Recargar() {
                     {p.tag && <span className="cp-tag">{p.tag}</span>}
                     <small>{p.sub}</small>
                     <b>{p.nombre}</b>
-                    <span className="cp-precio">{eur(p.precio)}</span>
+                    <span className="cp-precio">{formatPlanPrice(p.precio, currency)}</span>
                     {p.extra && <span className="cp-extra">{p.extra}</span>}
                     <Ico n={ARTE_PAQ[i % ARTE_PAQ.length]} className="cp-paq-arte" />
                     <span className="cp-desc">{p.desc}</span>
@@ -173,7 +208,7 @@ export default function Recargar() {
           <div className="cp-resumen-pago">
             <div className="cp-linea"><span>Paquete</span><b>{paq ? `${paq.nombre} · ${paq.sub}` : "—"}</b></div>
             {paq?.extra && <div className="cp-linea"><span>Ventaja</span><b>{paq.extra}</b></div>}
-            <div className="cp-linea total"><span>Total</span><b>{paq ? eur(paq.precio) : "—"}</b></div>
+            <div className="cp-linea total"><span>Total</span><b>{paq ? formatPlanPrice(paq.precio, currency) : "—"}</b></div>
             <small className="iv-vacio" style={{ margin: 0 }}>Impuestos incluidos. {paq?.period ? "Se renueva automáticamente; puedes cancelarlo cuando quieras desde Stripe." : "Pago único, sin renovación."}</small>
             <div>
               <small style={{ color: "#93a0ab", fontWeight: 800, textTransform: "uppercase", fontSize: "0.72rem" }}>Método de pago</small>

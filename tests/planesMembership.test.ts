@@ -3,8 +3,11 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_OWNER_PLAN_PREVIEW,
   PLANES,
+  formatCheckoutButtonLabel,
+  formatPlanPrice,
   getPlanBadge,
   getPlanById,
+  isCheckoutCurrency,
   resolveMembershipView,
 } from "../client/src/lib/planes";
 
@@ -91,4 +94,15 @@ test("Un jugador sin plan activo ve los 4 planes comerciales disponibles", () =>
   assert.equal(noPlan.visiblePlans.length, 4);
   assert.equal(noPlan.unlockedPlanBadge, null);
   assert.equal(noPlan.hasFullAccess, false);
+});
+
+test("Solo se admiten USD y EUR en el checkout y los precios se formatean correctamente en ambas monedas", () => {
+  assert.equal(isCheckoutCurrency("usd"), true);
+  assert.equal(isCheckoutCurrency("eur"), true);
+  assert.equal(isCheckoutCurrency("nzd"), false);
+  assert.equal(formatPlanPrice(4.99, "usd"), "$4.99 USD");
+  assert.equal(formatPlanPrice(4.99, "eur"), "4,99 €");
+  const pro = getPlanById("pro")!;
+  assert.equal(formatCheckoutButtonLabel(pro.checkout![0], pro, "usd"), "Mensual · $4.99 USD");
+  assert.equal(formatCheckoutButtonLabel(pro.checkout![0], pro, "eur"), "Mensual · 4,99 €");
 });

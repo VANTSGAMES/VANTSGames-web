@@ -1,6 +1,59 @@
 export type PlanId = "pro" | "creator" | "pase" | "socio";
 export type PlanBadgeCode = "PRO" | "CREATOR" | "PLUS" | "PARTNER";
 export type OwnerPlanMode = "owner" | PlanId;
+export type CheckoutCurrency = "usd" | "eur";
+
+const CHECKOUT_CURRENCY_KEY = "vants_checkout_currency";
+
+export function isCheckoutCurrency(v: string | null | undefined): v is CheckoutCurrency {
+  return v === "usd" || v === "eur";
+}
+
+export function getCheckoutCurrency(): CheckoutCurrency {
+  if (typeof window === "undefined") return "usd";
+  try {
+    const saved = window.localStorage.getItem(CHECKOUT_CURRENCY_KEY);
+    if (isCheckoutCurrency(saved)) return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return "usd";
+}
+
+export function setCheckoutCurrency(currency: CheckoutCurrency): CheckoutCurrency {
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(CHECKOUT_CURRENCY_KEY, currency);
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return currency;
+}
+
+export function formatPlanPrice(amount: number, currency: CheckoutCurrency): string {
+  if (currency === "usd") {
+    return `$${amount.toFixed(2)} USD`;
+  }
+  return `${amount.toFixed(2).replace(".", ",")} €`;
+}
+
+export function formatCheckoutButtonLabel(
+  option: PlanCheckoutOption,
+  plan: PlanDef,
+  currency: CheckoutCurrency,
+): string {
+  if (option.period === "mo" && plan.monthlyPrice != null) {
+    return `Mensual · ${formatPlanPrice(plan.monthlyPrice, currency)}`;
+  }
+  if (option.period === "yr" && plan.annualPrice != null) {
+    return `Anual · ${formatPlanPrice(plan.annualPrice, currency)}`;
+  }
+  if (option.period === "one_time" && plan.oneTimePrice != null) {
+    return `Comprar pase · ${formatPlanPrice(plan.oneTimePrice, currency)}`;
+  }
+  return option.label;
+}
 
 export interface PlanCheckoutOption {
   period: "mo" | "yr" | "one_time";

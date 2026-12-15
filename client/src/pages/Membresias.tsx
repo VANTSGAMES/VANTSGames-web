@@ -11,18 +11,32 @@ import { getGrantedBadges } from "@/lib/playerProfileMeta";
 import { useAuth, AUTH_ENABLED } from "@/lib/auth";
 import { useMembresia } from "@/lib/useMembresia";
 import { PageHead, Section, Empty, Skel, ErrorBox, AuthGate } from "@/components/ui-vants";
-import { OWNER_PLAN_MODES, PLANES, PLAN_COMPARISON, type PlanDef } from "@/lib/planes";
+import {
+  OWNER_PLAN_MODES,
+  PLANES,
+  PLAN_COMPARISON,
+  formatCheckoutButtonLabel,
+  formatPlanPrice,
+  getCheckoutCurrency,
+  setCheckoutCurrency,
+  type CheckoutCurrency,
+  type PlanDef,
+} from "@/lib/planes";
 import { computeAnnualSavingsPercent } from "@/lib/discovery";
 
 export { PLANES };
 
 type BillingCycle = "mo" | "yr";
 
-function formatEur(n: number) {
-  return n.toFixed(2).replace(".", ",") + " €";
-}
-
-function CheckoutButtons({ plan, billing }: { plan: PlanDef; billing: BillingCycle }) {
+function CheckoutButtons({
+  plan,
+  billing,
+  currency,
+}: {
+  plan: PlanDef;
+  billing: BillingCycle;
+  currency: CheckoutCurrency;
+}) {
   const { status, login } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -43,7 +57,12 @@ function CheckoutButtons({ plan, billing }: { plan: PlanDef; billing: BillingCyc
     try {
       const r = await api<{ url: string }>("/fn/stripe-checkout/api/checkout/start", {
         method: "POST", auth: true,
-        body: { plan: plan.id, period: period === "one_time" ? undefined : period, return_to: window.location.origin + "/membresias" },
+        body: {
+          plan: plan.id,
+          period: period === "one_time" ? undefined : period,
+          currency,
+          return_to: window.location.origin + "/membresias",
+        },
       });
       if (r && r.url && /^https:\/\/checkout\.stripe\.com\//.test(r.url)) window.location.href = r.url;
       else setErr("Stripe no devolvió una sesión de pago válida.");
@@ -63,7 +82,7 @@ function CheckoutButtons({ plan, billing }: { plan: PlanDef; billing: BillingCyc
             onClick={() => go(c.period)}
             data-testid={"button-checkout-" + plan.id + "-" + c.period}
           >
-            {busy === c.period ? "Abriendo Stripe…" : c.label}
+            {busy === c.period ? "Abriendo Stripe…" : formatCheckoutButtonLabel(c, plan, currency)}
           </button>
         );
       })}
@@ -119,7 +138,12 @@ function OwnerPlanSwitcher() {
 export function PlanesCatalogo({ embedded = false }: { embedded?: boolean }) {
   const mem = useMembresia();
   const [billing, setBilling] = useState<BillingCycle>("yr");
+  const [currency, setCurrencyState] = useState<CheckoutCurrency>(getCheckoutCurrency);
   const ahorroPro = computeAnnualSavingsPercent(4.99, 39.99);
+
+  const cambiarMoneda = (next: CheckoutCurrency) => {
+    setCurrencyState(setCheckoutCurrency(next));
+  };
 
   const precioVisible = (p: PlanDef) => {
     if (p.monthlyPrice && p.annualPrice) {
@@ -128,10 +152,10 @@ export function PlanesCatalogo({ embedded = false }: { embedded?: boolean }) {
         return (
           <div className="mt-2">
             <div className="d-2 num" style={{ color: "var(--blanco)" }}>
-              {formatEur(p.annualPrice)} <span className="small muted font-normal">/ año</span>
+              {formatPlanPrice(p.annualPrice, currency)} <span className="small muted font-normal">/ año</span>
             </div>
             <div className="text-xs muted num mt-0.5">
-              Equivale a {formatEur(equivMes)} / mes · Ahorras {computeAnnualSavingsPercent(p.monthlyPrice, p.annualPrice)}%
+              Equivale a {formatPlanPrice(equivMes, currency)} / mes · Ahorras {computeAnnualSavingsPercent(p.monthlyPrice, p.annualPrice)}%
             </div>
           </div>
         );
@@ -139,9 +163,19 @@ export function PlanesCatalogo({ embedded = false }: { embedded?: boolean }) {
       return (
         <div className="mt-2">
           <div className="d-2 num" style={{ color: "var(--blanco)" }}>
-            {formatEur(p.monthlyPrice)} <span className="small muted font-normal">/ mes</span>
+            {formatPlanPrice(p.monthlyPrice, currency)} <span className="small muted font-normal">/ mes</span>
           </div>
           <div className="text-xs muted num mt-0.5">Facturación mensual · Cancela cuando quieras</div>
+        </div>
+      );
+    }
+    if (p.oneTimePrice) {
+      return (
+        <div className="mt-2">
+          <div className="d-2 num" style={{ color: "var(--blanco)" }}>
+            {formatPlanPrice(p.oneTimePrice, currency)} <span className="small muted font-normal">· pago único</span>
+          </div>
+          <div className="text-xs muted num mt-0.5">Sin renovación automática · 180 días</div>
         </div>
       );
     }
@@ -297,41 +331,68 @@ export function PlanesCatalogo({ embedded = false }: { embedded?: boolean }) {
   }
 
   const billingToggle = (
-    <div
-      className="inline-flex border p-1 gap-1"
-      style={{ borderColor: "var(--linea)", background: "var(--grafito-1)" }}
-      role="group"
-      aria-label="Ciclo de facturación"
-      data-testid="billing-toggle"
-    >
-      <button
-        type="button"
-        className="px-4 h-9 text-sm font-bold uppercase tracking-wider cursor-pointer transition-colors"
-        style={{
-          fontFamily: "var(--f-display)",
-          background: billing === "mo" ? "var(--rojo)" : "transparent",
-          color: billing === "mo" ? "#fff" : "var(--gris-2)",
-        }}
-        aria-pressed={billing === "mo"}
-        onClick={() => setBilling("mo")}
-        data-testid="billing-toggle-mo"
+    <div className="flex flex-wrap items-center gap-2">
+      <div
+        className="inline-flex border p-1 gap-1"
+        style={{ borderColor: "var(--linea)", background: "var(--grafito-1)" }}
+        role="group"
+        aria-label="Moneda de pago"
+        data-testid="currency-toggle"
       >
-        Mensual
-      </button>
-      <button
-        type="button"
-        className="px-4 h-9 text-sm font-bold uppercase tracking-wider cursor-pointer transition-colors"
-        style={{
-          fontFamily: "var(--f-display)",
-          background: billing === "yr" ? "var(--rojo)" : "transparent",
-          color: billing === "yr" ? "#fff" : "var(--gris-2)",
-        }}
-        aria-pressed={billing === "yr"}
-        onClick={() => setBilling("yr")}
-        data-testid="billing-toggle-yr"
+        {(["usd", "eur"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            className="px-3.5 h-9 text-sm font-bold uppercase tracking-wider cursor-pointer transition-colors"
+            style={{
+              fontFamily: "var(--f-display)",
+              background: currency === m ? "var(--rojo)" : "transparent",
+              color: currency === m ? "#fff" : "var(--gris-2)",
+            }}
+            aria-pressed={currency === m}
+            onClick={() => cambiarMoneda(m)}
+            data-testid={"currency-toggle-" + m}
+          >
+            {m === "usd" ? "USD $" : "EUR €"}
+          </button>
+        ))}
+      </div>
+      <div
+        className="inline-flex border p-1 gap-1"
+        style={{ borderColor: "var(--linea)", background: "var(--grafito-1)" }}
+        role="group"
+        aria-label="Ciclo de facturación"
+        data-testid="billing-toggle"
       >
-        Anual · -{ahorroPro}%
-      </button>
+        <button
+          type="button"
+          className="px-4 h-9 text-sm font-bold uppercase tracking-wider cursor-pointer transition-colors"
+          style={{
+            fontFamily: "var(--f-display)",
+            background: billing === "mo" ? "var(--rojo)" : "transparent",
+            color: billing === "mo" ? "#fff" : "var(--gris-2)",
+          }}
+          aria-pressed={billing === "mo"}
+          onClick={() => setBilling("mo")}
+          data-testid="billing-toggle-mo"
+        >
+          Mensual
+        </button>
+        <button
+          type="button"
+          className="px-4 h-9 text-sm font-bold uppercase tracking-wider cursor-pointer transition-colors"
+          style={{
+            fontFamily: "var(--f-display)",
+            background: billing === "yr" ? "var(--rojo)" : "transparent",
+            color: billing === "yr" ? "#fff" : "var(--gris-2)",
+          }}
+          aria-pressed={billing === "yr"}
+          onClick={() => setBilling("yr")}
+          data-testid="billing-toggle-yr"
+        >
+          Anual · -{ahorroPro}%
+        </button>
+      </div>
     </div>
   );
 
@@ -373,7 +434,7 @@ export function PlanesCatalogo({ embedded = false }: { embedded?: boolean }) {
                 <ul className="grid gap-2 small flex-1">
                   {p.beneficios.map((b) => <li key={b} className="flex gap-2"><span style={{ color: "var(--rojo)" }} aria-hidden>▸</span>{b}</li>)}
                 </ul>
-                <CheckoutButtons plan={p} billing={billing} />
+                <CheckoutButtons plan={p} billing={billing} currency={currency} />
               </article>
             ))}
           </div>
