@@ -10,10 +10,11 @@
 @media (max-width: 1100px) { .cp-grid { grid-template-columns: minmax(0, 1fr); } }
 .cp-izq, .cp-der { display: grid; gap: 22px; min-width: 0; }
 .cp-caja, .cp-destacada { position: relative; background: linear-gradient(180deg, #121c25 0%, #0d141b 100%); border: 1px solid rgba(120, 200, 220, 0.14); border-radius: 16px; padding: 22px; box-shadow: 0 18px 40px rgba(0,0,0,0.35); min-width: 0; }
-.cp-destacada { overflow: hidden; min-height: 300px; background: radial-gradient(circle at 80% 30%, rgba(255, 70, 85, 0.45), transparent 50%), radial-gradient(circle at 100% 100%, rgba(46, 230, 214, 0.3), transparent 45%), linear-gradient(180deg, #161c27, #0d131b); }
-.cp-arte { position: absolute; right: -30px; top: -20px; height: 130%; max-width: 50%; object-fit: contain; object-position: top right; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%); mask-image: linear-gradient(90deg, transparent, #000 30%); }
-@media (max-width: 760px) { .cp-arte { opacity: 0.3; max-width: 90%; } }
-.cp-dest-in { position: relative; }
+.cp-destacada { overflow: hidden; isolation: isolate; min-height: 300px; background: #0d131b; }
+.cp-arte { position: absolute; right: 0; top: 0; bottom: 0; width: 50%; height: 100%; pointer-events: none; z-index: 1; opacity: 0.9; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 32%); mask-image: linear-gradient(90deg, transparent 0%, #000 32%); }
+.cp-dest-scrim { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(92deg, rgba(10, 12, 17, 0.94) 0%, rgba(10, 12, 17, 0.72) 56%, rgba(10, 12, 17, 0.28) 100%); }
+@media (max-width: 760px) { .cp-arte { opacity: 0.3; width: 100%; } }
+.cp-dest-in { position: relative; z-index: 2; }
 .cp-sub { display: block; color: #fff; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.9rem; }
 .cp-h2 { font-size: 2.2rem; line-height: 1.05; font-weight: 900; text-transform: uppercase; color: #fff; margin: 6px 0 18px; max-width: 70%; }
 @media (max-width: 760px) { .cp-h2 { max-width: none; font-size: 1.45rem; } }
@@ -34,7 +35,10 @@
 .cp-caja-cab small { color: #93a0ab; font-weight: 700; text-transform: uppercase; font-size: 0.75rem; }
 .cp-copas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 900px) { .cp-copas { grid-template-columns: 1fr; } }
-.cp-copa { display: grid; gap: 14px; padding: 16px 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03); box-shadow: inset 4px 0 0 #e08a62; }
+.cp-copa { position: relative; overflow: hidden; display: grid; gap: 14px; padding: 16px 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03); box-shadow: inset 4px 0 0 #e08a62; }
+.cp-copa-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.25; pointer-events: none; }
+.cp-copa-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12, 15, 22, 0.84) 0%, rgba(12, 15, 22, 0.94) 100%); pointer-events: none; }
+.cp-copa-in { position: relative; z-index: 2; }
 .cp-copa.c1 { box-shadow: inset 4px 0 0 var(--cp-cian); } .cp-copa.c2 { box-shadow: inset 4px 0 0 var(--cp-morado); }
 .cp-copa b { display: block; color: #fff; font-weight: 900; text-transform: uppercase; line-height: 1.2; }
 .cp-copa span { color: #b8c4ce; font-size: 0.85rem; }

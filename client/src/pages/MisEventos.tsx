@@ -3,10 +3,12 @@ import { Ico } from "@/components/Ico";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
-import { api, type Paged, type Tournament, type Match } from "@/lib/api";
+import { api, pub, type Paged, type Tournament, type Match } from "@/lib/api";
 import { dinero } from "@/lib/format";
 import { JUEGO_POR_SLUG } from "@/lib/juegos";
-import { cargarCatalogo } from "@/launcher/valorantCatalogo";
+import { obtenerArteTorneo } from "@/lib/juegoArte";
+import { ImagenPixelReveal } from "@/components/ImagenPixelReveal";
+import { JuegoShaderFondo } from "@/components/JuegoShaderFondo";
 import { useMisInscripciones } from "./Vants";
 import "./mis-eventos.css";
 
@@ -49,8 +51,6 @@ function etiqueta(i: Ins, ahora: number) {
 export function MisEventos() {
   const [ahora, setAhora] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setAhora(Date.now()), 1000); return () => clearInterval(t); }, []);
-  const [arte, setArte] = useState<string | null>(null);
-  useEffect(() => { void cargarCatalogo().then((c) => setArte(c.agentes.find((a) => a.nombre === "Yoru")?.retrato || null)); }, []);
   const q = useMisInscripciones();
   const prox = useApi<{ data: Paged<Match> }>("/api/matches?estado=upcoming&pag=1&porPagina=50");
   const vivo = useApi<{ data: Paged<Match> }>("/api/matches?estado=live&pag=1&porPagina=20", { refetchMs: 30_000 });
@@ -87,6 +87,10 @@ export function MisEventos() {
 
   const inicio = dest ? ms(dest.starts_at) : NaN;
   const premio = t?.prize && t.prize.value > 0 ? dinero(t.prize.value, t.prize.currency) : null;
+  const arteEv = obtenerArteTorneo(
+    dest ? { slug: dest.slug, nombre: dest.torneo || t?.nombre, game_slug: dest.game_slug || t?.game?.slug } : null,
+    "featured",
+  );
 
   return (
     <section className="ev wrap" data-testid="mis-eventos">
@@ -100,8 +104,24 @@ export function MisEventos() {
 
       <div className="ev-grid">
         <div className="ev-izq">
-          <article className="ev-caja ev-dest" data-testid="evento-destacado">
-            {arte && <img className="ev-arte" src={arte} alt="" aria-hidden loading="lazy" />}
+          <article
+            className="ev-caja ev-dest"
+            data-testid="evento-destacado"
+            data-juego-arte={arteEv.tema.slug}
+            style={{ borderColor: arteEv.tema.accentBorder }}
+          >
+            <JuegoShaderFondo juego={arteEv.tema.slug} opacity={0.55} />
+            <ImagenPixelReveal
+              key={arteEv.src}
+              src={pub(arteEv.src)}
+              alt={arteEv.alt}
+              objectPosition={arteEv.objectPosition}
+              gridSize={18}
+              duration={0.95}
+              direction="left"
+              className="ev-arte !absolute"
+            />
+            <div className="ev-dest-scrim" aria-hidden="true" />
             <div className="ev-dest-in">
               <h2 className="ev-h2">Próximo evento</h2>
               {q.isLoading ? <p className="ev-vacio">Cargando…</p> : dest ? (

@@ -26,6 +26,7 @@ export type ImagePixelRevealHandle = {
 export type ImagePixelRevealProps = {
   imageSrc?: string;
   alt?: string;
+  objectPosition?: string;
   gridSize?: number;
   edgeHeight?: number;
   direction?: ImagePixelRevealDirection;
@@ -45,6 +46,7 @@ const ImagePixelReveal = forwardRef<ImagePixelRevealHandle, ImagePixelRevealProp
   {
     imageSrc = "",
     alt = "",
+    objectPosition = "center 24%",
     gridSize = 24,
     edgeHeight = 0.3,
     direction = "down",
@@ -213,7 +215,7 @@ const ImagePixelReveal = forwardRef<ImagePixelRevealHandle, ImagePixelRevealProp
     <div ref={containerRef} className={`relative overflow-hidden ${className}`.trim()}>
       <div ref={contentRef} className="h-full w-full [clip-path:inset(50%)]">
         {/* eslint-disable-next-line @next/next/no-img-element -- shipped outside Next.js too */}
-        {imageSrc ? <img src={imageSrc} alt={alt} className="h-full w-full object-cover" /> : null}
+        {imageSrc ? <img src={imageSrc} alt={alt} style={{ objectPosition }} className="h-full w-full object-cover" /> : null}
         {children}
       </div>
     </div>
