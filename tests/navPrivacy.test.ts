@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { NAV, PERFIL_LINKS } from "../client/src/lib/nav";
 
-test("NAV del panel expone Inicio, Torneos, Estadísticas, Clips, Comunidad, Marketplace, Soporte y VANTS Pro; rutas privadas solo con privado:true", () => {
+test("NAV del panel expone Inicio, Torneos, Estadísticas, Clips, Comunidad, Recargar, Soporte y VANTS Pro; rutas privadas solo con privado:true", () => {
   const forbidden = ["/clips", "/membresias", "/tienda"];
 
   // Sin sesión no se expone ninguna ruta privada (los enlaces marcados privado:true se filtran en el Header).
@@ -30,11 +30,11 @@ test("NAV del panel expone Inicio, Torneos, Estadísticas, Clips, Comunidad, Mar
       { label: "Estadísticas", base: "/resumen", sublinks: 3 },
       { label: "Clips", base: "/clips", sublinks: 2 },
       { label: "Comunidad", base: "/comunidad", sublinks: 3 },
-      { label: "Marketplace", base: "/tienda", sublinks: 0 },
+      { label: "Recargar", base: "/recargar", sublinks: 0 },
       { label: "Soporte", base: "/soporte", sublinks: 0 },
       { label: "VANTS Pro", base: "/membresias", sublinks: 0 },
     ],
-    "NAV del panel: Inicio, Torneos, Estadísticas, Clips, Comunidad, Marketplace, Soporte y VANTS Pro",
+    "NAV del panel: Inicio, Torneos, Estadísticas, Clips, Comunidad, Recargar, Soporte y VANTS Pro",
   );
   const comunidad = NAV.find((g) => g.label === "Comunidad")!;
   assert.ok(comunidad.links.some((l) => l.to === "/comunidad/lfg"), "Buscar equipo sigue en Comunidad");
@@ -105,15 +105,14 @@ test("Home.tsx no muestra secciones públicas de Planes, Tienda, Clips, Torneos,
   assert.ok(sala.includes("<EquiposCTA />"), "Equipos en Sala.tsx debe incluir gestión de equipos");
 });
 
-test("Comunidad incluye Mis clips (privado), Torneos y Tienda, sin las secciones antiguas de CONNECT", () => {
+test("Comunidad incluye Mis clips (privado) y Torneos, sin las secciones antiguas de CONNECT ni Tienda", () => {
   const comunidad = fs.readFileSync(path.resolve("client/src/pages/Comunidad.tsx"), "utf8");
   assert.ok(comunidad.includes('id="mis-clips-privados"'), "Comunidad debe incluir la sección mis-clips-privados");
   assert.ok(comunidad.includes('<AuthGate what="tus clips privados">'), "Clips dentro de Comunidad debe estar protegido con AuthGate");
   assert.ok(comunidad.includes("<MiBiblioteca />"), "Clips dentro de Comunidad debe mostrar la biblioteca privada del jugador");
   assert.ok(comunidad.includes('id="torneos-comunidad"'), "Comunidad debe incluir la sección de Torneos");
   assert.ok(comunidad.includes("<TorneosLista embedded />"), "Comunidad debe renderizar TorneosLista embebido");
-  assert.ok(comunidad.includes('id="tienda-comunidad"'), "Comunidad debe incluir la sección de Tienda");
-  assert.ok(comunidad.includes("<TiendaContenido embedded />"), "Comunidad debe renderizar TiendaContenido embebido");
+  assert.equal(comunidad.includes("<TiendaContenido"), false, "Comunidad no debe renderizar TiendaContenido");
   for (const removed of [
     "Buscador LFG / Scrims",
     "Muro / Foro",
@@ -132,11 +131,10 @@ test("Comunidad incluye Mis clips (privado), Torneos y Tienda, sin las secciones
   }
 });
 
-test("App.tsx protege con Privado/AuthGate las rutas privadas y redirige /workspace", () => {
+test("App.tsx protege con Privado/AuthGate las rutas privadas y redirige /tienda y /workspace", () => {
   const app = fs.readFileSync(path.resolve("client/src/App.tsx"), "utf8");
   for (const routePath of [
     'path="/membresias"',
-    'path="/tienda"',
     'path="/clips"',
     'path="/torneos"',
   ]) {
@@ -144,6 +142,7 @@ test("App.tsx protege con Privado/AuthGate las rutas privadas y redirige /worksp
     assert.ok(line, `Debe existir la ruta ${routePath}`);
     assert.ok(line.includes("<Privado"), `La ruta ${routePath} debe estar protegida con <Privado>`);
   }
+  assert.ok(app.includes('<Route path="/tienda">{() => <Redirect to="/recargar" replace />}</Route>'), "/tienda debe redirigir a /recargar");
   assert.equal(app.includes("component={Workspace}"), false, "App.tsx no debe montar Workspace Pro");
 });
 

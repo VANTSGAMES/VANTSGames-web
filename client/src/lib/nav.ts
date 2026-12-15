@@ -45,7 +45,7 @@ export const NAV: NavGroup[] = [
       { label: "Patrocinantes", to: "/patrocinadores", hint: "Marcas del circuito" },
     ],
   },
-  { label: "Marketplace", base: "/tienda", links: [] },
+  { label: "Recargar", base: "/recargar", links: [] },
   { label: "Soporte", base: "/soporte", links: [] },
   { label: "VANTS Pro", base: "/membresias", links: [] },
 ];
@@ -59,7 +59,7 @@ export const NAV_SUPERIOR: NavLink[] = [
   { label: "Estadísticas", to: "/resumen" },
   { label: "Equipo", to: "/mi-equipo", privado: true },
   { label: "En vivo", to: "/en-vivo" },
-  { label: "Tienda", to: "/tienda", privado: true },
+  { label: "Recargar", to: "/recargar", privado: true },
 ];
 
 /** Barra superior para visitantes sin sesión: destinos públicos claros sin muros inmediatos. */
@@ -109,11 +109,10 @@ export const SITE_SEARCH_LINKS: SearchRoute[] = [
   { label: "Comunidad", to: "/comunidad", hint: "Directos y actividad social", group: "Comunidad", keywords: ["social", "discord"] },
   { label: "Clips", to: "/clips", hint: "Jugadas y biblioteca privada", group: "Clips y Apps", privado: true, keywords: ["videos", "highlights"] },
   { label: "VANTS PC", to: "/clipper", hint: "Launcher PC, VANTS Shield y Clipper", group: "Clips y Apps", keywords: ["descargar", "app", "shield", "launcher"] },
-  { label: "Marketplace", to: "/tienda", hint: "Tienda oficial y artículos VANTS", group: "Tienda", privado: true, keywords: ["tienda", "comprar"] },
-  { label: "Inventario", to: "/inventario", hint: "Tus recompensas y artículos", group: "Tienda", privado: true, keywords: ["items", "recompensas"] },
-  { label: "Recargar", to: "/recargar", hint: "Recarga saldo y canjea códigos", group: "Tienda", privado: true, keywords: ["creditos", "codigos", "canjear"] },
-  { label: "Historial de compras", to: "/transacciones", hint: "Pagos y comprobantes", group: "Tienda", privado: true, keywords: ["pagos", "compras", "facturas"] },
-  { label: "VANTS PRO", to: "/membresias", hint: "Planes PRO, Creator y Pase S4", group: "Tienda", privado: true, keywords: ["planes", "pase", "membresia"] },
+  { label: "Recargar", to: "/recargar", hint: "Recarga saldo y canjea códigos", group: "Recargar", privado: true, keywords: ["creditos", "codigos", "canjear", "tienda"] },
+  { label: "Inventario", to: "/inventario", hint: "Tus recompensas y artículos", group: "Recargar", privado: true, keywords: ["items", "recompensas"] },
+  { label: "Historial de compras", to: "/transacciones", hint: "Pagos y comprobantes", group: "Recargar", privado: true, keywords: ["pagos", "compras", "facturas"] },
+  { label: "VANTS PRO", to: "/membresias", hint: "Planes PRO, Creator y Pase S4", group: "Recargar", privado: true, keywords: ["planes", "pase", "membresia"] },
   { label: "Soporte", to: "/soporte", hint: "Ayuda y tickets con el staff", group: "Ayuda", keywords: ["ayuda", "ticket", "contacto"] },
   { label: "Guía del jugador", to: "/guia", hint: "Primeros pasos y preguntas frecuentes", group: "Ayuda", keywords: ["faq", "tutorial"] },
   { label: "Servicios", to: "/servicios", hint: "Creación web y soluciones VANTS", group: "Ayuda", keywords: ["studio", "web"] },

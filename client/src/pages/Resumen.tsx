@@ -10,8 +10,8 @@ import type { ProgresoValorant } from "@/launcher/vantsApi";
 import "./resumen.css";
 
 /**
- * /resumen con el diseño «Overview»: datos del jugador (rango VANTS, VALORANT),
- * modos de juego de la web y actividad reciente. Solo datos reales.
+ * /resumen con el diseño «Overview»: datos del jugador (rango VANTS, VALORANT)
+ * y actividad reciente. Solo datos reales.
  */
 
 interface Partida {
@@ -29,12 +29,6 @@ const NOMBRE_COLA: Record<string, string> = {
   competitive: "Competitivo", unrated: "Sin clasificar", deathmatch: "Deathmatch", hurm: "Duelo por equipos",
   spikerush: "Spike Rush", ggteam: "Escalada", swiftplay: "Swiftplay", premier: "Premier",
 };
-const MODOS = [
-  { to: "/rankeds", img: "m-competitivo", t: "Rankeds VANTS", s: "Partidas clasificatorias 5v5", vivo: true },
-  { to: "/torneos", img: "copa-plata", t: "Torneos", s: "Circuito oficial" },
-  { to: "/ligas", img: "medalla", t: "Ligas", s: "Divisiones y clasificación" },
-  { to: "/copas", img: "espadas-rojas2", t: "Copas comunitarias", s: "Torneos de la comunidad" },
-];
 const num = (v: number | null | undefined, dec = 0, suf = "") =>
   v == null || Number.isNaN(v) ? "—" : v.toLocaleString("es-VE", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suf;
 const rtf = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
@@ -124,20 +118,6 @@ export default function Resumen() {
                 {!cargando && !v?.activo && <p className="rs-vacio rs-aviso">Conecta tu cuenta de Riot para ver tu rango y estadísticas de VALORANT. <Link href="/riot">Conectar Riot →</Link></p>}
               </div>
             )}
-          </section>
-
-          <section className="rs-caja">
-            <div className="rs-caja-cab"><h2 className="rs-h2">Modos de juego</h2><small>Compite en VANTS</small></div>
-            <div className="rs-modos">
-              {MODOS.map((m) => (
-                <Link key={m.to} href={m.to} className="rs-modo" data-testid="modo-juego">
-                  <Ico n={m.img} />
-                  <div><b>{m.t}</b><span>{m.s}</span></div>
-                  {m.vivo && <i className="rs-punto" aria-hidden />}
-                </Link>
-              ))}
-              <Link href="/rankeds" className="rs-cta" data-testid="cta-rankeds"><b><Ico n="espadas" className="vi-btn" />Buscar partida</b><span>Rankeds VANTS · 5v5 competitivo</span></Link>
-            </div>
           </section>
         </div>
 
