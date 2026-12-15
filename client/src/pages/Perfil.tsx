@@ -12,7 +12,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
 import { api, pub } from "@/lib/api";
 import { useAuth, AUTH0_DOMAIN, AUTH0_CLIENT_ID } from "@/lib/auth";
-import { buildDiscordStartUrl } from "@/lib/vantsIdentity";
+import { buildDiscordStartUrl, buildSteamStartUrl } from "@/lib/vantsIdentity";
+import { openCookieSettings } from "@/lib/cookieConsent";
 import { useMembresia } from "@/lib/useMembresia";
 import { rangoDeXp } from "@/lib/rangos";
 import { Empty, AuthGate, Initials, AvatarImg, Mark, VANTS_DEFAULT_BANNER } from "@/components/ui-vants";
@@ -990,9 +991,27 @@ const ERR_OTP: Record<string, string> = {
   email_invalido: "Escribe un correo electrónico válido.",
   demasiados_intentos: "Demasiados intentos. Espera unos minutos antes de pedir otro código.",
   codigo_invalido: "El código no coincide. Revísalo e inténtalo de nuevo.",
+  codigo_incorrecto: "El código es incorrecto. Revísalo e inténtalo de nuevo.",
   codigo_expirado: "El código caducó. Solicita uno nuevo.",
-  sin_resend: "El envío de correos está temporalmente desactivado. Entra con Discord o Google.",
+  email_no_configurado: "El envío de correos está temporalmente desactivado. Entra con Google, Discord o Steam.",
+  sin_resend: "El envío de correos está temporalmente desactivado. Entra con Google, Discord o Steam.",
 };
+
+function SteamIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2a10 10 0 0 0-9.9 8.6l5.3 2.2a2.9 2.9 0 0 1 1.7-.5h.2l2.4-3.4v-.1a4 4 0 1 1 4 4h-.1l-3.4 2.4v.2a2.9 2.9 0 0 1-5.8.6L2.4 14.3A10 10 0 1 0 12 2zm-3.2 14.8a2.2 2.2 0 0 0 2.9-1.1 2.2 2.2 0 0 0-1.1-2.9l-1.3-.5a1.6 1.6 0 0 1 2.1.8 1.6 1.6 0 0 1-.8 2.1 1.6 1.6 0 0 1-1.6-.1l-.2.7zm7-6.1a2.7 2.7 0 1 0-2.7-2.7 2.7 2.7 0 0 0 2.7 2.7zm0-4.4a1.7 1.7 0 1 1-1.7 1.7 1.7 1.7 0 0 1 1.7-1.7z" />
+    </svg>
+  );
+}
+
+function DiscordIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M20.3 4.4A19.8 19.8 0 0015.9 3l-.2.4c1.6.4 2.9 1 4.2 1.8a16.2 16.2 0 00-14 0c1.3-.8 2.7-1.5 4.2-1.8L9.9 3a19.7 19.7 0 00-4.4 1.4C2.8 8.3 2.1 12.1 2.4 15.8a19.9 19.9 0 005.5 2.8l1.1-1.8a12.9 12.9 0 01-1.9-.9l.5-.4a14.2 14.2 0 0011 0l.5.4c-.6.4-1.3.7-1.9.9l1.1 1.8a19.8 19.8 0 005.5-2.8c.4-4.3-.7-8-2.5-11.4zM9 13.6c-.9 0-1.6-.8-1.6-1.8S8.1 10 9 10s1.6.8 1.6 1.8-.7 1.8-1.6 1.8zm6 0c-.9 0-1.6-.8-1.6-1.8s.7-1.8 1.6-1.8 1.6.8 1.6 1.8-.7 1.8-1.6 1.8z" />
+    </svg>
+  );
+}
 
 export function Acceso({ modo }: { modo: "entrar" | "registro" | "recuperar" }) {
   const [, navegar] = useLocation();
@@ -1001,9 +1020,27 @@ export function Acceso({ modo }: { modo: "entrar" | "registro" | "recuperar" }) 
   const [otpEmail, setOtpEmail] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [otpStep, setOtpStep] = useState<"email" | "code">("email");
-  const [otpSt, setOtpSt] = useState<{ k: "idle" | "busy" | "error"; m?: string }>({ k: "idle" });
+  const [otpSt, setOtpSt] = useState<{ k: "idle" | "busy" | "ok" | "error"; m?: string }>({ k: "idle" });
   const [st, setSt] = useState<{ k: "idle" | "enviando" | "ok" | "error"; m?: string }>({ k: "idle" });
-  const titulos = { entrar: "Entra a VANTS", registro: "Únete a VANTS", recuperar: "Recuperar contraseña" };
+
+  const pedirCodigo = async (correoLimpio: string) => {
+    setOtpSt({ k: "busy" });
+    try {
+      const r = await fetch("/auth/email/start", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ email: correoLimpio }),
+      });
+      const d = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!r.ok || !d.ok) throw new Error(d.error || `http_${r.status}`);
+      setOtpStep("code");
+      setOtpSt({ k: "ok", m: "Te enviamos un código de 6 dígitos a tu correo." });
+    } catch (err: any) {
+      setOtpSt({ k: "error", m: ERR_OTP[err?.message] || "No se pudo enviar el código (" + (err?.message || "error") + ")." });
+    }
+  };
+
   const enviarOtp = async (e: FormEvent) => {
     e.preventDefault();
     const clean = otpEmail.trim().toLowerCase();
@@ -1011,26 +1048,13 @@ export function Acceso({ modo }: { modo: "entrar" | "registro" | "recuperar" }) 
       setOtpSt({ k: "error", m: ERR_OTP.email_invalido });
       return;
     }
-    setOtpSt({ k: "busy" });
-    try {
-      const r = await fetch("/auth/email/start", {
-        method: "POST",
-        credentials: "include",
-        headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ email: clean }),
-      });
-      const d = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-      if (!r.ok || !d.ok) throw new Error(d.error || `http_${r.status}`);
-      setOtpStep("code");
-      setOtpSt({ k: "idle" });
-    } catch (err: any) {
-      setOtpSt({ k: "error", m: ERR_OTP[err?.message] || "No se pudo enviar el código (" + (err?.message || "error") + ")." });
-    }
+    await pedirCodigo(clean);
   };
+
   const verificarOtp = async (e: FormEvent) => {
     e.preventDefault();
     const cleanCode = otpCode.replace(/\s+/g, "");
-    if (cleanCode.length < 4) {
+    if (cleanCode.length < 6) {
       setOtpSt({ k: "error", m: "Introduce el código de 6 dígitos que llegó a tu correo." });
       return;
     }
@@ -1051,6 +1075,7 @@ export function Acceso({ modo }: { modo: "entrar" | "registro" | "recuperar" }) 
       setOtpSt({ k: "error", m: ERR_OTP[err?.message] || "No se pudo verificar el código (" + (err?.message || "error") + ")." });
     }
   };
+
   const recuperar = async (e: FormEvent) => {
     e.preventDefault();
     setSt({ k: "enviando" });
@@ -1066,137 +1091,236 @@ export function Acceso({ modo }: { modo: "entrar" | "registro" | "recuperar" }) 
       setSt({ k: "error", m: "No se pudo enviar el correo (" + (err.message || "error") + ")." });
     }
   };
+
+  const tituloCard =
+    modo === "recuperar"
+      ? "Recuperar acceso"
+      : otpStep === "code"
+        ? "Autenticación"
+        : modo === "registro"
+          ? "Crear cuenta"
+          : "Iniciar sesión";
+
   return (
     <section className="ac-login" data-testid={"acceso-" + modo}>
-      {/* Marquesina izquierda con la mascota (solo pantallas anchas) */}
-      <div className="ac-izq">
-        <MascotaAnimada />
-        <div style={{ display: "contents" }}>
-          <FraseRotativa />
-        </div>
-      </div>
+      <div className="ac-center">
+        <Link href="/" className="ac-brand" aria-label="VANTS GAMES">
+          <Mark size={28} />
+          <span>
+            VANTS <b>GAMES</b>
+          </span>
+        </Link>
 
-      {/* Panel derecho con los botones de acceso */}
-      <div className="ac-der">
-        <div className="grid justify-items-center gap-2">
-          <Mark size={44} />
-          <h1 className="d-2" style={{ letterSpacing: "0.04em" }}>{titulos[modo]}</h1>
-          <p className="small muted">Tu cuenta de esports en Venezuela</p>
-        </div>
+        <div className="ac-card">
+          <h1 className="ac-card-title">{tituloCard}</h1>
 
-        {status === "autenticado" ? (
-          <div className="ac-caja">
-            <p className="small" style={{ textAlign: "center" }}>Ya tienes la sesión iniciada{user?.nickname ? `, ${user.nickname}` : ""}.</p>
-            <Link href="/perfil" className="btn btn-rojo w-full justify-center">Ir a mi perfil</Link>
-          </div>
-        ) : modo === "recuperar" ? (
-          <div className="ac-caja">
-            {st.k === "ok" ? (
-              <p role="status" className="small ac-aviso">Si la dirección corresponde a una cuenta, recibirás un correo para restablecer la contraseña.</p>
-            ) : (
-              <form onSubmit={recuperar} className="grid gap-4">
-                <div className="field"><label htmlFor="em">Correo de la cuenta</label><input id="em" type="email" className="input" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></div>
-                <button className="btn btn-rojo w-full justify-center" disabled={st.k === "enviando"}>{st.k === "enviando" ? "Enviando…" : "Enviar enlace"}</button>
-                {st.k === "error" && <p className="ac-aviso" data-tipo="error" role="alert">{st.m}</p>}
-              </form>
-            )}
-            <Link href="/entrar" className="ac-pie">← Volver a entrar</Link>
-          </div>
-        ) : (
-          <div className="ac-caja">
-            <div className="ac-social">
-              <a
-                href={buildDiscordStartUrl("/perfil")}
-                className="ac-btn ac-discord"
-                data-testid="button-acceso-discord"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0015.9 3l-.2.4c1.6.4 2.9 1 4.2 1.8a16.2 16.2 0 00-14 0c1.3-.8 2.7-1.5 4.2-1.8L9.9 3a19.7 19.7 0 00-4.4 1.4C2.8 8.3 2.1 12.1 2.4 15.8a19.9 19.9 0 005.5 2.8l1.1-1.8a12.9 12.9 0 01-1.9-.9l.5-.4a14.2 14.2 0 0011 0l.5.4c-.6.4-1.3.7-1.9.9l1.1 1.8a19.8 19.8 0 005.5-2.8c.4-4.3-.7-8-2.5-11.4zM9 13.6c-.9 0-1.6-.8-1.6-1.8S8.1 10 9 10s1.6.8 1.6 1.8-.7 1.8-1.6 1.8zm6 0c-.9 0-1.6-.8-1.6-1.8s.7-1.8 1.6-1.8 1.6.8 1.6 1.8-.7 1.8-1.6 1.8z" /></svg>
-                Continuar con Discord
-              </a>
-              <button
-                type="button"
-                className="ac-btn ac-google"
-                disabled={signingIn || status === "cargando"}
-                onClick={() => login({ returnTo: "/perfil" })}
-                data-testid="button-acceso-google"
-              >
-                <GoogleIcon />
-                {signingIn ? "Conectando…" : "Continuar con Google"}
-              </button>
-              <button type="button" className="ac-btn ac-hello" disabled title="Inicio con Windows Hello: pronto">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM12 4.3L21 3v8.5h-9zM3 12.5h7.5v7L3 18.5zM12 12.5h9V21l-9-1.3z" /></svg>
-                Entrar con Windows Hello
-                <span className="ac-pronto">Pronto</span>
-              </button>
+          {status === "autenticado" ? (
+            <div className="grid gap-4">
+              <p className="ac-sub-center">
+                Ya tienes la sesión iniciada{user?.nickname ? `, ${user.nickname}` : ""}.
+              </p>
+              <Link href="/perfil" className="ac-btn ac-primary-btn">
+                Ir a mi perfil
+              </Link>
             </div>
-
-            <div className="ac-sep">O con código a tu correo</div>
-
-            {otpStep === "email" ? (
-              <form onSubmit={enviarOtp} className="grid gap-2.5" data-testid="form-acceso-otp-email">
-                <input
-                  type="email"
-                  className="input"
-                  required
-                  value={otpEmail}
-                  onChange={(e) => setOtpEmail(e.target.value)}
-                  placeholder="tu@correo.com"
-                  autoComplete="email"
-                  aria-label="Correo electrónico"
-                  data-testid="input-otp-email"
-                />
-                <button
-                  type="submit"
-                  className="ac-btn ac-correo-par w-full justify-center"
-                  disabled={otpSt.k === "busy"}
-                  data-testid="button-acceso-correo"
-                >
-                  {otpSt.k === "busy" ? "Enviando código…" : modo === "registro" ? "Crear cuenta con correo" : "Enviar código de acceso"}
-                </button>
-              </form>
-            ) : (
-              <form onSubmit={verificarOtp} className="grid gap-2.5" data-testid="form-acceso-otp-code">
-                <p className="small muted" style={{ textAlign: "center" }}>
-                  Enviamos un código de 6 dígitos a <b style={{ color: "var(--gris-1)" }}>{otpEmail.trim()}</b>
+          ) : modo === "recuperar" ? (
+            <div className="grid gap-4">
+              {st.k === "ok" ? (
+                <p role="status" className="ac-aviso">
+                  Si la dirección corresponde a una cuenta, recibirás un correo para restablecer tu acceso.
                 </p>
+              ) : (
+                <form onSubmit={recuperar} className="grid gap-4">
+                  <div className="ac-field">
+                    <label htmlFor="em">Dirección de correo electrónico</label>
+                    <input
+                      id="em"
+                      type="email"
+                      className="ac-input"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      autoComplete="email"
+                      placeholder="tu@correo.com"
+                    />
+                  </div>
+                  <button type="submit" className="ac-btn ac-primary-btn" disabled={st.k === "enviando"}>
+                    {st.k === "enviando" ? "Enviando…" : "Enviar enlace"}
+                  </button>
+                  {st.k === "error" && <p className="ac-aviso" data-tipo="error" role="alert">{st.m}</p>}
+                </form>
+              )}
+              <Link href="/entrar" className="ac-switch-link">
+                ← Volver a iniciar sesión
+              </Link>
+            </div>
+          ) : otpStep === "code" ? (
+            <form onSubmit={verificarOtp} className="grid gap-4" data-testid="form-acceso-otp-code">
+              <div className="grid gap-1.5">
+                <strong className="ac-otp-heading">Verificación por correo</strong>
+                <p className="ac-otp-desc">
+                  Introduce el código de un solo uso de 6 dígitos que enviamos a <b>{otpEmail.trim()}</b>.
+                </p>
+              </div>
+
+              <div className="ac-field">
+                <label htmlFor="otp-code">Código de un solo uso</label>
                 <input
+                  id="otp-code"
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9 ]*"
                   maxLength={8}
-                  className="input num"
-                  style={{ textAlign: "center", letterSpacing: "0.24em", fontSize: "1.1rem" }}
+                  className="ac-input ac-input-otp num"
                   required
+                  autoFocus
                   value={otpCode}
                   onChange={(e) => setOtpCode(e.target.value)}
                   placeholder="000000"
                   autoComplete="one-time-code"
-                  aria-label="Código de verificación"
                   data-testid="input-otp-code"
                 />
-                <div className="ac-par">
-                  <button type="submit" className="btn btn-rojo justify-center" disabled={otpSt.k === "busy"} data-testid="button-verificar-otp">
-                    {otpSt.k === "busy" ? "Verificando…" : "Entrar"}
-                  </button>
-                  <button
-                    type="button"
-                    className="ac-btn ac-correo-par"
-                    onClick={() => { setOtpStep("email"); setOtpCode(""); setOtpSt({ k: "idle" }); }}
-                  >
-                    Cambiar correo
-                  </button>
+              </div>
+
+              <button
+                type="submit"
+                className="ac-btn ac-primary-btn"
+                disabled={otpSt.k === "busy"}
+                data-testid="button-verificar-otp"
+              >
+                {otpSt.k === "busy" ? "VERIFICANDO…" : "INICIAR SESIÓN"}
+              </button>
+
+              {otpSt.k === "error" && (
+                <p className="ac-aviso" data-tipo="error" role="alert">
+                  {otpSt.m}
+                </p>
+              )}
+              {otpSt.k === "ok" && otpSt.m && (
+                <p className="ac-aviso ac-aviso-ok" role="status">
+                  {otpSt.m}
+                </p>
+              )}
+
+              <div className="ac-otp-links">
+                <button
+                  type="button"
+                  disabled={otpSt.k === "busy"}
+                  onClick={() => pedirCodigo(otpEmail.trim().toLowerCase())}
+                  data-testid="button-reenviar-otp"
+                >
+                  Reenviar código
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtpStep("email");
+                    setOtpCode("");
+                    setOtpSt({ k: "idle" });
+                  }}
+                >
+                  Cambiar correo
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="grid gap-5">
+              {/* Paso 1: Correo con código OTP */}
+              <form onSubmit={enviarOtp} className="grid gap-4" data-testid="form-acceso-otp-email">
+                <div className="ac-field">
+                  <label htmlFor="otp-email">Dirección de correo electrónico</label>
+                  <input
+                    id="otp-email"
+                    type="email"
+                    className="ac-input"
+                    required
+                    value={otpEmail}
+                    onChange={(e) => setOtpEmail(e.target.value)}
+                    placeholder="tu@correo.com"
+                    autoComplete="email"
+                    data-testid="input-otp-email"
+                  />
+                  <span className="ac-field-hint">Te enviaremos un código de 6 dígitos al correo (sin contraseña).</span>
                 </div>
+
+                <button
+                  type="submit"
+                  className="ac-btn ac-primary-btn"
+                  disabled={otpSt.k === "busy"}
+                  data-testid="button-acceso-correo"
+                >
+                  {otpSt.k === "busy"
+                    ? "ENVIANDO CÓDIGO…"
+                    : modo === "registro"
+                      ? "ENVIAR CÓDIGO Y CREAR CUENTA"
+                      : "CONTINUAR CON CORREO"}
+                </button>
               </form>
-            )}
 
-            {otpSt.k === "error" && <p className="ac-aviso" data-tipo="error" role="alert">{otpSt.m}</p>}
-            {authError && <p className="ac-aviso" data-tipo="error" role="alert">{authError}</p>}
+              <div className="ac-sep">O</div>
+
+              {/* Métodos sociales: Steam, Google y Discord */}
+              <div className="ac-social">
+                <a
+                  href={buildSteamStartUrl("/perfil")}
+                  className="ac-btn ac-steam"
+                  data-testid="button-acceso-steam"
+                >
+                  <SteamIcon />
+                  INICIA SESIÓN CON STEAM
+                </a>
+                <button
+                  type="button"
+                  className="ac-btn ac-google"
+                  disabled={signingIn || status === "cargando"}
+                  onClick={() => login({ returnTo: "/perfil" })}
+                  data-testid="button-acceso-google"
+                >
+                  <GoogleIcon />
+                  {signingIn ? "CONECTANDO CON GOOGLE…" : "INICIA SESIÓN CON GOOGLE"}
+                </button>
+                <a
+                  href={buildDiscordStartUrl("/perfil")}
+                  className="ac-btn ac-discord"
+                  data-testid="button-acceso-discord"
+                >
+                  <DiscordIcon />
+                  INICIA SESIÓN CON DISCORD
+                </a>
+              </div>
+
+              {otpSt.k === "error" && (
+                <p className="ac-aviso" data-tipo="error" role="alert">
+                  {otpSt.m}
+                </p>
+              )}
+              {authError && (
+                <p className="ac-aviso" data-tipo="error" role="alert">
+                  {authError}
+                </p>
+              )}
+
+              <div className="ac-switch-box">
+                <span>{modo === "registro" ? "¿Ya tienes cuenta?" : "¿No tienes cuenta?"}</span>
+                <Link href={modo === "registro" ? "/entrar" : "/registro"} className="ac-switch-cta">
+                  {modo === "registro" ? "INICIAR SESIÓN" : "CREAR CUENTA"}
+                </Link>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="ac-bottom-bar">
+          <span className="ac-lang-pill">Español</span>
+          <div className="ac-bottom-links">
+            <Link href="/soporte">Ayuda</Link>
+            <Link href="/privacidad">Política</Link>
+            <Link href="/terminos">Condiciones</Link>
+            <button type="button" onClick={openCookieSettings}>
+              Ajustes de cookies
+            </button>
           </div>
-        )}
-
-        <p className="ac-pie">
-          Al continuar aceptas los <Link href="/terminos">Términos</Link> y la <Link href="/privacidad">Privacidad</Link>.
-        </p>
+        </div>
       </div>
     </section>
   );
