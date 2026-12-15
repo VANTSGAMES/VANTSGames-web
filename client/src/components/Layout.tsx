@@ -348,10 +348,8 @@ function SelectorJuego({ onNavigate }: { onNavigate?: () => void }) {
 type ItemMenu = { label: string; to: string; Icon: typeof HomeIcon; testid: string; badge?: string; sutil?: boolean };
 type Categoria = { id: string; titulo: string; Icon: typeof HomeIcon; img?: string; items?: ItemMenu[]; especial?: "buscar" | "juego"; testid: string };
 
-/** Funciones del menú lateral, agrupadas por categoría (solo vistas nuevas). */
+/** Funciones del menú lateral, agrupadas por categoría (100% vistas nuevas, cero páginas viejas). */
 const CATEGORIAS: Categoria[] = [
-  { id: "buscar", img: "m-buscar", titulo: "Búsqueda", Icon: Search, especial: "buscar", testid: "menu-buscar" },
-  { id: "juego", img: "m-juego", titulo: "Juego", Icon: Gamepad2, especial: "juego", testid: "menu-juego" },
   {
     id: "jugar", img: "m-jugar", titulo: "Competir", Icon: Swords, testid: "menu-jugar",
     items: [
@@ -359,11 +357,8 @@ const CATEGORIAS: Categoria[] = [
       { label: "Torneos", to: "/torneos", Icon: Trophy, testid: "nav-torneos" },
       { label: "Ligas", to: "/ligas", Icon: Shield, testid: "nav-ligas" },
       { label: "Copas comunitarias", to: "/copas", Icon: Award, testid: "nav-copas" },
-      { label: "Rankeds", to: "/rankeds", Icon: Crosshair, testid: "nav-rankeds" },
       { label: "Agenda", to: "/agenda", Icon: Calendar, testid: "nav-agenda" },
-      { label: "Resultados", to: "/resultados", Icon: Award, testid: "nav-resultados" },
       { label: "Mis eventos", to: "/mi-calendario", Icon: CalendarCheck, testid: "nav-mi-calendario" },
-      { label: "Crear torneo", to: "/torneos/crear", Icon: PlusCircle, testid: "nav-crear-torneo", badge: "ORGANIZA" },
     ],
   },
   {
@@ -379,22 +374,14 @@ const CATEGORIAS: Categoria[] = [
     items: [
       { label: "Mi equipo", to: "/mi-equipo", Icon: Users, testid: "nav-mi-equipo" },
       { label: "Gestión de plantilla", to: "/mi-equipo/plantilla", Icon: UserCog, testid: "nav-plantilla" },
-      { label: "Buscar compañeros", to: "/comunidad/lfg", Icon: Plus, testid: "nav-lfg" },
     ],
   },
   {
-    id: "comunidad", img: "m-comunidad", titulo: "En vivo y Comunidad", Icon: Users, testid: "menu-comunidad",
+    id: "comunidad", img: "m-comunidad", titulo: "En vivo y Clips", Icon: Radio, testid: "menu-comunidad",
     items: [
       { label: "En vivo", to: "/en-vivo", Icon: Radio, testid: "nav-en-vivo" },
       { label: "Comunidad", to: "/comunidad", Icon: Users, testid: "nav-comunidad" },
-      { label: "Patrocinantes", to: "/patrocinadores", Icon: Handshake, testid: "nav-patrocinadores" },
-    ],
-  },
-  {
-    id: "clips", img: "m-clips", titulo: "Clips y Apps", Icon: Film, testid: "menu-clips",
-    items: [
       { label: "Clips", to: "/clips", Icon: Film, testid: "nav-clips" },
-      { label: "VANTS PC", to: "/clipper", Icon: Monitor, testid: "nav-clipper", badge: "APP", sutil: true },
     ],
   },
   {
@@ -403,47 +390,34 @@ const CATEGORIAS: Categoria[] = [
       { label: "Recargar", to: "/recargar", Icon: CreditCard, testid: "nav-recargar" },
       { label: "Inventario", to: "/inventario", Icon: Gift, testid: "nav-inventario" },
       { label: "Historial de compras", to: "/transacciones", Icon: Receipt, testid: "nav-transacciones" },
-      { label: "VANTS PRO", to: "/membresias", Icon: Crown, testid: "nav-membresias", badge: "PRO" },
     ],
   },
   {
-    id: "ayuda", titulo: "Ayuda y servicios", Icon: LifeBuoy, testid: "menu-ayuda",
+    id: "ayuda", titulo: "Perfil y Soporte", Icon: LifeBuoy, testid: "menu-ayuda",
     items: [
+      { label: "Mi perfil", to: "/perfil", Icon: UserCog, testid: "nav-perfil" },
+      { label: "Cuentas vinculadas", to: "/perfil/cuentas", Icon: Shield, testid: "nav-cuentas" },
       { label: "Soporte", to: "/soporte", Icon: LifeBuoy, testid: "nav-soporte" },
-      { label: "Guía del jugador", to: "/guia", Icon: Compass, testid: "nav-guia" },
-      { label: "Servicios", to: "/servicios", Icon: Briefcase, testid: "nav-servicios" },
-      { label: "Conectar con Riot", to: "/riot", Icon: Shield, testid: "nav-riot" },
     ],
   },
 ];
 
-/** Secciones públicas para el cajón móvil de visitantes sin sesión. */
+/** Secciones públicas para el cajón móvil de visitantes sin sesión (solo vistas nuevas). */
 const CATEGORIAS_INVITADO: { titulo: string; items: ItemMenu[] }[] = [
   {
     titulo: "Explorar",
     items: [
       { label: "Inicio", to: "/", Icon: HomeIcon, testid: "guest-nav-inicio" },
       { label: "Copas comunitarias", to: "/copas", Icon: Award, testid: "guest-nav-copas" },
-      { label: "Rankeds", to: "/rankeds", Icon: Crosshair, testid: "guest-nav-rankeds" },
       { label: "Resumen general", to: "/resumen", Icon: BarChart3, testid: "guest-nav-resumen" },
       { label: "Clasificación y logros", to: "/clasificacion", Icon: Medal, testid: "guest-nav-clasificacion" },
     ],
   },
   {
-    titulo: "Comunidad",
+    titulo: "Comunidad y ayuda",
     items: [
       { label: "En vivo", to: "/en-vivo", Icon: Radio, testid: "guest-nav-en-vivo" },
       { label: "Comunidad", to: "/comunidad", Icon: Users, testid: "guest-nav-comunidad" },
-      { label: "Buscar compañeros", to: "/comunidad/lfg", Icon: Plus, testid: "guest-nav-lfg" },
-    ],
-  },
-  {
-    titulo: "Apps y ayuda",
-    items: [
-      { label: "VANTS PC", to: "/clipper", Icon: Monitor, testid: "guest-nav-clipper", badge: "APP", sutil: true },
-      { label: "Servicios", to: "/servicios", Icon: Briefcase, testid: "guest-nav-servicios" },
-      { label: "Patrocinantes", to: "/patrocinadores", Icon: Handshake, testid: "guest-nav-patrocinadores" },
-      { label: "Guía del jugador", to: "/guia", Icon: Compass, testid: "guest-nav-guia" },
       { label: "Soporte", to: "/soporte", Icon: LifeBuoy, testid: "guest-nav-soporte" },
     ],
   },
@@ -460,17 +434,10 @@ function useRutaActiva() {
 
 function ListaCategoria({ c, cerrar }: { c: Categoria; cerrar: () => void }) {
   const activa = useRutaActiva();
-  const { estado } = useRangoVants();
   if (c.especial === "buscar") return <Buscador enLateral onNavigate={cerrar} />;
   if (c.especial === "juego") return <SelectorJuego onNavigate={cerrar} />;
   return (
     <div className="mw-lista-items">
-      {c.id === "jugar" && (
-        <Link href="/rankeds" className="mw-rango" onClick={cerrar} title="Tu rango VANTS">
-          <span className="pv-rail-rank-dot" style={{ background: estado?.actual.color || "var(--gris-2)" }} aria-hidden />
-          <span>{estado?.actual.nombre || "Sin rango"}</span>
-        </Link>
-      )}
       {c.items?.map(({ label, to, Icon, testid, badge, sutil }) => (
         <Link key={to} href={to} className={"mw-link" + (activa(to) ? " activo" : "")} onClick={cerrar} data-testid={testid}>
           <Icon size={16} strokeWidth={2} aria-hidden />
@@ -774,8 +741,8 @@ export function Footer() {
             <li><Link href="/torneos" className="muted hover:text-white">Torneos</Link></li>
             <li><Link href="/ligas" className="muted hover:text-white">Ligas</Link></li>
             <li><Link href="/copas" className="muted hover:text-white">Copas comunitarias</Link></li>
-            <li><Link href="/rankeds" className="muted hover:text-white">Rankeds</Link></li>
             <li><Link href="/agenda" className="muted hover:text-white">Agenda y partidos</Link></li>
+            <li><Link href="/mi-calendario" className="muted hover:text-white">Mis eventos</Link></li>
             <li><Link href="/mi-equipo" className="muted hover:text-white">Mi equipo</Link></li>
           </ul>
         </div>
@@ -783,11 +750,11 @@ export function Footer() {
           <div className="eyebrow mb-3">Ecosistema</div>
           <ul className="grid gap-1.5 small" data-testid="footer-plataforma">
             <li><Link href="/resumen" className="muted hover:text-white">Resumen y estadísticas</Link></li>
+            <li><Link href="/perfil/partidas" className="muted hover:text-white">Historial de partidas</Link></li>
+            <li><Link href="/clasificacion" className="muted hover:text-white">Clasificación y logros</Link></li>
             <li><Link href="/en-vivo" className="muted hover:text-white">En vivo y comunidad</Link></li>
             <li><Link href="/clips" className="muted hover:text-white">Clips</Link></li>
-            <li><Link href="/clipper" className="muted hover:text-white">VANTS PC</Link></li>
             <li><Link href="/recargar" className="muted hover:text-white">Recargar</Link></li>
-            <li><Link href="/membresias" className="muted hover:text-white">VANTS Pro</Link></li>
           </ul>
         </div>
         <div>
@@ -806,19 +773,15 @@ export function Footer() {
             {autenticado ? (
               <>
                 <li><Link href="/perfil" className="muted hover:text-white">Mi perfil</Link></li>
-                <li><Link href="/resumen" className="muted hover:text-white">Resumen general</Link></li>
+                <li><Link href="/perfil/cuentas" className="muted hover:text-white">Cuentas vinculadas</Link></li>
                 <li><Link href="/inventario" className="muted hover:text-white">Inventario</Link></li>
+                <li><Link href="/transacciones" className="muted hover:text-white">Historial de compras</Link></li>
                 <li><Link href="/soporte" className="muted hover:text-white">Soporte</Link></li>
-                <li><Link href="/guia" className="muted hover:text-white">Guía del jugador</Link></li>
-                <li><Link href="/servicios" className="muted hover:text-white">Servicios</Link></li>
               </>
             ) : (
               <>
                 <li><Link href="/entrar" className="muted hover:text-white">Iniciar sesión</Link></li>
                 <li><Link href="/registro" className="muted hover:text-white">Crear cuenta</Link></li>
-                <li><Link href="/patrocinadores" className="muted hover:text-white">Patrocinantes</Link></li>
-                <li><Link href="/servicios" className="muted hover:text-white">Servicios</Link></li>
-                <li><Link href="/guia" className="muted hover:text-white">Guía del jugador</Link></li>
                 <li><Link href="/soporte" className="muted hover:text-white">Soporte</Link></li>
               </>
             )}
