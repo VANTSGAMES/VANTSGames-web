@@ -2358,11 +2358,17 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
   pointer-events: none;
   background: linear-gradient(180deg, rgba(10, 10, 11, 0.18) 0%, rgba(10, 10, 11, 0.05) 45%, rgba(10, 10, 11, 0.88) 100%);
 }
-.v6-arena-top-tag {
+.v6-arena-top-bar {
   position: absolute;
   top: 16px;
-  left: 16px;
-  z-index: 2;
+  inset-inline: 16px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.v6-arena-top-tag {
   padding: 5px 11px;
   border-radius: 999px;
   background: rgba(10, 10, 11, 0.72);
@@ -2372,6 +2378,27 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
   font-weight: 800;
   letter-spacing: 0.12em;
   color: #e4e8f0;
+}
+.v6-reveal-replay {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(10, 10, 11, 0.76);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 13, 46, 0.4);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.v6-reveal-replay:hover {
+  background: rgba(255, 13, 46, 0.22);
+  border-color: #ff0d2e;
 }
 .v6-arena-footer {
   position: absolute;

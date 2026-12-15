@@ -56,24 +56,25 @@ export function ArcLightFondo() {
         <ArcLight
           backgroundColor="#0a0a0b"
           color="#ff0d2e"
-          saturation={1.15}
-          intensity={0.48}
-          softness={1.25}
-          speed={0.75}
-          flow={0.85}
+          saturation={1.25}
+          intensity={1.15}
+          softness={0.95}
+          speed={1.0}
+          flow={1.1}
           grain={0.04}
           interactive
-          smearStrength={1.0}
-          smearRadius={0.12}
+          smearStrength={1.3}
+          smearRadius={0.14}
           className="h-full w-full"
         />
       </ArcLightBoundary>
       <div
         style={{
           position: "absolute",
-          inset: 0,
-          background:
-            "radial-gradient(ellipse 75% 65% at 72% 36%, rgba(10, 10, 11, 0.34) 0%, rgba(10, 10, 11, 0.86) 76%), linear-gradient(180deg, rgba(10, 10, 11, 0.35) 0%, rgba(10, 10, 11, 0.65) 75%, #0a0a0b 100%)",
+          insetInline: 0,
+          bottom: 0,
+          height: 110,
+          background: "linear-gradient(180deg, transparent 0%, #0a0a0b 100%)",
         }}
       />
     </div>

@@ -1,15 +1,16 @@
+import { useEffect, useRef } from "react";
 import { Link } from "wouter";
-import { ArrowRight, Radio, ShieldCheck, Swords, Trophy, Users } from "lucide-react";
+import { ArrowRight, Radio, RotateCcw, ShieldCheck, Swords, Trophy, Users } from "lucide-react";
 import { pub } from "@/lib/api";
 import { useDirectosLive } from "@/components/DirectosLive";
 import { ArcLightFondo } from "@/components/ArcLightFondo";
-import { ImagenPixelReveal } from "@/components/ImagenPixelReveal";
+import ImagePixelReveal, { type ImagePixelRevealHandle } from "@/components/effects/image-pixel-reveal";
 import { useAuth } from "@/lib/auth";
 import { PREVIA_SIN_LOGIN } from "@/lib/previa";
 
 /* ============================================================
-   Inicio VANTS · v7 (Portada editorial oscura + Hyperiux
-   arc-light sutil + Hyperiux image-pixel-reveal).
+   Inicio VANTS · v7 (Hyperiux Arc-Light interactivo a pantalla
+   completa + Hyperiux Image Pixel Reveal en entrada y scroll).
    Sin cajas demo ni datos repetidos de Torneos/Agenda:
    cada sección vive únicamente en su propia ruta.
    ============================================================ */
@@ -54,10 +55,29 @@ export default function Home() {
   const { status } = useAuth();
   const autenticado = status === "autenticado" || PREVIA_SIN_LOGIN;
   const { liveCount } = useDirectosLive();
+  const arenaRevealRef = useRef<ImagePixelRevealHandle>(null);
+
+  useEffect(() => {
+    const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (reduced) {
+      arenaRevealRef.current?.setProgress(1);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      arenaRevealRef.current?.setProgress(0);
+      arenaRevealRef.current?.play();
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const repetirReveal = () => {
+    arenaRevealRef.current?.setProgress(0);
+    arenaRevealRef.current?.play();
+  };
 
   return (
     <div className="v6-page" data-testid="home-v6">
-      {/* Escenario principal a pantalla completa: Arc-Light obsidiana + Arena VANTS con ImagePixelReveal */}
+      {/* Escenario principal a pantalla completa: Hyperiux Arc-Light visible + Arena con Image Pixel Reveal */}
       <section className="v6-hero v6-hero-full" data-testid="home-hero">
         <ArcLightFondo />
 
@@ -119,21 +139,33 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Columna derecha: Arena VANTS revelada con Hyperiux image-pixel-reveal */}
+            {/* Columna derecha: Arena VANTS revelada pixel a pixel (Hyperiux image-pixel-reveal) */}
             <div className="v6-stage-visual" data-testid="home-arena-reveal">
               <div className="v6-arena-frame">
-                <ImagenPixelReveal
-                  src={pub("img/patrocinadores-arena.jpg")}
+                <ImagePixelReveal
+                  ref={arenaRevealRef}
+                  imageSrc={pub("img/patrocinadores-arena.jpg")}
                   alt="Arena oficial de esports VANTS Games"
-                  gridSize={20}
-                  duration={1.3}
+                  gridSize={28}
+                  edgeHeight={0.42}
+                  duration={1.7}
                   direction="down"
+                  autoScrub={false}
                   className="v6-arena-media"
                 />
                 <div className="v6-arena-scrim" aria-hidden="true" />
 
-                <div className="v6-arena-top-tag">
-                  <span>CIRCUITO LATAM · VANTS.CC</span>
+                <div className="v6-arena-top-bar">
+                  <span className="v6-arena-top-tag">CIRCUITO LATAM · VANTS.CC</span>
+                  <button
+                    type="button"
+                    onClick={repetirReveal}
+                    className="v6-reveal-replay"
+                    title="Repetir animación Pixel Reveal"
+                    data-testid="button-replay-pixel-reveal"
+                  >
+                    <RotateCcw size={12} aria-hidden /> Pixel Reveal
+                  </button>
                 </div>
 
                 <div className="v6-arena-footer">
@@ -165,16 +197,19 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Franja visual inferior con ImagePixelReveal al hacer scroll */}
+      {/* Franja visual inferior con Image Pixel Reveal sincronizado al scroll (scrub) */}
       <section className="v6-showcase" data-testid="home-showcase">
         <div className="v6-showcase-inner">
           <div className="v6-setup-frame">
-            <ImagenPixelReveal
-              src={pub("img/setup.webp")}
+            <ImagePixelReveal
+              imageSrc={pub("img/setup.webp")}
               alt="Setup competitivo VANTS"
-              gridSize={22}
-              duration={1.15}
-              direction="right"
+              gridSize={32}
+              edgeHeight={0.45}
+              direction="down"
+              scrub
+              start="top 95%"
+              end="top 55%"
               className="v6-setup-media"
             />
             <div className="v6-setup-caption">
