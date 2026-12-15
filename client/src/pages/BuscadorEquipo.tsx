@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { Empty, ErrorBox, GameTag, PageHead, Skel } from "@/components/ui-vants";
+import { ComunidadNav } from "@/components/ComunidadNav";
 import { useFeedback } from "@/components/FeedbackProvider";
 import { JUEGOS } from "@/lib/juegos";
 import { gameLabel } from "@/lib/format";
@@ -571,6 +572,7 @@ export default function BuscadorEquipo() {
 
   return (
     <>
+      <ComunidadNav actual="/comunidad/lfg" />
       <PageHead
         eyebrow="Comunidad · LFG & Scrims"
         title={

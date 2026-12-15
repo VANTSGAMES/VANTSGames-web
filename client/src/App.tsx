@@ -67,7 +67,8 @@ const Servicios = lazy(() => import("./pages/Servicios"));
 /** URLs de la web anterior → equivalente en la nueva (enlaces externos, buscadores, Auth0/Stripe). */
 const ANTIGUAS: [string, string][] = [
   ["/index.html", "/"], ["/partidos", "/agenda"], ["/llaves", "/bracket"], ["/streams", "/en-vivo"],
-  ["/tienda-oficial", "/tienda"], ["/compras", "/transacciones"], ["/historial-compras", "/transacciones"], ["/perfil/soporte", "/soporte"], ["/ayuda", "/soporte"], ["/estadisticas", "/track"], ["/perfil/estadisticas", "/track"],
+  ["/tienda-oficial", "/tienda"], ["/compras", "/transacciones"], ["/historial-compras", "/transacciones"], ["/perfil/soporte", "/soporte"], ["/ayuda", "/soporte"], ["/estadisticas", "/resumen"], ["/perfil/estadisticas", "/resumen"],
+  ["/perfil/logros", "/clasificacion"], ["/perfil/creditos", "/recargar"], ["/perfil/membresia", "/membresias"], ["/logros", "/clasificacion"], ["/insignias", "/clasificacion"], ["/equipos", "/mi-equipo"],
   ["/play", "/torneos/competir"], ["/historia", "/"], ["/descargar", "/clipper"], ["/descargas", "/clipper"],
 ];
 
@@ -112,11 +113,11 @@ function Rutas() {
           <Route path="/apps">{() => <Redirect to={"/clipper" + (window.location.hash === "#android" ? "#android" : "")} replace />}</Route>
           <Route path="/app">{() => <Redirect to="/clipper" replace />}</Route>
           <Route path="/juegos/:slug" component={JuegoPagina} />
-          <Route path="/juegos">{() => <Redirect to="/track#juegos" replace />}</Route>
+          <Route path="/juegos">{() => <Redirect to="/torneos" replace />}</Route>
           <Route path="/clipper" component={Clipper} />
-          <Route path="/track" component={Track} />
-          <Route path="/track/mis-estadisticas">{() => <Redirect to="/track" replace />}</Route>
-          <Route path="/track/:juego" component={Track} />
+          <Route path="/track">{() => <Redirect to="/resumen" replace />}</Route>
+          <Route path="/track/mis-estadisticas">{() => <Redirect to="/resumen" replace />}</Route>
+          <Route path="/track/:juego">{() => <Redirect to="/resumen" replace />}</Route>
           <Route path="/rankeds" component={Rankeds} />
           <Route path="/rangos">{() => <Redirect to="/rankeds" replace />}</Route>
           <Route path="/patrocinadores" component={Patrocinadores} />

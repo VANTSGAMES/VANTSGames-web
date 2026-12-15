@@ -13,6 +13,7 @@ import {
   Unlock,
 } from "lucide-react";
 import { Empty, ErrorBox, GameTag, Initials, PageHead, Skel } from "@/components/ui-vants";
+import { ComunidadNav } from "@/components/ComunidadNav";
 import { useFeedback } from "@/components/FeedbackProvider";
 import { JUEGOS } from "@/lib/juegos";
 import { gameLabel } from "@/lib/format";
@@ -571,8 +572,9 @@ export default function ForoComunidad() {
 
   return (
     <>
+      <ComunidadNav actual="/comunidad/foro" />
       <PageHead
-        eyebrow="Comunidad · Fase 2"
+        eyebrow="Comunidad · Foro"
         title={
           <>
             Muro y <span style={{ color: "var(--rojo)" }}>Foro por Juego</span>

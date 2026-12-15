@@ -1,36 +1,51 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useLocation } from "wouter";
-import { NAV, PERFIL_LINKS } from "@/lib/nav";
+import { PERFIL_LINKS, SITE_SEARCH_LINKS } from "@/lib/nav";
+import { JUEGOS } from "@/lib/juegos";
 import { useAuth } from "@/lib/auth";
+import { PREVIA_SIN_LOGIN } from "@/lib/previa";
 import { searchCommandItems, type CommandItem } from "@/lib/discovery";
 
+const GAME_ITEMS: CommandItem[] = JUEGOS.map((j) => ({
+  id: "game-" + j.slug,
+  label: j.nombre,
+  hint: `Estadísticas y circuito · ${j.genero}`,
+  to: `/track/${j.slug}`,
+  group: "Juegos",
+  keywords: [j.label, j.slug, j.genero, "track"],
+}));
+
 const PUBLIC_ITEMS: CommandItem[] = [
-  { id: "home", label: "Inicio", hint: "Portada de VANTS GAMES", to: "/", group: "Navegación", keywords: ["home", "portada"] },
-  ...NAV.flatMap((g) =>
-    g.links.length === 0
-      ? [{ id: "nav-" + g.base, label: g.label, to: g.base, group: "Navegación", keywords: [g.label] }]
-      : g.links
-          .filter((l) => !l.privado)
-          .map((l) => ({
-            id: "nav-" + l.to,
-            label: l.label,
-            hint: l.hint,
-            to: l.to,
-            group: g.label,
-            keywords: [g.label],
-          })),
-  ),
+  ...SITE_SEARCH_LINKS.filter((l) => !l.privado).map((l) => ({
+    id: "route-" + l.to,
+    label: l.label,
+    hint: l.hint,
+    to: l.to,
+    group: l.group,
+    keywords: l.keywords,
+  })),
+  ...GAME_ITEMS,
   { id: "perfil", label: "Mi perfil", hint: "Acceso a tu cuenta de jugador", to: "/perfil", group: "Cuenta", keywords: ["cuenta", "entrar", "jugador"] },
 ];
 
-const AUTH_PROFILE_ITEMS: CommandItem[] = PERFIL_LINKS.map((l) => ({
-  id: "perfil-" + l.to,
-  label: l.label,
-  hint: "Sección privada del perfil de jugador",
-  to: l.to,
-  group: "Mi perfil",
-  keywords: ["perfil", l.label],
-}));
+const PRIVATE_ITEMS: CommandItem[] = [
+  ...SITE_SEARCH_LINKS.filter((l) => l.privado).map((l) => ({
+    id: "route-" + l.to,
+    label: l.label,
+    hint: l.hint,
+    to: l.to,
+    group: l.group,
+    keywords: l.keywords,
+  })),
+  ...PERFIL_LINKS.map((l) => ({
+    id: "perfil-" + l.to,
+    label: l.label,
+    hint: "Sección privada del perfil de jugador",
+    to: l.to,
+    group: "Mi perfil",
+    keywords: ["perfil", l.label],
+  })),
+];
 
 export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (next: boolean) => void }) {
   const [, setLocation] = useLocation();
@@ -39,10 +54,11 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const items = useMemo(
-    () => (status === "autenticado" ? [...PUBLIC_ITEMS, ...AUTH_PROFILE_ITEMS] : PUBLIC_ITEMS),
-    [status],
-  );
+  const items = useMemo(() => {
+    const autenticado = status === "autenticado" || PREVIA_SIN_LOGIN;
+    const base = autenticado ? [...PUBLIC_ITEMS, ...PRIVATE_ITEMS] : PUBLIC_ITEMS;
+    return base.filter((it, idx, arr) => arr.findIndex((x) => x.to === it.to) === idx);
+  }, [status]);
   const results = useMemo(() => searchCommandItems(items, query), [items, query]);
 
   // Agrupar resultados conservando el orden de relevancia

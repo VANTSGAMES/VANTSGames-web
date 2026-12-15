@@ -24,7 +24,7 @@ const MAX = 10;
 const SECCIONES = [
   { to: "/mi-equipo", t: "Mi equipo" },
   { to: "/mi-equipo/plantilla", t: "Gestión de plantilla" },
-  { to: "/equipos", t: "Equipos" },
+  { to: "/ligas", t: "Ligas" },
   { to: "/torneos", t: "Torneos" },
   { to: "/mi-calendario", t: "Mis eventos" },
 ];

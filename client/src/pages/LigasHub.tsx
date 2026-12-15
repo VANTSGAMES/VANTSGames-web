@@ -25,7 +25,7 @@ const SECCIONES = [
   { to: "/ligas", t: "Ligas" },
   { to: "/torneos", t: "Torneos" },
   { to: "/clasificacion", t: "Clasificación" },
-  { to: "/equipos", t: "Equipos" },
+  { to: "/mi-equipo", t: "Mi equipo" },
   { to: "/resultados", t: "Historial" },
 ];
 const JUEGOS: { v: Juego; t: string }[] = [{ v: "valorant", t: "VALORANT" }, { v: "cs2", t: "CS2" }];

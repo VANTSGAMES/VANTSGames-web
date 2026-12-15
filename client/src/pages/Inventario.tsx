@@ -20,10 +20,10 @@ type MisInsignias = { sello: string | null; insignias: EstadoInsignia[]; consegu
 
 const SECCIONES = [
   { to: "/inventario", t: "Inventario" },
-  { to: "/insignias", t: "Insignias" },
-  { to: "/perfil/creditos", t: "Créditos" },
-  { to: "/perfil/membresia", t: "Mi plan" },
-  { to: "/perfil/logros", t: "Logros" },
+  { to: "/clasificacion", t: "Insignias y logros" },
+  { to: "/recargar", t: "Créditos" },
+  { to: "/membresias", t: "Mi plan" },
+  { to: "/transacciones", t: "Transacciones" },
 ];
 const num = (n: number) => n.toLocaleString("es-VE");
 const DIAS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
@@ -149,15 +149,15 @@ export default function Inventario() {
             <section className="iv-caja">
               <h2 className="iv-h2">Equipado y temporizadores</h2>
               <div className="iv-equipo">
-                <Link href="/perfil/logros" className="iv-eq iv-eq-sello" data-testid="sello-equipado">
+                <Link href="/clasificacion" className="iv-eq iv-eq-sello" data-testid="sello-equipado">
                   <small>Sello del perfil</small>
                   {sello ? <><b>{sello.nombre}</b><em className="ok">Equipado</em><span className="iv-eq-img"><Insignia3D d={sello} size={86} titulo={sello.nombre} /></span></> : <><b>Sin sello</b><em>Consigue tu primera insignia</em></>}
                 </Link>
                 <div className="iv-eq-col">
-                  <Link href="/perfil/membresia" className="iv-eq">
+                  <Link href="/membresias" className="iv-eq">
                     <Ico n="escudo-cruz" className="iv-eq-ico" /><small>Plan</small><b>{c ? c.plan.nombre : "—"}</b><em className={c?.plan.activo || c?.plan.owner ? "ok" : ""}>{c ? (c.plan.owner ? "Permanente" : c.plan.activo ? (c.plan.recurrente ? "Renovación automática" : c.plan.dias_restantes != null ? `Quedan ${c.plan.dias_restantes} días` : "Activo") : "Gratuito") : "—"}</em>
                   </Link>
-                  <Link href="/perfil/creditos" className="iv-eq">
+                  <Link href="/recargar" className="iv-eq">
                     <Ico n="credito" className="iv-eq-ico" /><small>Descuento en créditos</small><b>{c ? (c.ilimitado ? "Ilimitados" : `-${c.descuento_creditos}%`) : "—"}</b><em className={c && c.descuento_creditos > 0 ? "ok" : ""}>{c && c.descuento_creditos > 0 ? "Activo" : "Mejora tu plan"}</em>
                   </Link>
                 </div>

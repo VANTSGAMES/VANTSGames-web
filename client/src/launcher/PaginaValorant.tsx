@@ -79,6 +79,8 @@ interface Props {
   extraNav?: ReactNode;
   /** Solo web: el panel muestra únicamente extraNav (los iconos de secciones son del launcher). */
   soloExtraNav?: boolean;
+  /** Solo web: oculta el rail interno cuando la navegación lateral vive en el Shell global. */
+  sinNav?: boolean;
 }
 
 const MAS = new Set(["unrated", "deathmatch", "spikerush", "escalada", "recargar", "canjear", "transacciones", "inventario", "soporte", "partidos", "ligas", "copas", "agenda", "eventos", "historial", "equipo"]);
@@ -109,7 +111,7 @@ const ERRORES_RIOT: Record<string, string> = {
   red_no_disponible: "Sin conexión. Inténtalo de nuevo.",
 };
 
-export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insigniasCat, misInsignias, jugar, entrar, directos, verDirecto, torneos, clips, vistaClips, espacioClipsMb, ir, menu, equipos, planes, pagar, pagando, abrirIA, extraNav, soloExtraNav }: Props) {
+export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insigniasCat, misInsignias, jugar, entrar, directos, verDirecto, torneos, clips, vistaClips, espacioClipsMb, ir, menu, equipos, planes, pagar, pagando, abrirIA, extraNav, soloExtraNav, sinNav }: Props) {
   const [vista, setVista] = useState<VistaP>("resumen");
   const [filtros, setFiltros] = useState<Record<string, string>>({ agentes: "Todos", armas: "Todas", clasificacion: "clasificacion", directos: "todos", clips: "todos", torneos: "todos", tienda: "colecciones" });
   const [v, setV] = useState<ProgresoValorant | null>(null);
@@ -204,7 +206,8 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
   }
 
   return (
-    <div className={"vp" + (soloExtraNav ? " vp-solo" : "")} data-testid="pagina-valorant">
+    <div className={"vp" + (soloExtraNav ? " vp-solo" : "") + (sinNav ? " vp-sin-nav" : "")} data-testid="pagina-valorant">
+      {!sinNav && (
       <nav className="vp-nav" aria-label="Secciones de VALORANT">
         <span className="vp-logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 4l9 12h5L4 4zM22 4l-8 10h5l3-4z" /></svg></span>
         <div className="vp-nav-iconos">
@@ -235,6 +238,7 @@ export function PaginaValorant({ token, jugadores, miNick, foto, insignias, insi
           <AccesosPie p={menu} />
         </div>
       </nav>
+      )}
 
       <div className="vp-cuerpo">
         <header className="vp-barra">

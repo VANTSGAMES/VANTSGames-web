@@ -201,7 +201,7 @@ export function PlanesCatalogo({ embedded = false }: { embedded?: boolean }) {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link href="/perfil/logros" className="btn btn-rojo" data-testid="link-owner-insignias">
+              <Link href="/clasificacion" className="btn btn-rojo" data-testid="link-owner-insignias">
                 Ver mis insignias y vitrina
               </Link>
             </div>
@@ -286,7 +286,7 @@ export function PlanesCatalogo({ embedded = false }: { embedded?: boolean }) {
               <p className="small muted">
                 Tu insignia <strong>{plan.badge}</strong> ya está desbloqueada y puedes colocarla sobre tu avatar en tu vitrina.
               </p>
-              <Link href="/perfil/logros" className="btn btn-rojo" data-testid="link-equipar-insignia-plan">
+              <Link href="/clasificacion" className="btn btn-rojo" data-testid="link-equipar-insignia-plan">
                 Equipar insignia {plan.badge} en Insignias y logros
               </Link>
             </div>
@@ -377,7 +377,7 @@ export function PlanesCatalogo({ embedded = false }: { embedded?: boolean }) {
               </article>
             ))}
           </div>
-          {!embedded && <p className="small muted mt-4">¿Ya tienes un plan? Consulta su estado en <Link href="/perfil/membresia" className="underline">Mi membresía</Link>.</p>}
+          {!embedded && <p className="small muted mt-4">¿Ya tienes un plan? Consulta su estado en <Link href="/inventario" className="underline">Mi inventario y plan</Link>.</p>}
         </div>
 
         <section aria-labelledby="comparativa-planes-t" data-testid="plan-comparison-table">
@@ -529,7 +529,7 @@ export function MisLogros() {
       <div className="panel panel-pad grid gap-4" data-testid="logros-mis-insignias">
         <div className="flex justify-between items-center gap-3">
           <h2 className="d-3">Mis insignias</h2>
-          <Link href="/insignias" className="link-arrow">Catálogo →</Link>
+          <Link href="/clasificacion" className="link-arrow">Clasificación y logros →</Link>
         </div>
         <FilaInsignias codes={misInsignias} size={76} vacio="Sin insignias todavía." />
         <p className="text-xs muted">Los primeros 1000 jugadores registrados en VANTS reciben automáticamente las insignias FOUNDER y MEMBER. El resto se desbloquea al cumplir cada requisito.</p>

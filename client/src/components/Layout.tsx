@@ -2,7 +2,7 @@ import { GuiaAviso } from "./GuiaAviso";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRol } from "@/lib/rol";
 import { Link, useLocation } from "wouter";
-import { NAV, NAV_INVITADO, PERFIL_LINKS } from "@/lib/nav";
+import { NAV_INVITADO, NAV_SUPERIOR, PERFIL_LINKS, SITE_SEARCH_LINKS } from "@/lib/nav";
 import { JUEGOS } from "@/lib/juegos";
 import { useRangoVants } from "@/lib/panel";
 import { PREVIA_SIN_LOGIN } from "@/lib/previa";
@@ -13,40 +13,54 @@ import { pub } from "@/lib/api";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/lib/useApi";
 import { api } from "@/lib/api";
-import { PWAInstallButton, OfflineIndicator } from "./PWAInstallButton";
+import { OfflineIndicator } from "./PWAInstallButton";
 import { LoginGateOverlay } from "./LoginGateOverlay";
 import { useDirectosLive } from "./DirectosLive";
 import { BonoDiarioAuto } from "./BonoDiario";
 import { CookieConsent } from "./CookieConsent";
+import { CursorDottedTrail } from "./CursorDottedTrail";
+import { ShadersFondo } from "./ShadersFondo";
 import { openCookieSettings } from "@/lib/cookieConsent";
 import {
   Activity,
   Award,
   BarChart3,
+  Briefcase,
   Calendar,
+  CalendarCheck,
   ChevronDown,
   Compass,
+  CreditCard,
   Crosshair,
   Crown,
   Film,
+  Gamepad2,
+  Gift,
   Handshake,
+  History,
   Home as HomeIcon,
   LayoutGrid,
   LifeBuoy,
   Medal,
+  MessageSquare,
   Monitor,
   Plus,
   PlusCircle,
   Radio,
-  Gamepad2,
+  Receipt,
   Search,
+  Shield,
   ShoppingBag,
+  Sparkles,
   Store,
   Swords,
   Trophy,
   UserCheck,
+  UserCog,
   UserPlus,
-  Users, Gift, CreditCard, Receipt } from "lucide-react";
+  Users,
+  Vote,
+} from "lucide-react";
 import { createPortal } from "react-dom";
 import "@/launcher/panelValorant.css";
 import "@/launcher/menu-web.css";
@@ -107,14 +121,10 @@ function EnlacePublicar() {
   return <Link href="/publicar" className="btn btn-sm btn-rojo hidden sm:inline-flex" data-testid="link-publicar">Publicar</Link>;
 }
 
-/** Páginas y juegos que encuentra el buscador lateral (además de los jugadores del circuito). */
+/** Páginas que encuentra el buscador lateral (además de los jugadores del circuito). */
 const PAGINAS_BUSCADOR: { label: string; to: string; keywords?: string }[] = [
-  ...JUEGOS.map((j) => ({ label: j.nombre, to: `/track/${j.slug}`, keywords: `${j.label} ${j.slug} ${j.genero}` })),
-  ...NAV.flatMap((g) => (g.links.length ? g.links.map((l) => ({ label: l.label, to: l.to })) : [{ label: g.label, to: g.base }])),
+  ...SITE_SEARCH_LINKS.map((l) => ({ label: l.label, to: l.to, keywords: [l.group, l.hint, ...(l.keywords || [])].filter(Boolean).join(" ") })),
   ...PERFIL_LINKS.map((l) => ({ label: l.label, to: l.to })),
-  { label: "Insignias", to: "/insignias" },
-  { label: "Guía del jugador", to: "/guia" },
-  { label: "Servicios web", to: "/servicios" },
 ];
 const sinAcentos = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -277,12 +287,12 @@ function SelectorJuego({ onNavigate }: { onNavigate?: () => void }) {
     setSlug(s);
     setOpen(false);
     try { localStorage.setItem("vants_rail_juego", s); } catch { /* sin storage */ }
-    navegar(`/track/${s}`);
+    navegar(`/torneos?juego=${s}`);
     onNavigate?.();
   };
   const verTodos = () => {
     setOpen(false);
-    navegar("/track");
+    navegar("/resumen");
     onNavigate?.();
   };
   return (
@@ -321,13 +331,13 @@ function SelectorJuego({ onNavigate }: { onNavigate?: () => void }) {
           <button
             type="button"
             role="option"
-            aria-selected={path === "/track"}
-            className={"pv-rail-game-all" + (path === "/track" ? " activo" : "")}
+            aria-selected={path === "/resumen"}
+            className={"pv-rail-game-all" + (path === "/resumen" ? " activo" : "")}
             onClick={verTodos}
             data-testid="sidebar-game-all"
           >
             <Activity size={14} aria-hidden />
-            <span className="truncate">Todos los juegos (Track)</span>
+            <span className="truncate">Ver resumen general</span>
           </button>
         </div>
       )}
@@ -336,65 +346,106 @@ function SelectorJuego({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 type ItemMenu = { label: string; to: string; Icon: typeof HomeIcon; testid: string; badge?: string; sutil?: boolean };
-type Categoria = { id: string; titulo: string; Icon: typeof HomeIcon; img: string; items?: ItemMenu[]; especial?: "buscar" | "juego"; testid: string };
+type Categoria = { id: string; titulo: string; Icon: typeof HomeIcon; img?: string; items?: ItemMenu[]; especial?: "buscar" | "juego"; testid: string };
 
-/** Funciones del menú lateral, agrupadas por categoría (un icono por categoría en el panel). */
+/** Funciones del menú lateral, agrupadas por categoría (solo vistas nuevas). */
 const CATEGORIAS: Categoria[] = [
   { id: "buscar", img: "m-buscar", titulo: "Búsqueda", Icon: Search, especial: "buscar", testid: "menu-buscar" },
   { id: "juego", img: "m-juego", titulo: "Juego", Icon: Gamepad2, especial: "juego", testid: "menu-juego" },
   {
-    id: "jugar", img: "m-jugar", titulo: "Jugar", Icon: Swords, testid: "menu-jugar",
+    id: "jugar", img: "m-jugar", titulo: "Competir", Icon: Swords, testid: "menu-jugar",
     items: [
       { label: "Inicio", to: "/", Icon: HomeIcon, testid: "nav-inicio" },
-      { label: "Rankeds", to: "/rankeds", Icon: Crosshair, testid: "nav-rankeds" },
       { label: "Torneos", to: "/torneos", Icon: Trophy, testid: "nav-torneos" },
-      { label: "Copas comunitarias", to: "/copas", Icon: Trophy, testid: "nav-copas" },
-      { label: "Crear torneo", to: "/torneos/crear", Icon: PlusCircle, testid: "nav-crear-torneo", badge: "ORGANIZA" },
+      { label: "Ligas", to: "/ligas", Icon: Shield, testid: "nav-ligas" },
+      { label: "Copas comunitarias", to: "/copas", Icon: Award, testid: "nav-copas" },
+      { label: "Rankeds", to: "/rankeds", Icon: Crosshair, testid: "nav-rankeds" },
       { label: "Agenda", to: "/agenda", Icon: Calendar, testid: "nav-agenda" },
       { label: "Resultados", to: "/resultados", Icon: Award, testid: "nav-resultados" },
+      { label: "Mis eventos", to: "/mi-calendario", Icon: CalendarCheck, testid: "nav-mi-calendario" },
+      { label: "Crear torneo", to: "/torneos/crear", Icon: PlusCircle, testid: "nav-crear-torneo", badge: "ORGANIZA" },
     ],
   },
   {
     id: "stats", img: "m-stats", titulo: "Estadísticas", Icon: BarChart3, testid: "menu-stats",
     items: [
       { label: "Resumen general", to: "/resumen", Icon: BarChart3, testid: "nav-resumen" },
-      { label: "Estadísticas", to: "/track", Icon: BarChart3, testid: "nav-track" },
+      { label: "Historial de partidas", to: "/perfil/partidas", Icon: History, testid: "nav-partidas" },
       { label: "Clasificación y logros", to: "/clasificacion", Icon: Medal, testid: "nav-ranking" },
     ],
   },
   {
-    id: "clips", img: "m-clips", titulo: "Clips y VANTS PC", Icon: Film, testid: "menu-clips",
+    id: "equipo", img: "m-equipo", titulo: "Equipo", Icon: UserPlus, testid: "menu-equipo",
+    items: [
+      { label: "Mi equipo", to: "/mi-equipo", Icon: Users, testid: "nav-mi-equipo" },
+      { label: "Gestión de plantilla", to: "/mi-equipo/plantilla", Icon: UserCog, testid: "nav-plantilla" },
+      { label: "Buscar compañeros", to: "/comunidad/lfg", Icon: Plus, testid: "nav-lfg" },
+    ],
+  },
+  {
+    id: "comunidad", img: "m-comunidad", titulo: "En vivo y Comunidad", Icon: Users, testid: "menu-comunidad",
+    items: [
+      { label: "En vivo", to: "/en-vivo", Icon: Radio, testid: "nav-en-vivo" },
+      { label: "Comunidad", to: "/comunidad", Icon: Users, testid: "nav-comunidad" },
+      { label: "Patrocinantes", to: "/patrocinadores", Icon: Handshake, testid: "nav-patrocinadores" },
+    ],
+  },
+  {
+    id: "clips", img: "m-clips", titulo: "Clips y Apps", Icon: Film, testid: "menu-clips",
     items: [
       { label: "Clips", to: "/clips", Icon: Film, testid: "nav-clips" },
       { label: "VANTS PC", to: "/clipper", Icon: Monitor, testid: "nav-clipper", badge: "APP", sutil: true },
     ],
   },
   {
-    id: "comunidad", img: "m-comunidad", titulo: "Comunidad", Icon: Users, testid: "menu-comunidad",
-    items: [
-      { label: "Directos y hub", to: "/comunidad", Icon: Radio, testid: "nav-comunidad" },
-      { label: "Miembros", to: "/sala", Icon: UserCheck, testid: "nav-sala" },
-      { label: "Patrocinantes", to: "/patrocinadores", Icon: Handshake, testid: "nav-patrocinadores" },
-    ],
-  },
-  {
-    id: "equipo", img: "m-equipo", titulo: "Equipo", Icon: UserPlus, testid: "menu-equipo",
-    items: [
-      { label: "Buscar compañeros", to: "/comunidad/lfg", Icon: Plus, testid: "nav-lfg" },
-      { label: "Mi equipo", to: "/mi-equipo", Icon: Users, testid: "nav-mi-equipo" },
-      { label: "Equipos del circuito", to: "/equipos", Icon: Users, testid: "nav-equipos" },
-    ],
-  },
-  {
-    id: "market", img: "m-market", titulo: "Marketplace", Icon: Store, testid: "menu-market",
+    id: "market", img: "m-market", titulo: "Tienda", Icon: Store, testid: "menu-market",
     items: [
       { label: "Marketplace", to: "/tienda", Icon: ShoppingBag, testid: "nav-tienda" },
       { label: "Inventario", to: "/inventario", Icon: Gift, testid: "nav-inventario" },
       { label: "Recargar", to: "/recargar", Icon: CreditCard, testid: "nav-recargar" },
       { label: "Historial de compras", to: "/transacciones", Icon: Receipt, testid: "nav-transacciones" },
       { label: "VANTS PRO", to: "/membresias", Icon: Crown, testid: "nav-membresias", badge: "PRO" },
+    ],
+  },
+  {
+    id: "ayuda", titulo: "Ayuda y servicios", Icon: LifeBuoy, testid: "menu-ayuda",
+    items: [
       { label: "Soporte", to: "/soporte", Icon: LifeBuoy, testid: "nav-soporte" },
-      { label: "Guía", to: "/guia", Icon: Compass, testid: "nav-guia" },
+      { label: "Guía del jugador", to: "/guia", Icon: Compass, testid: "nav-guia" },
+      { label: "Servicios", to: "/servicios", Icon: Briefcase, testid: "nav-servicios" },
+      { label: "Conectar con Riot", to: "/riot", Icon: Shield, testid: "nav-riot" },
+    ],
+  },
+];
+
+/** Secciones públicas para el cajón móvil de visitantes sin sesión. */
+const CATEGORIAS_INVITADO: { titulo: string; items: ItemMenu[] }[] = [
+  {
+    titulo: "Explorar",
+    items: [
+      { label: "Inicio", to: "/", Icon: HomeIcon, testid: "guest-nav-inicio" },
+      { label: "Copas comunitarias", to: "/copas", Icon: Award, testid: "guest-nav-copas" },
+      { label: "Rankeds", to: "/rankeds", Icon: Crosshair, testid: "guest-nav-rankeds" },
+      { label: "Resumen general", to: "/resumen", Icon: BarChart3, testid: "guest-nav-resumen" },
+      { label: "Clasificación y logros", to: "/clasificacion", Icon: Medal, testid: "guest-nav-clasificacion" },
+    ],
+  },
+  {
+    titulo: "Comunidad",
+    items: [
+      { label: "En vivo", to: "/en-vivo", Icon: Radio, testid: "guest-nav-en-vivo" },
+      { label: "Comunidad", to: "/comunidad", Icon: Users, testid: "guest-nav-comunidad" },
+      { label: "Buscar compañeros", to: "/comunidad/lfg", Icon: Plus, testid: "guest-nav-lfg" },
+    ],
+  },
+  {
+    titulo: "Apps y ayuda",
+    items: [
+      { label: "VANTS PC", to: "/clipper", Icon: Monitor, testid: "guest-nav-clipper", badge: "APP", sutil: true },
+      { label: "Servicios", to: "/servicios", Icon: Briefcase, testid: "guest-nav-servicios" },
+      { label: "Patrocinantes", to: "/patrocinadores", Icon: Handshake, testid: "guest-nav-patrocinadores" },
+      { label: "Guía del jugador", to: "/guia", Icon: Compass, testid: "guest-nav-guia" },
+      { label: "Soporte", to: "/soporte", Icon: LifeBuoy, testid: "guest-nav-soporte" },
     ],
   },
 ];
@@ -507,7 +558,11 @@ export function MenuCategorias({ modo = "iconos", onNavigate }: { modo?: "iconos
             data-testid={c.testid}
             onClick={() => setAbierta((a) => (a === c.id ? null : c.id))}
           >
-            <span className="mw-ico" style={{ ["--ico" as string]: `url(/iconos-vp/${c.img}.webp)` }} aria-hidden />
+            {c.img ? (
+              <span className="mw-ico" style={{ ["--ico" as string]: `url(/iconos-vp/${c.img}.webp)` }} aria-hidden />
+            ) : (
+              <c.Icon size={19} strokeWidth={1.9} aria-hidden />
+            )}
             {c.id === "comunidad" && liveCount > 0 && <span className="mw-live" title={`${liveCount} en vivo`} aria-hidden />}
           </button>
         );
@@ -548,6 +603,37 @@ function CajonMovil({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => v
   );
 }
 
+/** Cajón móvil público para visitantes sin sesión. */
+function CajonInvitado({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => void }) {
+  const activa = useRutaActiva();
+  return (
+    <aside id="vants-sidebar" className={"pv-rail desktop-closed" + (abierto ? " mobile-open" : "")} aria-label="Navegación pública" data-testid="sidebar-invitado">
+      <div className="pv-rail-frame mw-cajon">
+        <nav className="mw-lista" aria-label="Explorar VANTS">
+          {CATEGORIAS_INVITADO.map((sec) => (
+            <section key={sec.titulo} className="mw-lista-sec">
+              <h3>{sec.titulo}</h3>
+              <div className="mw-lista-items">
+                {sec.items.map(({ label, to, Icon, testid, badge, sutil }) => (
+                  <Link key={to} href={to} className={"mw-link" + (activa(to) ? " activo" : "")} onClick={onCerrar} data-testid={testid}>
+                    <Icon size={16} strokeWidth={2} aria-hidden />
+                    <span>{label}</span>
+                    {badge && <span className={"mw-pill" + (sutil ? " sutil" : "")}>{badge}</span>}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ))}
+          <div className="mw-guest-ctas">
+            <Link href="/entrar" className="btn btn-sm btn-ghost text-center" onClick={onCerrar}>Entrar</Link>
+            <Link href="/registro" className="btn btn-sm btn-rojo text-center" onClick={onCerrar}>Crear cuenta</Link>
+          </div>
+        </nav>
+      </div>
+    </aside>
+  );
+}
+
 export function Header({
   railAbierto = true,
   onToggleRail,
@@ -561,12 +647,12 @@ export function Header({
     <header className={"hdr" + (autenticado ? " pv-hdr" : "")}>
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 btn btn-sm">Saltar al contenido</a>
       <div className={autenticado ? "pv-hdr-in" : "wrap hdr-in"}>
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-3 shrink-0">
           <Wordmark />
-          {autenticado && onToggleRail ? (
+          {onToggleRail ? (
             <button
               type="button"
-              className={"pv-rail-toggle" + (railAbierto ? " activo" : "")}
+              className={"pv-rail-toggle" + (railAbierto ? " activo" : "") + (autenticado ? "" : " lg:hidden")}
               aria-expanded={railAbierto}
               aria-controls="vants-sidebar"
               aria-label={railAbierto ? "Ocultar navegación lateral" : "Abrir navegación lateral"}
@@ -578,13 +664,34 @@ export function Header({
             </button>
           ) : null}
         </div>
-        {autenticado ? null : (
-          <nav className="hidden lg:flex mx-auto nav-simple" aria-label="Principal">
+        {autenticado ? (
+          <nav className="hidden lg:flex pv-top-nav" aria-label="Interfaces principales" data-testid="nav-superior-auth">
+            {NAV_SUPERIOR.map((l) => {
+              const activo = l.to === "/" ? path === "/"
+                : l.to === "/resumen" ? path === "/resumen" || path === "/track" || path.startsWith("/track/") || path === "/perfil/partidas" || path === "/clasificacion"
+                : l.to === "/tienda" ? path === "/tienda" || path.startsWith("/tienda/") || path === "/inventario" || path === "/recargar" || path === "/transacciones"
+                : l.to === "/mi-equipo" ? path === "/mi-equipo" || path.startsWith("/mi-equipo/") || path === "/equipos"
+                : esActivo(path, l.to);
+              return (
+                <Link
+                  key={l.to}
+                  href={l.to}
+                  className={"pv-top-pill" + (activo ? " activo" : "")}
+                  aria-current={activo ? "page" : undefined}
+                  data-testid={"nav-top-" + (l.to === "/" ? "inicio" : l.to.slice(1).replace(/\//g, "-"))}
+                >
+                  {l.label}
+                </Link>
+              );
+            })}
+          </nav>
+        ) : (
+          <nav className="hidden lg:flex mx-auto pv-top-nav" aria-label="Principal">
             {NAV_INVITADO.map((l) => (
               <Link
                 key={l.to}
                 href={l.to}
-                className={esActivo(path, l.to) ? "activo" : undefined}
+                className={"pv-top-pill" + (esActivo(path, l.to) ? " activo" : "")}
                 data-testid={"nav-invitado-" + l.to.slice(1)}
               >
                 {l.label}
@@ -592,9 +699,8 @@ export function Header({
             ))}
           </nav>
         )}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2 shrink-0">
           <EnlaceControl />
-          {autenticado ? <span className="hidden sm:contents"><PWAInstallButton /></span> : null}
           <AccountButton />
         </div>
       </div>
@@ -604,22 +710,24 @@ export function Header({
 
 const ICONOS: Record<string, JSX.Element> = {
   "/": <path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" />,
-  "/rankeds": <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3" />,
-  "/sala": <path d="M16 11a4 4 0 10-8 0M4 21a8 8 0 0116 0M12 3v4" />,
+  "/torneos": <path d="M6 9H4.5a2.5 2.5 0 010-5H6M18 9h1.5a2.5 2.5 0 000-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0012 0V2z" />,
+  "/rankeds": <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />,
   "/comunidad": <path d="M21 12a8 8 0 01-11.6 7.1L4 21l1.9-5.4A8 8 0 1121 12z" />,
+  "/perfil": <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z" />,
   "/clipper": <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />,
 };
 
 /** Barra de pestañas inferior en móvil y tablet: navegación al pulgar. */
 export function TabBar() {
   const [path] = useLocation();
+  const autenticado = useAuth().status === "autenticado" || PREVIA_SIN_LOGIN;
   const { liveCount } = useDirectosLive();
   const items = [
     { label: "Inicio", base: "/" },
+    { label: "Torneos", base: "/torneos" },
     { label: "Rankeds", base: "/rankeds" },
-    { label: "Sala", base: "/sala" },
     { label: "Comunidad", base: "/comunidad" },
-    { label: "VANTS PC", base: "/clipper" },
+    autenticado ? { label: "Perfil", base: "/perfil" } : { label: "VANTS PC", base: "/clipper" },
   ];
   return (
     <nav className="tabbar" aria-label="Navegación móvil" data-testid="nav-movil">
@@ -647,9 +755,10 @@ const REDES: [string, string, string][] = [
 ];
 
 export function Footer() {
+  const autenticado = useAuth().status === "autenticado" || PREVIA_SIN_LOGIN;
   return (
     <footer className="mt-20 border-t" style={{ borderColor: "var(--linea-suave)", background: "linear-gradient(180deg, var(--grafito-1), var(--negro))" }}>
-      <div className="wrap py-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_0.85fr_1fr]">
+      <div className="wrap py-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_0.9fr_1fr]">
         <div className="grid gap-4 content-start sm:col-span-2 lg:col-span-1">
           <Wordmark />
           <p className="d-3" style={{ letterSpacing: "0.12em" }}>Compete. Connect. <span style={{ color: "var(--rojo)" }}>Dominate.</span></p>
@@ -661,36 +770,59 @@ export function Footer() {
           </div>
         </div>
         <div>
-          <div className="eyebrow mb-3">Plataforma</div>
+          <div className="eyebrow mb-3">Competir</div>
+          <ul className="grid gap-1.5 small" data-testid="footer-competir">
+            <li><Link href="/torneos" className="muted hover:text-white">Torneos</Link></li>
+            <li><Link href="/ligas" className="muted hover:text-white">Ligas</Link></li>
+            <li><Link href="/copas" className="muted hover:text-white">Copas comunitarias</Link></li>
+            <li><Link href="/rankeds" className="muted hover:text-white">Rankeds</Link></li>
+            <li><Link href="/agenda" className="muted hover:text-white">Agenda y partidos</Link></li>
+            <li><Link href="/mi-equipo" className="muted hover:text-white">Mi equipo</Link></li>
+          </ul>
+        </div>
+        <div>
+          <div className="eyebrow mb-3">Ecosistema</div>
           <ul className="grid gap-1.5 small" data-testid="footer-plataforma">
-            {NAV.filter((g) => g.base !== "/").map((g) => <li key={g.base}><Link href={g.base} className="muted hover:text-white">{g.label}</Link></li>)}
+            <li><Link href="/resumen" className="muted hover:text-white">Resumen y estadísticas</Link></li>
+            <li><Link href="/en-vivo" className="muted hover:text-white">En vivo y comunidad</Link></li>
+            <li><Link href="/clips" className="muted hover:text-white">Clips</Link></li>
+            <li><Link href="/clipper" className="muted hover:text-white">VANTS PC</Link></li>
+            <li><Link href="/tienda" className="muted hover:text-white">Marketplace</Link></li>
+            <li><Link href="/membresias" className="muted hover:text-white">VANTS Pro</Link></li>
           </ul>
         </div>
         <div>
           <div className="eyebrow mb-3">Juegos</div>
           <ul className="grid gap-1.5 small" data-testid="footer-juegos">
-            <li><Link href="/track/valorant" className="muted hover:text-white">VALORANT</Link></li>
-            <li><Link href="/track/cs2" className="muted hover:text-white">CS2</Link></li>
-            <li><Link href="/track/fortnite" className="muted hover:text-white">Fortnite</Link></li>
-            <li><Link href="/track/fc27" className="muted hover:text-white">EA SPORTS FC 27</Link></li>
-            <li><Link href="/track#juegos" className="muted hover:text-white">y muchos más...</Link></li>
+            <li><Link href="/torneos?juego=valorant" className="muted hover:text-white">VALORANT</Link></li>
+            <li><Link href="/torneos?juego=cs2" className="muted hover:text-white">CS2</Link></li>
+            <li><Link href="/torneos?juego=fortnite" className="muted hover:text-white">Fortnite</Link></li>
+            <li><Link href="/torneos?juego=fc27" className="muted hover:text-white">EA SPORTS FC 27</Link></li>
+            <li><Link href="/torneos" className="muted hover:text-white">Ver todos los torneos</Link></li>
           </ul>
         </div>
         <div>
-          <div className="eyebrow mb-3">Apps</div>
-          <ul className="grid gap-1.5 small">
-            <li><Link href="/clipper" className="muted hover:text-white">VANTS PC</Link></li>
-          </ul>
-        </div>
-        <div>
-          <div className="eyebrow mb-3">Cuenta de jugador</div>
+          <div className="eyebrow mb-3">{autenticado ? "Tu cuenta y ayuda" : "Cuenta y ayuda"}</div>
           <ul className="grid gap-1.5 small" data-testid="footer-cuenta-jugador">
-            <li><Link href="/perfil" className="muted hover:text-white">Mi perfil</Link></li>
-            <li><Link href="/" className="muted hover:text-white">Explorar</Link></li>
-            <li><Link href="/servicios" className="muted hover:text-white">Servicios</Link></li>
-            <li><Link href="/entrar" className="muted hover:text-white">Iniciar sesión</Link></li>
-            <li><Link href="/registro" className="muted hover:text-white">Crear cuenta</Link></li>
-            <li><Link href="/guia" className="muted hover:text-white">Guía del jugador</Link></li>
+            {autenticado ? (
+              <>
+                <li><Link href="/perfil" className="muted hover:text-white">Mi perfil</Link></li>
+                <li><Link href="/resumen" className="muted hover:text-white">Resumen general</Link></li>
+                <li><Link href="/inventario" className="muted hover:text-white">Inventario</Link></li>
+                <li><Link href="/soporte" className="muted hover:text-white">Soporte</Link></li>
+                <li><Link href="/guia" className="muted hover:text-white">Guía del jugador</Link></li>
+                <li><Link href="/servicios" className="muted hover:text-white">Servicios</Link></li>
+              </>
+            ) : (
+              <>
+                <li><Link href="/entrar" className="muted hover:text-white">Iniciar sesión</Link></li>
+                <li><Link href="/registro" className="muted hover:text-white">Crear cuenta</Link></li>
+                <li><Link href="/patrocinadores" className="muted hover:text-white">Patrocinantes</Link></li>
+                <li><Link href="/servicios" className="muted hover:text-white">Servicios</Link></li>
+                <li><Link href="/guia" className="muted hover:text-white">Guía del jugador</Link></li>
+                <li><Link href="/soporte" className="muted hover:text-white">Soporte</Link></li>
+              </>
+            )}
           </ul>
         </div>
       </div>
@@ -747,11 +879,11 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("keydown", esc);
   }, [movilAbierto]);
 
-  // En el Inicio la portada de VANTS PC ya trae su panel de iconos con el menú: no se repite.
-  const railVisible = desktopAbierto && path !== "/";
+  // Rail lateral unificado en toda la web (incluido Inicio).
+  const railVisible = desktopAbierto;
 
   const toggleRail = () => {
-    if (esMovil) {
+    if (esMovil || !autenticado) {
       setMovilAbierto((v) => !v);
       return;
     }
@@ -763,10 +895,14 @@ export function Shell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Header railAbierto={esMovil ? movilAbierto : desktopAbierto} onToggleRail={toggleRail} />
+    <div className="relative isolate min-h-screen flex flex-col">
+      {path !== "/" ? <ShadersFondo /> : null}
+      <Header
+        railAbierto={esMovil || !autenticado ? movilAbierto : desktopAbierto}
+        onToggleRail={toggleRail}
+      />
       {autenticado ? (
-        <div className={"pv-app-shell" + (railVisible ? " con-rail" : " sin-rail")}>
+        <div className={"pv-app-shell relative z-[1]" + (railVisible ? " con-rail" : " sin-rail")}>
           {movilAbierto ? (
             <button
               type="button"
@@ -786,7 +922,16 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       ) : (
         <>
-          <main id="contenido" className="flex-1" style={{ minHeight: "100svh" }}><GuiaAviso />{children}</main>
+          {movilAbierto ? (
+            <button
+              type="button"
+              className="pv-rail-backdrop"
+              aria-label="Cerrar navegación pública"
+              onClick={() => setMovilAbierto(false)}
+            />
+          ) : null}
+          {esMovil ? <CajonInvitado abierto={movilAbierto} onCerrar={() => setMovilAbierto(false)} /> : null}
+          <main id="contenido" className="relative z-[1] flex-1" style={{ minHeight: "100svh" }}><GuiaAviso />{children}</main>
           <Footer />
         </>
       )}
@@ -797,6 +942,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <Suspense fallback={null}>
         <VantsAiAssistant />
       </Suspense>
+      <CursorDottedTrail />
       <OfflineIndicator />
     </div>
   );

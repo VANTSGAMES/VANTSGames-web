@@ -3,6 +3,7 @@ import { Link, useParams, useSearch } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { assetUrl, pub, type Article, type Paged, type YtVideo, type Creator } from "@/lib/api";
 import { PageHead, Section, Empty, Skel, ErrorBox, AuthGate, GameTag } from "@/components/ui-vants";
+import { ComunidadNav } from "@/components/ComunidadNav";
 import { VideoTile } from "@/components/domain";
 import { AlertaLiveRoja, DirectosComunidad, ReproductorEnVivo, useDirectosLive } from "@/components/DirectosLive";
 import type { LiveChannelItem } from "@/lib/liveStreams";
@@ -14,6 +15,7 @@ import { TorneosLista, UpsellPlan } from "./Torneos";
 import { TiendaContenido } from "./Tienda";
 import { MisInscripciones } from "./Vants";
 import { useMembresia } from "@/lib/useMembresia";
+import "./perfil-ficha.css";
 
 /* ---------------- Clips ---------------- */
 const CLIP_TABS = [
@@ -123,55 +125,49 @@ export function Clips({ vista, embedded = false }: { vista: "destacados" | "reci
 export function ClipsPrivado({ vista }: { vista: "publicar" | "biblioteca" }) {
   const [modo, setModo] = useState<"todos" | "biblioteca" | "publicar">(vista === "publicar" ? "publicar" : "todos");
   return (
-    <div className="v5-soc-page">
-      <section className="v5-soc-hero v5-mem-hero mb-6" data-testid="clips-hero">
-        <img src={pub("img/social-connect-hero.jpg")} alt="" className="v5-soc-hero-bg" aria-hidden="true" />
-        <div className="v5-soc-hero-scrim" aria-hidden="true" />
-        <div className="wrap v5-soc-hero-in">
-          <div className="v5-soc-hero-copy">
-            <div className="v5-rk-eyebrow">Conectado con VANTS</div>
-            <h1 className="v5-soc-title">
-              CONNECT<span style={{ color: "var(--rojo)" }}>.</span>
-            </h1>
-            <p className="v5-soc-lead">
-              Comparte tus mejores momentos, clips y contenido épico con la comunidad gamer más grande de VANTS.
-            </p>
-            <div className="flex flex-wrap gap-2.5 mt-6">
-              <button
-                type="button"
-                className={modo === "todos" ? "btn btn-rojo" : "v5-pat-ghost-btn"}
-                onClick={() => setModo("todos")}
-                data-testid="clips-btn-todos"
-              >
-                Ver todos los clips →
-              </button>
-              <button
-                type="button"
-                className={modo === "biblioteca" ? "btn btn-rojo" : "v5-pat-ghost-btn"}
-                onClick={() => setModo("biblioteca")}
-                data-testid="clips-btn-biblioteca"
-              >
-                Mi biblioteca
-              </button>
-              <button
-                type="button"
-                className={modo === "publicar" ? "btn btn-rojo" : "v5-pat-ghost-btn"}
-                onClick={() => setModo("publicar")}
-                data-testid="clips-btn-crear"
-              >
-                Crear clip
-              </button>
-            </div>
-          </div>
-          <div className="v5-soc-callout" aria-hidden="true">
-            <span>COMPARTE</span>
-            <span className="rojo">TUS CLIPS</span>
-          </div>
+    <div className="wrap pn-wrap pt-6 pb-16" data-testid="clips-hero">
+      <ComunidadNav actual="/clips" />
+      <div className="pn-cfg-head mt-5 mb-6">
+        <div>
+          <h1 className="pn-cfg-title">CLIPS DE LA COMUNIDAD</h1>
+          <p className="pn-cfg-sub">Comparte tus mejores jugadas, gestiona tu biblioteca y sube highlights con VANTS Clipper.</p>
         </div>
-      </section>
+        <div className="pn-nav-bar" role="tablist" aria-label="Vistas de clips">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={modo === "todos"}
+            className={"pn-nav-pill cursor-pointer border-0 bg-transparent" + (modo === "todos" ? " on" : "")}
+            onClick={() => setModo("todos")}
+            data-testid="clips-btn-todos"
+          >
+            Todos los clips
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={modo === "biblioteca"}
+            className={"pn-nav-pill cursor-pointer border-0 bg-transparent" + (modo === "biblioteca" ? " on" : "")}
+            onClick={() => setModo("biblioteca")}
+            data-testid="clips-btn-biblioteca"
+          >
+            Mi biblioteca
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={modo === "publicar"}
+            className={"pn-nav-pill cursor-pointer border-0 bg-transparent" + (modo === "publicar" ? " on" : "")}
+            onClick={() => setModo("publicar")}
+            data-testid="clips-btn-crear"
+          >
+            Crear clip
+          </button>
+        </div>
+      </div>
 
       <AuthGate what={vista === "publicar" ? "la publicación de clips" : "tu biblioteca"}>
-        <div className="wrap grid gap-10 pb-12">
+        <div className="grid gap-10 pb-8">
           {modo === "publicar" && <GuiaLauncher />}
           <MiBiblioteca mostrarComunidad={modo === "todos"} />
         </div>
@@ -225,22 +221,124 @@ export function NoticiaDetalle() {
   );
 }
 
-/* ---------------- Twitch y Kick en vivo / creadores ---------------- */
+/* ---------------- Twitch y Kick en vivo (diseño nuevo «Live Streaming») ---------------- */
 export function EnVivo() {
-  const { liveChannels } = useDirectosLive();
+  const { liveChannels, liveCount } = useDirectosLive();
   const [watching, setWatching] = useState<LiveChannelItem | null>(null);
+  const activo = watching || liveChannels[0] || null;
+  const totalViewers = liveChannels.reduce((acc, c) => acc + (c.espectadores || 0), 0);
+
   return (
-    <>
-      <PageHead
-        eyebrow="Twitch y Kick en vivo"
-        title={<>En <span style={{ color: "var(--rojo)" }}>directo</span></>}
-        lead="Canales registrados de la comunidad VANTS emitiendo en directo en Twitch y Kick. Haz clic para verlo aquí en VANTS o ir directamente a su canal."
-      />
-      <div className="wrap grid gap-6">
-        <AlertaLiveRoja channels={liveChannels} context="comunidad" onWatchInVants={(s) => setWatching(s)} />
-        <DirectosComunidad activeStream={watching} onSelectStream={setWatching} />
+    <div className="wrap pt-6 pb-16 grid gap-5" data-testid="live-streaming-nuevo">
+      <nav className="pn-nav-bar" aria-label="Secciones de transmisión">
+        <span className="pn-nav-pill on" aria-current="page">En vivo</span>
+        <Link href="/comunidad" className="pn-nav-pill">Comunidad</Link>
+        <Link href="/torneos" className="pn-nav-pill">Torneos</Link>
+        <Link href="/clips" className="pn-nav-pill">Clips</Link>
+        <Link href="/agenda" className="pn-nav-pill">Agenda</Link>
+      </nav>
+
+      <div className="pn-cfg-head">
+        <div>
+          <h1 className="pn-cfg-title">LIVE STREAMING</h1>
+          <p className="pn-cfg-sub">Canales oficiales y creadores del circuito VANTS transmitiendo en directo en Twitch y Kick.</p>
+        </div>
+        <span className="pn-cfg-pill">
+          {liveCount > 0 ? `${liveCount} EN DIRECTO · ${totalViewers.toLocaleString("es-VE")} VIENDO` : "VANTS BROADCAST"}
+        </span>
       </div>
-    </>
+
+      <div className="grid gap-5 xl:grid-cols-12 items-start">
+        <div className="grid gap-5 xl:col-span-8">
+          {activo ? (
+            <div className="pn-caja overflow-hidden rounded-2xl border border-white/[0.08] bg-[#131622] p-4 grid gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-1 rounded-md text-xs font-extrabold uppercase tracking-wider bg-[#ff0d2e] text-white">LIVE</span>
+                  <span className="text-xs font-bold text-[#14f1c9]">
+                    {activo.espectadores ? `${activo.espectadores.toLocaleString("es-VE")} espectadores` : "En directo"}
+                  </span>
+                </div>
+                <a href={activo.url} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-white/70 hover:text-white underline">
+                  Abrir en {activo.plataforma === "kick" ? "Kick" : "Twitch"} ↗
+                </a>
+              </div>
+              <ReproductorEnVivo channel={activo} onClose={() => setWatching(null)} />
+            </div>
+          ) : (
+            <div
+              className="rounded-2xl border border-white/[0.08] p-6 sm:p-8 min-h-[300px] flex flex-col justify-between"
+              style={{
+                background:
+                  "radial-gradient(70% 70% at 80% 25%, rgba(255, 13, 46, 0.22), transparent 65%), radial-gradient(55% 60% at 20% 80%, rgba(20, 241, 201, 0.14), transparent 65%), #11131c",
+              }}
+            >
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-1 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-white/10 text-white/80">OFFLINE</span>
+                <span className="text-xs font-semibold text-[#14f1c9]">VANTS BROADCAST · 1080p60</span>
+              </div>
+              <div className="my-6 max-w-lg">
+                <h2 className="font-bold text-2xl text-white">Sin emisiones activas en este instante</h2>
+                <p className="text-sm text-white/65 mt-2">
+                  Vincula tu canal de Twitch o Kick en Configuración para aparecer aquí automáticamente cada vez que prendas directo.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Link href="/perfil/ajustes" className="pn-cfg-btn sm">Vincular mi canal</Link>
+                <Link href="/agenda" className="pn-cfg-btn ghost sm">Ver próximos partidos</Link>
+              </div>
+            </div>
+          )}
+
+          <div className="pn-caja pn-cfg-card">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="pn-cfg-h2">Canales de la comunidad</h2>
+              <Link href="/perfil/ajustes" className="text-xs font-semibold text-[#14f1c9] hover:underline">Registrar canal →</Link>
+            </div>
+            <DirectosComunidad activeStream={watching} onSelectStream={setWatching} />
+          </div>
+        </div>
+
+        <aside className="pn-caja pn-cfg-card xl:col-span-4">
+          <div className="flex items-center justify-between border-b border-white/[0.07] pb-3">
+            <div>
+              <span className="pn-cfg-eyebrow">COMUNIDAD EN VIVO</span>
+              <h2 className="pn-cfg-h2">Chat y Watch Party</h2>
+            </div>
+            <span className="pn-cfg-pill">{liveCount > 0 ? "ACTIVO" : "DISCORD"}</span>
+          </div>
+          <p className="pn-cfg-help">
+            Comenta las partidas, coordina watch parties y recibe alertas al instante cuando un creador del circuito entra en vivo.
+          </p>
+          {liveChannels.length > 0 && (
+            <div className="grid gap-2">
+              {liveChannels.map((ch) => (
+                <button
+                  key={ch.key}
+                  type="button"
+                  onClick={() => setWatching(ch)}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0d0f16] px-3.5 py-2.5 text-left cursor-pointer hover:border-[#14f1c9]/50"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-white truncate">{ch.nombre || ch.canal}</div>
+                    <div className="text-[11px] text-white/55 truncate">{ch.juego || ch.plataforma}</div>
+                  </div>
+                  <span className="text-[11px] font-bold text-[#ff3b52] shrink-0">VER</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <a
+            href={DISCORD_VANTS}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="pn-cfg-btn w-full text-center"
+          >
+            Entrar al chat en Discord →
+          </a>
+        </aside>
+      </div>
+    </div>
   );
 }
 
@@ -354,95 +452,58 @@ export function Comunidad() {
 
   return (
     <div className="v5-soc-page">
-      {/* HERO SOCIAL · CONNECT. */}
-      <section className="v5-soc-hero">
-        <img
-          src={pub("img/social-connect-hero.jpg")}
-          alt=""
-          className="v5-soc-hero-bg"
-          aria-hidden="true"
-        />
-        <div className="v5-soc-hero-scrim" aria-hidden="true" />
-
-        <div className="wrap v5-soc-hero-in">
-          <div className="v5-soc-hero-copy">
-            <div className="flex items-center gap-3">
-              <div className="v5-rk-eyebrow">Comunidad</div>
-              <img src={pub("brand/vants-logo-claro.png")} alt="VANTS" className="h-4 w-auto opacity-90" />
-            </div>
-            <h1 className="v5-soc-title">
-              CONNECT<span style={{ color: "var(--rojo)" }}>.</span>
-            </h1>
-            <p className="v5-soc-lead">
-              Directos, clips y toda la experiencia de VANTS en comunidad. Conecta, comparte y forma parte de algo más grande.
-            </p>
-
-            <div className="v5-soc-tabs" role="tablist" aria-label="Secciones de Comunidad">
-              <button
-                type="button"
-                role="tab"
-                className={"v5-soc-tab" + (tab === "envivo" ? " activo" : "")}
-                aria-selected={tab === "envivo"}
-                onClick={() => setTab("envivo")}
-                data-testid="comunidad-tab-envivo"
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" aria-hidden="true">
-                  <path d="M5 12.55a11 11 0 0114.08 0M8.53 16.11a6 6 0 016.95 0M12 20h.01" strokeLinecap="round" />
-                </svg>
-                <span>EN VIVO</span>
-                {liveCount > 0 && <span className="v5-soc-live-pill num">{liveCount}</span>}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                className={"v5-soc-tab" + (tab === "clips" ? " activo" : "")}
-                aria-selected={tab === "clips"}
-                onClick={() => setTab("clips")}
-                data-testid="comunidad-tab-clips"
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <circle cx="6" cy="6" r="3" />
-                  <circle cx="6" cy="18" r="3" />
-                  <path d="M20 4L8.12 15.88M14.47 14.48L20 20M8.12 8.12L12 12" strokeLinecap="round" />
-                </svg>
-                <span>MIS CLIPS</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                className={"v5-soc-tab" + (tab === "torneos" ? " activo" : "")}
-                aria-selected={tab === "torneos"}
-                onClick={() => setTab("torneos")}
-                data-testid="comunidad-tab-torneos"
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                <span>TORNEOS</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                className={"v5-soc-tab" + (tab === "tienda" ? " activo" : "")}
-                aria-selected={tab === "tienda"}
-                onClick={() => setTab("tienda")}
-                data-testid="comunidad-tab-tienda"
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="M3 9l1.5-5h15L21 9M4 9h16v11H4zM9 20v-6h6v6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                <span>TIENDA</span>
-              </button>
-            </div>
+      <div className="wrap pn-wrap pt-6 pb-2">
+        <ComunidadNav actual="/comunidad" />
+        <div className="pn-cfg-head mt-5 mb-2">
+          <div>
+            <h1 className="pn-cfg-title">COMUNIDAD VANTS</h1>
+            <p className="pn-cfg-sub">Directos, clips, torneos abiertos y marketplace oficial de la comunidad competitiva.</p>
           </div>
-
-          <div className="v5-soc-callout" aria-hidden="true">
-            <span>CONECTA</span>
-            <span>CON LA</span>
-            <span className="rojo">COMUNIDAD</span>
+          <div className="pn-nav-bar" role="tablist" aria-label="Secciones de Comunidad">
+            <button
+              type="button"
+              role="tab"
+              className={"pn-nav-pill cursor-pointer border-0 bg-transparent inline-flex items-center gap-1.5" + (tab === "envivo" ? " on" : "")}
+              aria-selected={tab === "envivo"}
+              onClick={() => setTab("envivo")}
+              data-testid="comunidad-tab-envivo"
+            >
+              <span>En vivo</span>
+              {liveCount > 0 && <span className="v5-soc-live-pill num">{liveCount}</span>}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              className={"pn-nav-pill cursor-pointer border-0 bg-transparent" + (tab === "clips" ? " on" : "")}
+              aria-selected={tab === "clips"}
+              onClick={() => setTab("clips")}
+              data-testid="comunidad-tab-clips"
+            >
+              Mis clips
+            </button>
+            <button
+              type="button"
+              role="tab"
+              className={"pn-nav-pill cursor-pointer border-0 bg-transparent" + (tab === "torneos" ? " on" : "")}
+              aria-selected={tab === "torneos"}
+              onClick={() => setTab("torneos")}
+              data-testid="comunidad-tab-torneos"
+            >
+              Torneos
+            </button>
+            <button
+              type="button"
+              role="tab"
+              className={"pn-nav-pill cursor-pointer border-0 bg-transparent" + (tab === "tienda" ? " on" : "")}
+              aria-selected={tab === "tienda"}
+              onClick={() => setTab("tienda")}
+              data-testid="comunidad-tab-tienda"
+            >
+              Tienda
+            </button>
           </div>
         </div>
-      </section>
+      </div>
 
       {liveChannels.length > 0 && (
         <div className="wrap pt-6">

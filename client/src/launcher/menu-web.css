@@ -38,7 +38,109 @@
 /* Iconos de la lámina VANTS (silueta en máscara: gris en reposo, blanco sobre rojo al activarse). */
 .mw-ico { display: block; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; transition: transform .15s ease; }
 .vp-nav .vp-nav-btn .mw-ico { width: 20px; height: 20px; }
-.vp-nav-btn:hover .mw-ico { transform: scale(1.08); }
+.vp-nav-btn:hover .mw-ico, .vp-nav-btn:hover svg { transform: scale(1.08); }
 .vp-nav-btn.mw-btn { color: #8a90a0; }
 .vp-nav-btn.mw-btn:hover { color: #fff; }
 .vp-nav-btn.mw-btn.activo { color: #fff; background: #ff4655; box-shadow: 0 0 0 3px rgba(255,70,85,0.22), 0 0 18px rgba(255,70,85,0.55); }
+.vp-nav-btn.mw-btn svg { transition: transform .15s ease; }
+.vp-nav-btn.mw-btn.activo svg { color: #fff; stroke: #fff; }
+
+/* Botón discreto de búsqueda rápida (Ctrl+K) en el Header */
+.pv-kbd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.03);
+  color: #a6abb7;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+.pv-kbd-btn:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+.pv-kbd-btn kbd {
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #d6d9e1;
+}
+.mw-guest-ctas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: 10px;
+  margin-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+
+/* Barra superior organizada en píldora con los nombres de cada interfaz */
+.pv-top-nav {
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(19, 22, 34, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+}
+.pv-top-nav::-webkit-scrollbar { display: none; }
+.pv-top-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #8f96a8;
+  text-decoration: none;
+  transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+@media (max-width: 1200px) {
+  .pv-top-pill {
+    padding: 5px 7px;
+    font-size: 10px;
+    letter-spacing: 0.03em;
+  }
+}
+.pv-top-pill:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.05);
+}
+.pv-top-pill.activo {
+  color: #fff;
+  background: #222638;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 0 14px rgba(255, 13, 46, 0.16);
+}
+.pv-top-pill.activo::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 999px;
+  background: #ff0d2e;
+}

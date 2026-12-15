@@ -259,3 +259,79 @@
 .hp-kpi-ico { position: absolute; top: 10px; right: 12px; width: 26px; height: 26px; opacity: 0.9; }
 .hp-modo { display: inline-flex; align-items: center; gap: 6px; }
 .hp-modo-ico { width: 18px; height: 18px; }
+
+
+/* === Barra de pestañas unificada + Configuración y Cuentas (diseño nuevo de láminas) === */
+.pn-nav-bar {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 5px;
+  border-radius: 13px;
+  background: #131622;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.pn-nav-bar::-webkit-scrollbar { display: none; }
+.pn-nav-pill {
+  white-space: nowrap;
+  padding: 7px 11px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #8f96a8;
+  text-decoration: none;
+  transition: background 140ms ease, color 140ms ease;
+}
+.pn-nav-pill:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
+.pn-nav-pill.on {
+  color: #fff;
+  background: #222638;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 0 16px rgba(255, 13, 46, 0.15);
+}
+
+.pn-cfg-wrap { display: grid; gap: 20px; padding-top: 18px; }
+.pn-cfg-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.pn-cfg-title { margin: 0; font-family: var(--f-display); font-size: clamp(1.5rem, 2.4vw, 2rem); font-weight: 800; color: #fff; letter-spacing: 0.02em; }
+.pn-cfg-sub { margin: 4px 0 0; font-size: 13px; color: #969db0; max-width: 66ch; }
+.pn-cfg-badge { padding: 6px 11px; border-radius: 8px; background: #161926; border: 1px solid rgba(255, 255, 255, 0.08); color: #9aa2b6; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; }
+.pn-cfg-card { display: grid; gap: 18px; padding: 22px; border-radius: 16px; background: #131622; border: 1px solid rgba(255, 255, 255, 0.08); }
+.pn-cfg-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.pn-cfg-eyebrow { display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #ff3b52; }
+.pn-cfg-h2 { margin: 2px 0 0; font-family: var(--f-display); font-size: 1.15rem; font-weight: 800; color: #fff; }
+.pn-cfg-help { margin: 4px 0 0; font-size: 12.5px; color: #969db0; line-height: 1.45; }
+.pn-cfg-pill { padding: 4px 10px; border-radius: 999px; background: rgba(20, 241, 201, 0.12); border: 1px solid rgba(20, 241, 201, 0.35); color: #14f1c9; font-size: 10px; font-weight: 800; letter-spacing: 0.1em; }
+.pn-cfg-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 16px; border-radius: 14px; background: #0d0f16; border: 1px solid rgba(255, 255, 255, 0.07); }
+.pn-cfg-av { border-radius: 14px; border: 2px solid rgba(20, 241, 201, 0.55); box-shadow: 0 0 22px rgba(20, 241, 201, 0.18); }
+.pn-cfg-nick-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-family: var(--f-display); font-size: clamp(1.35rem, 2.5vw, 1.9rem); font-weight: 800; color: #fff; margin-top: 2px; }
+.pn-cfg-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pn-cfg-tag { padding: 3px 9px; border-radius: 6px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.08); color: #cdd2df; font-size: 11px; font-weight: 600; }
+.pn-cfg-tag.rojo { background: rgba(255, 13, 46, 0.15); border-color: rgba(255, 13, 46, 0.4); color: #ff4655; }
+.pn-cfg-tag.teal { background: rgba(20, 241, 201, 0.12); border-color: rgba(20, 241, 201, 0.35); color: #14f1c9; }
+.pn-cfg-photo-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 18px; }
+.pn-cfg-field { display: grid; gap: 6px; }
+.pn-cfg-field label { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #8c93a6; }
+.pn-cfg-input { width: 100%; padding: 10px 13px; border-radius: 10px; background: #0d0f16; border: 1px solid rgba(255, 255, 255, 0.09); color: #fff; font-size: 13px; outline: none; transition: border-color 140ms ease; }
+.pn-cfg-input:focus { border-color: #ff0d2e; }
+.pn-cfg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 20px; border-radius: 11px; border: 0; background: linear-gradient(90deg, #ff0d2e, #ff3b52); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 0 24px rgba(255, 13, 46, 0.38); transition: transform 140ms ease, filter 140ms ease; }
+.pn-cfg-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+.pn-cfg-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.pn-cfg-btn.sm { padding: 8px 14px; font-size: 11px; width: fit-content; }
+.pn-cfg-btn.ghost { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: none; }
+.pn-cfg-ok { font-size: 12px; font-weight: 700; color: #14f1c9; }
+.pn-cfg-err { font-size: 12px; font-weight: 600; color: #ff5468; }
+.pn-cfg-drop { position: relative; display: block; cursor: pointer; border-radius: 12px; overflow: hidden; min-height: 136px; border: 1px dashed rgba(255, 255, 255, 0.18); background: #0d0f16; transition: border-color 140ms ease; }
+.pn-cfg-drop.active, .pn-cfg-drop:hover { border-color: #ff0d2e; }
+.pn-cfg-drop-ov { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; background: rgba(0, 0, 0, 0.65); color: #fff; opacity: 0; transition: opacity 150ms ease; }
+.pn-cfg-drop:hover .pn-cfg-drop-ov { opacity: 1; }
+.pn-acc-card { display: grid; gap: 12px; padding: 18px; border-radius: 16px; background: #131622; border: 1px solid rgba(255, 255, 255, 0.08); }
+.pn-acc-card.on { border-color: rgba(20, 241, 201, 0.38); background: linear-gradient(135deg, rgba(20, 241, 201, 0.07), #131622); }
+.pn-acc-ico { width: 40px; height: 40px; border-radius: 10px; background: #0d0f16; border: 1px solid rgba(255, 255, 255, 0.08); display: grid; place-items: center; overflow: hidden; }
+.pn-acc-estado { padding: 4px 10px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; background: rgba(255, 255, 255, 0.07); color: #a6abb7; }
+.pn-acc-estado.conectada { background: rgba(20, 241, 201, 0.15); border: 1px solid rgba(20, 241, 201, 0.4); color: #14f1c9; }
+.pn-acc-estado.pendiente { background: rgba(251, 191, 36, 0.15); color: #fbbf24; }
+.pn-acc-estado.error { background: rgba(255, 13, 46, 0.18); color: #ff5468; }

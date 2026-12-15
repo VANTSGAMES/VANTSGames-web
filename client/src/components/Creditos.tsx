@@ -103,7 +103,7 @@ function PanelPlan({ r }: { r: ResumenCreditos }) {
           ))}
         </ul>
       </div>
-      <Link href="/perfil/membresia" className="link-arrow">{r.plan.activo ? "Gestionar plan" : "Ver planes"} →</Link>
+      <Link href="/membresias" className="link-arrow">{r.plan.activo ? "Gestionar plan" : "Ver planes"} →</Link>
     </section>
   );
 }

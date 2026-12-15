@@ -3,6 +3,10 @@ import { Link, useParams } from "wouter";
 import { pub } from "@/lib/api";
 import { AuthGate, Empty, VANTS_LOGO_PNG } from "@/components/ui-vants";
 import { CATALOGO_VANTS, type ShopCat } from "@/lib/tiendaCatalogo";
+import { SeccionesCompras } from "./comprasNav";
+import "./inventario.css";
+import "./compras.css";
+import "./perfil-ficha.css";
 
 const CATS_UI: { id: ShopCat; label: string; slug?: string }[] = [
   { id: "", label: "Todos los productos" },
@@ -136,7 +140,7 @@ export function TiendaContenido({ embedded = false, cat }: { embedded?: boolean;
                 <p className="text-xs muted mt-0.5">El canje de códigos promocionales se habilitará muy pronto junto a la tienda.</p>
               </div>
             </div>
-            <Link href="/perfil/membresia" className="v5-soc-outline-btn w-full justify-center" data-testid="tienda-ir-planes">
+            <Link href="/membresias" className="v5-soc-outline-btn w-full justify-center" data-testid="tienda-ir-planes">
               <span>Ver planes activos</span>
               <span aria-hidden="true">→</span>
             </Link>
@@ -239,7 +243,7 @@ export function TiendaContenido({ embedded = false, cat }: { embedded?: boolean;
                 <p className="text-xs muted">Desbloquea pases, créditos diarios, torneos propios e insignias 3D exclusivas.</p>
               </div>
             </div>
-            <Link href="/perfil/membresia" className="btn btn-rojo btn-sm shrink-0">
+            <Link href="/membresias" className="btn btn-rojo btn-sm shrink-0">
               Ver planes →
             </Link>
           </div>
@@ -255,35 +259,18 @@ export function TiendaContenido({ embedded = false, cat }: { embedded?: boolean;
 export default function Tienda() {
   const { cat } = useParams<{ cat?: string }>();
   return (
-    <div className="v5-soc-page">
-      <section className="v5-soc-hero v5-mem-hero mb-6">
-        <img src={pub("img/social-connect-hero.jpg")} alt="" className="v5-soc-hero-bg" aria-hidden="true" />
-        <div className="v5-soc-hero-scrim" aria-hidden="true" />
-        <div className="wrap v5-soc-hero-in">
-          <div className="v5-soc-hero-copy">
-            <div className="v5-rk-eyebrow">Tienda · Muy pronto</div>
-            <h1 className="v5-soc-title">
-              TIENDA <span style={{ color: "var(--rojo)" }}>VANTS</span>
-            </h1>
-            <p className="v5-soc-lead">
-              Muy pronto podrás conseguir pases, recompensas, accesorios gaming y contenido exclusivo del ecosistema competitivo VANTS.
-            </p>
-            <div className="flex flex-wrap items-center gap-3 mt-6">
-              <span className="v5-shop-soon-pill" style={{ padding: "8px 16px", fontSize: "0.82rem" }}>
-                <span className="v5-shop-soon-dot" aria-hidden="true" />
-                <span>MUY PRONTO</span>
-              </span>
-              <Link href="/perfil" className="btn btn-rojo">
-                Ir a mi perfil →
-              </Link>
-            </div>
-          </div>
-          <div className="v5-soc-callout" aria-hidden="true">
-            <span>MUY</span>
-            <span className="rojo">PRONTO</span>
-          </div>
+    <div className="wrap pn-wrap pt-6 pb-16 cm" data-testid="tienda-nueva">
+      <SeccionesCompras actual="/tienda" />
+      <header className="cm-head">
+        <div>
+          <h1 className="cm-h1">TIENDA VANTS</h1>
+          <p className="cm-sub">Pases de temporada, recargas, inventario y artículos oficiales del ecosistema VANTS.</p>
         </div>
-      </section>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/recargar" className="pn-cfg-btn sm">Recargar créditos</Link>
+          <Link href="/inventario" className="pn-cfg-btn ghost sm">Mi inventario</Link>
+        </div>
+      </header>
 
       <AuthGate what="la tienda oficial">
         <TiendaContenido cat={cat} />

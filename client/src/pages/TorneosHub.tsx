@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { dinero } from "@/lib/format";
 import { JUEGO_POR_SLUG } from "@/lib/juegos";
 import { cargarCatalogo } from "@/launcher/valorantCatalogo";
+import { ImagenPixelReveal } from "@/components/ImagenPixelReveal";
 import { useMisInscripciones } from "./Vants";
 import "./torneos-hub.css";
 
@@ -88,7 +89,15 @@ export function TorneosHub() {
           </div>
 
           <article className="th-destacado" data-testid="torneo-destacado">
-            {arte && <img className="th-arte" src={arte} alt="" aria-hidden loading="lazy" />}
+            {arte && (
+              <ImagenPixelReveal
+                src={arte}
+                gridSize={20}
+                duration={1.1}
+                direction="left"
+                className="th-arte !absolute"
+              />
+            )}
             <div className="th-destacado-in">
               <small className="th-sub">Torneo destacado</small>
               {cargando ? <h2 className="th-h2">Cargando…</h2> : destacado ? (

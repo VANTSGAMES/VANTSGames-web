@@ -342,7 +342,7 @@ export default function Rankeds() {
               titulo: "Recompensas",
               texto: "Desbloquea insignias y recompensas exclusivas al alcanzar nuevos rangos.",
               color: "#f5c044",
-              to: "/insignias",
+              to: "/clasificacion",
               icon: (
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                   <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3" strokeLinecap="round" strokeLinejoin="round" />
