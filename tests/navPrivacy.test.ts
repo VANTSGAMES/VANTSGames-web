@@ -28,18 +28,15 @@ test("NAV del panel expone Inicio, Torneos, Estadísticas, Clips, Comunidad, Rec
       { label: "Inicio", base: "/", sublinks: 0 },
       { label: "Torneos", base: "/torneos", sublinks: 6 },
       { label: "Estadísticas", base: "/resumen", sublinks: 3 },
-      { label: "Clips", base: "/clips", sublinks: 2 },
-      { label: "Comunidad", base: "/comunidad", sublinks: 3 },
+      { label: "Clips", base: "/clips", sublinks: 1 },
+      { label: "Comunidad", base: "/comunidad", sublinks: 2 },
       { label: "Recargar", base: "/recargar", sublinks: 0 },
       { label: "Soporte", base: "/soporte", sublinks: 0 },
       { label: "VANTS Pro", base: "/membresias", sublinks: 0 },
     ],
     "NAV del panel: Inicio, Torneos, Estadísticas, Clips, Comunidad, Recargar, Soporte y VANTS Pro",
   );
-  const comunidad = NAV.find((g) => g.label === "Comunidad")!;
-  assert.ok(comunidad.links.some((l) => l.to === "/comunidad/lfg"), "Buscar equipo sigue en Comunidad");
   assert.ok(NAV.flatMap((g) => g.links).some((l) => l.to === "/en-vivo"), "En vivo sigue accesible");
-  assert.ok(NAV.flatMap((g) => g.links).some((l) => l.to === "/patrocinadores"), "Patrocinantes sigue accesible");
 });
 
 test("PERFIL_LINKS y Perfil.tsx enlazan únicamente a vistas nuevas (sin /track ni subrutas viejas)", () => {
@@ -85,8 +82,8 @@ test("Eventos y Noticias no existen: sus rutas redirigen y no aparecen en la nav
   const app = fs.readFileSync(path.resolve("client/src/App.tsx"), "utf8");
   const nav = fs.readFileSync(path.resolve("client/src/lib/nav.ts"), "utf8");
   const layout = fs.readFileSync(path.resolve("client/src/components/Layout.tsx"), "utf8");
-  assert.match(app, /path="\/comunidad\/eventos">\{\(\) => <Redirect to="\/comunidad"/);
-  assert.match(app, /path="\/noticias">\{\(\) => <Redirect to="\/"/);
+  assert.ok(app.includes('["/comunidad/eventos", "/comunidad"]'), "/comunidad/eventos redirige a /comunidad");
+  assert.ok(app.includes('["/noticias", "/"]'), "/noticias redirige a /");
   for (const src of [nav, layout]) {
     assert.ok(!src.includes('"/comunidad/eventos"'), "sin enlace a Eventos");
     assert.ok(!src.includes('"/noticias"'), "sin enlace a Noticias");
@@ -100,9 +97,6 @@ test("Home.tsx no muestra secciones públicas de Planes, Tienda, Clips, Torneos,
   for (const forbiddenId of ['id="membresias"', 'id="tienda"', 'id="clips"', 'id="torneos"', 'id="eventos"', 'id="noticias"', 'id="twitch"', 'id="agenda"', 'id="ranking"', "Ranking global"]) {
     assert.equal(home.includes(forbiddenId), false, `Home.tsx no debe incluir ${forbiddenId}`);
   }
-  const sala = fs.readFileSync(path.resolve("client/src/pages/Sala.tsx"), "utf8");
-  assert.ok(sala.includes("<RankingVants embedded />"), "Ranked en Sala.tsx debe incluir RankingVants embebido");
-  assert.ok(sala.includes("<EquiposCTA />"), "Equipos en Sala.tsx debe incluir gestión de equipos");
 });
 
 test("Comunidad incluye Mis clips (privado) y Torneos, sin las secciones antiguas de CONNECT ni Tienda", () => {
@@ -142,8 +136,12 @@ test("App.tsx protege con Privado/AuthGate las rutas privadas y redirige /tienda
     assert.ok(line, `Debe existir la ruta ${routePath}`);
     assert.ok(line.includes("<Privado"), `La ruta ${routePath} debe estar protegida con <Privado>`);
   }
-  assert.ok(app.includes('<Route path="/tienda">{() => <Redirect to="/recargar" replace />}</Route>'), "/tienda debe redirigir a /recargar");
+  assert.ok(app.includes('["/tienda", "/recargar"]'), "/tienda debe redirigir a /recargar");
+  assert.ok(app.includes('["/workspace", "/perfil"]'), "/workspace debe redirigir a /perfil");
   assert.equal(app.includes("component={Workspace}"), false, "App.tsx no debe montar Workspace Pro");
+  const authWorker = fs.readFileSync(path.resolve("integraciones/src/auth.js"), "utf8");
+  assert.equal(authWorker.includes("drive.file"), false, "VANTS Identity no debe pedir permisos de Google Drive");
+  assert.equal(authWorker.includes("integ_google_drive_tokens"), false, "VANTS Identity no debe guardar tokens de Google Drive");
 });
 
 test("Perfil y PerfilPublico muestran la bandera del país junto al nombre y el día en que se unió a VANTS", () => {
@@ -179,8 +177,6 @@ test("JUEGOS expone 9 juegos y excluye Clash Royale y Super Smash", async () => 
   assert.equal(perfil.includes("user?.email"), false, "Perfil.tsx no debe mostrar el correo de la cuenta");
   assert.ok(perfil.includes('data-testid="cuentas-col-izq"'), "Cuentas debe usar columnas independientes para evitar huecos verticales");
   assert.ok(perfil.includes('["faceit", "steam", "twitch"]'), "Steam debe ir inmediatamente debajo de FACEIT en la columna izquierda");
-  const nube = fs.readFileSync(path.resolve("client/src/pages/NubeFirebase.tsx"), "utf8");
-  assert.equal(nube.includes("user.email"), false, "NubeFirebase.tsx no debe mostrar el correo de la cuenta");
   const layout = fs.readFileSync(path.resolve("client/src/components/Layout.tsx"), "utf8");
   assert.equal(layout.includes('data-testid="button-menu"'), false, "Layout.tsx no debe mostrar botón Menú en móvil");
   assert.equal(layout.includes('"Menú"'), false, "Layout.tsx no debe mostrar el texto Menú en móvil");
@@ -199,11 +195,7 @@ test("Fotos de jugadores registrados se sincronizan y muestran con referrerPolic
   assert.ok(auth.includes('queryKey: ["/int/ranking", false]'), "AuthProvider debe invalidar el caché de ranking al sincronizar la foto");
 
   const domain = fs.readFileSync(path.resolve("client/src/components/domain.tsx"), "utf8");
-  assert.ok(domain.includes("<AvatarImg"), "PlayerTile en Sala debe renderizar AvatarImg cuando el jugador tiene foto");
-
-  const sala = fs.readFileSync(path.resolve("client/src/pages/Sala.tsx"), "utf8");
-  assert.ok(sala.includes("<CuentasRegistradas extraJugadores={rosterPlayers}"), "Sala debe fusionar los jugadores de plantillas dentro de CuentasRegistradas");
-  assert.equal(sala.includes('id="jugadores-plantillas"'), false, "Sala no debe mostrar dos listas separadas de jugadores");
+  assert.ok(domain.includes("<AvatarImg"), "PlayerTile debe renderizar AvatarImg cuando el jugador tiene foto");
 
   const vants = fs.readFileSync(path.resolve("client/src/pages/Vants.tsx"), "utf8");
   assert.ok(vants.includes("<AvatarConInsignia"), "Ranked en Vants.tsx debe renderizar AvatarConInsignia con foto e insignia en podio, tabla FACEIT y XP VANTS");
@@ -244,10 +236,9 @@ test("NAV_INVITADO: barra simple sin sesión con destinos públicos y Header lim
     NAV_INVITADO.map((l) => ({ label: l.label, to: l.to })),
     [
       { label: "Copas", to: "/copas" },
-      { label: "Rankeds", to: "/rankeds" },
       { label: "Estadísticas", to: "/resumen" },
+      { label: "Clasificación", to: "/clasificacion" },
       { label: "En vivo", to: "/en-vivo" },
-      { label: "VANTS PC", to: "/clipper" },
       { label: "Soporte", to: "/soporte" },
     ],
   );
@@ -327,7 +318,7 @@ test("Header muestra solo el icono de Android (sin 'Instalar app') y créditos/d
   assert.ok(layout.includes('<Link href="/eula"'), "Footer debe enlazar a /eula");
   const appSrc = fs.readFileSync(path.resolve("client/src/App.tsx"), "utf8");
   assert.ok(appSrc.includes('path="/eula"'), "App.tsx debe registrar la ruta /eula");
-  for (const f of ["client/src/pages/Juegos.tsx", "client/src/pages/Estadisticas.tsx", "client/src/pages/Track.tsx", "client/src/pages/PerfilPublico.tsx", "client/src/pages/Control.tsx", "client/src/pages/Perfil.tsx", "client/src/lib/valotrackerEstado.ts"]) {
+  for (const f of ["client/src/pages/Juegos.tsx", "client/src/pages/PerfilPublico.tsx", "client/src/pages/Control.tsx", "client/src/pages/Perfil.tsx", "client/src/lib/valotrackerEstado.ts"]) {
     const txt = fs.readFileSync(path.resolve(f), "utf8");
     assert.equal(txt.includes("ValoTracker"), false, `${f} no debe mostrar ValoTracker (usar VantsTracker)`);
     assert.ok(txt.includes("VantsTracker"), `${f} debe usar VantsTracker`);

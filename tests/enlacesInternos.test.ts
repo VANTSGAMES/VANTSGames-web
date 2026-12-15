@@ -17,6 +17,5 @@ test("Las páginas no enlazan a otras webs de VANTS (track., nueva., clipper., e
     const malos = src.match(/href=\{?["'`]https?:\/\/(?!vants\.cc)[a-z0-9-]+\.vants\.cc[^"'`]*/g) || [];
     assert.deepEqual(malos, [], `${path.relative(process.cwd(), f)} enlaza a otra web de VANTS`);
   }
-  const track = fs.readFileSync(path.resolve("client/src/pages/Track.tsx"), "utf8");
-  assert.equal(track.includes("track.vants.cc"), false, "/track no debe mandar a track.vants.cc");
+  assert.equal(fs.existsSync(path.resolve("client/src/pages/Track.tsx")), false, "Track.tsx antiguo ya no existe");
 });

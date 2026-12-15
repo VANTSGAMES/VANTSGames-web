@@ -111,7 +111,7 @@ export function LoginGateOverlay() {
               Inicia sesión para entrar a <span style={{ color: "var(--rojo)" }}>VANTS</span>
             </h2>
             <p className="small muted">
-              Conecta tu cuenta para acceder a tu perfil de jugador, clips privados, torneos, planes, tienda y estadísticas del circuito.
+              Conecta tu cuenta para acceder a tu perfil de jugador, clips privados, torneos, planes, recargas y estadísticas del circuito.
             </p>
           </div>
 
