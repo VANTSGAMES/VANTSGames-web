@@ -265,8 +265,10 @@ test("Header muestra solo el icono de Android (sin 'Instalar app') y créditos/d
   assert.equal(layout.includes('data-testid="chip-saldo"'), false, "Layout.tsx no debe renderizar chip-saldo fuera del perfil");
   assert.equal(layout.includes("/int/creditos"), false, "Layout.tsx no debe consultar /int/creditos");
   assert.equal(layout.includes("/perfil/creditos"), false, "Layout.tsx no debe enlazar a /perfil/creditos fuera del perfil");
-  assert.equal(layout.includes("/perfil/membresia"), false, "Footer no debe duplicar enlace directo a /perfil/membresia");
-  assert.equal(layout.includes("/perfil/ajustes"), false, "Footer no debe duplicar enlace directo a /perfil/ajustes");
+  assert.equal(layout.includes('data-testid="menu-pop"'), false, "Layout.tsx no debe usar popovers flotantes en el panel lateral");
+  const footerSrc = layout.slice(layout.indexOf("export function Footer"));
+  assert.equal(footerSrc.includes("/perfil/membresia"), false, "Footer no debe duplicar enlace directo a /perfil/membresia");
+  assert.equal(footerSrc.includes("/perfil/ajustes"), false, "Footer no debe duplicar enlace directo a /perfil/ajustes");
 
   const home = fs.readFileSync(path.resolve("client/src/pages/Home.tsx"), "utf8");
   assert.equal(home.includes("/int/creditos"), false, "Home.tsx no debe consultar ni mostrar créditos del jugador");

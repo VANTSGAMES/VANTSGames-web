@@ -373,9 +373,9 @@ export function PerfilPublicoPagina() {
     if (tw) tw.setAttribute("content", title);
   }, [perfilData]);
 
-  if (!pidValido) return <div className="wrap py-16"><Empty code="404 · jugador" title="Este jugador no existe" action={<Link href="/rankeds" className="link-arrow">Ver Rankeds →</Link>} /></div>;
+  if (!pidValido) return <div className="wrap py-16"><Empty code="404 · jugador" title="Este jugador no existe" action={<Link href="/clasificacion" className="link-arrow">Ver clasificación →</Link>} /></div>;
   if (q.isLoading) return <div className="wrap py-16"><Skel n={4} /></div>;
-  if (q.error) return <div className="wrap py-16">{q.error.status === 404 || q.error.status === 401 ? <Empty code="404 · jugador" title="Este jugador no existe" action={<Link href="/rankeds" className="link-arrow">Ver Rankeds →</Link>} /> : <ErrorBox error={q.error} what="el perfil" onRetry={() => q.refetch()} />}</div>;
+  if (q.error) return <div className="wrap py-16">{q.error.status === 404 || q.error.status === 401 ? <Empty code="404 · jugador" title="Este jugador no existe" action={<Link href="/clasificacion" className="link-arrow">Ver clasificación →</Link>} /> : <ErrorBox error={q.error} what="el perfil" onRetry={() => q.refetch()} />}</div>;
   const p = perfilData!;
   const f = p.faceit, v = p.valorant;
   const isOwnProfile = Boolean(
@@ -419,10 +419,10 @@ export function PerfilPublicoPagina() {
   };
 
   return (
-    <>
-      <header className="border-b" style={{ borderColor: "var(--linea-suave)", background: "var(--grafito-1)" }}>
-        {/* Banner del jugador (si no subió uno, usa el banner oficial de VANTS por defecto) */}
-        <div className="relative overflow-hidden" style={{ height: 176 }}>
+    <div className="wrap pt-6 pb-20 grid gap-6" data-testid="perfil-publico-nuevo">
+      {/* Cabecera moderna estilo ficha competitiva */}
+      <header className="rounded-2xl overflow-hidden border border-white/[0.08] bg-[#111114] shadow-2xl">
+        <div className="relative overflow-hidden h-44 sm:h-52">
           <img
             src={p.banner && !bannerError ? p.banner : pub(VANTS_DEFAULT_BANNER)}
             alt=""
@@ -432,89 +432,153 @@ export function PerfilPublicoPagina() {
             onError={() => { if (p.banner && !bannerError) setBannerError(true); }}
             data-testid="perfil-publico-banner-img"
           />
-          <div className="absolute inset-0" style={{ background: "linear-gradient(0deg, var(--grafito-1) 0%, rgba(17,17,19,.55) 55%, rgba(17,17,19,.15) 100%)" }} />
-        </div>
-        <div className="wrap relative z-10 pb-10 flex flex-wrap items-end gap-6" style={{ marginTop: -56 }}>
-          <span
-            className="relative inline-block shrink-0"
+          <div
+            className="absolute inset-0"
             style={{
-              border: playerLive.length > 0 ? "3px solid var(--rojo)" : "3px solid var(--grafito-1)",
-              boxShadow: playerLive.length > 0 ? "0 0 22px rgba(255,13,46,.45)" : undefined,
+              background:
+                "linear-gradient(180deg, rgba(10,10,12,0.28) 0%, rgba(17,17,20,0.68) 58%, #111114 100%)",
+            }}
+          />
+          <div className="relative z-10 flex items-center justify-between gap-3 p-4 sm:p-5">
+            <Link
+              href="/clasificacion"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/55 backdrop-blur-md border border-white/10 text-xs font-bold text-white/85 hover:text-white hover:border-white/25 transition-colors"
+            >
+              ← Clasificación
+            </Link>
+            <button
+              type="button"
+              onClick={compartirPerfil}
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#ff0d2e] text-white text-xs font-extrabold uppercase tracking-wider hover:brightness-110 transition-all cursor-pointer"
+              data-testid="button-compartir-perfil"
+            >
+              Compartir perfil
+            </button>
+          </div>
+        </div>
+
+        <div className="relative z-10 px-5 sm:px-7 pb-6 -mt-14 flex flex-col sm:flex-row sm:items-end gap-5">
+          <span
+            className="relative inline-block shrink-0 rounded-2xl overflow-visible"
+            style={{
+              border: playerLive.length > 0 ? "3px solid #ff0d2e" : "3px solid #111114",
+              boxShadow: playerLive.length > 0 ? "0 0 26px rgba(255,13,46,0.48)" : "0 14px 32px rgba(0,0,0,0.6)",
             }}
           >
-            <Avatar src={isOwnProfile ? (getSavedPlayerAvatar(user?.sub) || p.avatar || user?.picture || null) : p.avatar} nombre={p.nick} size={112} />
+            <Avatar
+              src={isOwnProfile ? (getSavedPlayerAvatar(user?.sub) || p.avatar || user?.picture || null) : p.avatar}
+              nombre={p.nick}
+              size={112}
+            />
             <SelloAvatar s={selloAvatar} size={40} />
           </span>
-          <div className="min-w-0 grow">
-            <Link href="/rankeds" className="link-arrow mb-3 w-fit" style={{ display: "flex" }}>← Rankeds</Link>
-            <div className="eyebrow mb-2">{p.fundador ? "Fundador de VANTS" : "Jugador VANTS"}</div>
-            <h1 className="d-1 flex flex-wrap items-center gap-3" data-testid="perfil-publico-nick">
+
+          <div className="min-w-0 grow grid gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#ff4d63]">
+                {p.fundador ? "Fundador de VANTS" : "Jugador VANTS"}
+              </span>
+              {p.fundador && (
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-[#ff0d2e]/15 border border-[#ff0d2e]/40 text-[#ff5c72]">
+                  Fundador
+                </span>
+              )}
+              <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-white/[0.05] border border-white/[0.08] text-white/85 num">
+                {p.xp.toLocaleString("es-VE")} XP
+              </span>
+              {p.desde && (
+                <span
+                  className="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-white/[0.04] border border-white/[0.07] text-white/70"
+                  data-testid="perfil-publico-fecha-union"
+                >
+                  Se unió a VANTS el {formatJoinDateEs(p.desde) || fecha(p.desde)}
+                </span>
+              )}
+            </div>
+
+            <h1 className="d-1 flex flex-wrap items-center gap-3 m-0" data-testid="perfil-publico-nick">
               <span>{p.nick}</span>
               <BanderaPais code={normalizeCountryCode(f?.pais) || DEFAULT_COUNTRY_CODE} size={30} />
               {playerLive.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setWatchingStream(playerLive[0])}
-                  className="tag tag-rojo cursor-pointer hover:brightness-110 transition-all"
-                  style={{ height: 28, padding: "0 10px", fontSize: 12 }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ff0d2e] text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer hover:brightness-110 transition-all"
                   data-testid="perfil-publico-live-tag"
                 >
                   <span className="dot-live" /> EN VIVO · {playerLive[0].plataforma === "kick" ? "KICK" : "TWITCH"}
                 </button>
               )}
             </h1>
-            <div className="flex flex-wrap gap-1.5 mt-3">
-              {p.fundador && <span className="tag tag-rojo">Fundador</span>}
-              <span className="tag">{p.xp} XP</span>
-              {p.desde && <span className="tag" data-testid="perfil-publico-fecha-union">Se unió a VANTS el {formatJoinDateEs(p.desde) || fecha(p.desde)}</span>}
-              {cuentasJuego.map((c) => {
-                const r = RED[c.plataforma];
-                const label = (r?.l || c.plataforma) + (c.plataforma === "steam" || !c.handle ? "" : " · " + c.handle);
-                const u = c.url || r?.url?.(c.handle, c.id) || null;
-                return u ? (
-                  <a
-                    key={c.plataforma}
-                    href={u}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="tag hover:text-[var(--rojo)] hover:border-[var(--rojo)] transition-colors"
-                    style={{ gap: 6 }}
-                    title={"Ver perfil en " + (r?.l || c.plataforma)}
-                    data-testid={"perfil-cuenta-" + c.plataforma}
-                  >
-                    <IconoMarca plataforma={c.plataforma} />
-                    <span>{label}</span>
-                    <span aria-hidden="true" className="opacity-60">↗</span>
-                  </a>
-                ) : (
-                  <span key={c.plataforma} className="tag" style={{ gap: 6 }} data-testid={"perfil-cuenta-" + c.plataforma}>
-                    <IconoMarca plataforma={c.plataforma} />
-                    <span>{label}</span>
-                  </span>
-                );
-              })}
-            </div>
-            {redesSociales.length > 0 && (
-              <div className="flex flex-wrap gap-2 mt-3" data-testid="perfil-redes">
-                {redesSociales.map(({ plataforma, valor }) => {
-                  const u = urlRed(plataforma, valor);
-                  const contenido = <><IconoMarca plataforma={plataforma} size={16} /><span>{valor}</span></>;
-                  return u
-                    ? <a key={plataforma} href={u} target="_blank" rel="noopener noreferrer" className="tag hover:text-[var(--rojo)]" style={{ gap: 7, height: 26, paddingLeft: 10, paddingRight: 10 }}>{contenido}</a>
-                    : <span key={plataforma} className="tag" style={{ gap: 7, height: 26, paddingLeft: 10, paddingRight: 10 }}>{contenido}</span>;
+
+            {(cuentasJuego.length > 0 || redesSociales.length > 0) && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {cuentasJuego.map((c) => {
+                  const r = RED[c.plataforma];
+                  const label = (r?.l || c.plataforma) + (c.plataforma === "steam" || !c.handle ? "" : " · " + c.handle);
+                  const u = c.url || r?.url?.(c.handle, c.id) || null;
+                  const cls =
+                    "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#171820] border border-white/[0.08] text-xs font-semibold text-white/85";
+                  return u ? (
+                    <a
+                      key={c.plataforma}
+                      href={u}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={cls + " hover:border-[#ff0d2e]/50 hover:text-white transition-colors"}
+                      title={"Ver perfil en " + (r?.l || c.plataforma)}
+                      data-testid={"perfil-cuenta-" + c.plataforma}
+                    >
+                      <IconoMarca plataforma={c.plataforma} />
+                      <span>{label}</span>
+                      <span aria-hidden="true" className="opacity-55">↗</span>
+                    </a>
+                  ) : (
+                    <span key={c.plataforma} className={cls} data-testid={"perfil-cuenta-" + c.plataforma}>
+                      <IconoMarca plataforma={c.plataforma} />
+                      <span>{label}</span>
+                    </span>
+                  );
                 })}
+                {redesSociales.length > 0 && (
+                  <div className="flex flex-wrap gap-2" data-testid="perfil-redes">
+                    {redesSociales.map(({ plataforma, valor }) => {
+                      const u = urlRed(plataforma, valor);
+                      const cls =
+                        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.08] text-xs font-semibold text-white/80";
+                      const contenido = (
+                        <>
+                          <IconoMarca plataforma={plataforma} size={14} />
+                          <span>{valor}</span>
+                        </>
+                      );
+                      return u ? (
+                        <a
+                          key={plataforma}
+                          href={u}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={cls + " hover:border-[#ff0d2e]/50 hover:text-white transition-colors"}
+                        >
+                          {contenido}
+                        </a>
+                      ) : (
+                        <span key={plataforma} className={cls}>
+                          {contenido}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <button type="button" className="btn btn-sm" onClick={compartirPerfil} data-testid="button-compartir-perfil">
-              Compartir perfil
-            </button>
-          </div>
         </div>
       </header>
+
+      {/* Alerta y reproductor en vivo */}
       {playerLive.length > 0 && (
-        <div className="wrap pt-6 grid gap-4">
+        <div className="grid gap-4">
           <AlertaLiveRoja
             channels={playerLive}
             context="perfil"
@@ -525,75 +589,199 @@ export function PerfilPublicoPagina() {
           )}
         </div>
       )}
-      <div className="wrap py-10 grid gap-6 md:grid-cols-3">
-        <div className="panel panel-pad grid gap-3 content-start" data-testid="perfil-publico-faceit">
-          <div className="eyebrow">FACEIT · CS2</div>
+
+      {/* Métricas competitivas (3 tarjetas) */}
+      <div className="grid gap-5 md:grid-cols-3">
+        <article
+          className="rounded-2xl border border-white/[0.08] bg-[#111114] p-5 grid gap-4 content-start"
+          data-testid="perfil-publico-faceit"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#ff4d63]">FACEIT · CS2</span>
+            {f && <span className="text-[11px] text-white/50 font-semibold">Verificado</span>}
+          </div>
           {f ? (
             <>
-              <a href={f.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 hover:text-[var(--rojo)]"><NivelFaceit n={f.nivel} size={40} /><span className="d-2">{f.nick}</span></a>
-              <div className="grid grid-cols-3 gap-3 small">
-                <div><div className="muted text-xs">ELO</div><div className="num d-3">{f.elo ?? "—"}</div></div>
-                <div><div className="muted text-xs">Partidas</div><div className="num d-3">{f.partidas ?? "—"}</div></div>
-                <div><div className="muted text-xs">K/D</div><div className="num d-3">{f.kd != null ? f.kd.toFixed(2) : "—"}</div></div>
+              <a
+                href={f.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 hover:text-[#ff4d63] transition-colors"
+              >
+                <NivelFaceit n={f.nivel} size={42} />
+                <span className="d-2 truncate">{f.nick}</span>
+              </a>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="rounded-xl bg-white/[0.03] border border-white/[0.06] p-2.5">
+                  <div className="text-[10px] uppercase tracking-wider text-white/50">ELO</div>
+                  <div className="num text-base font-extrabold text-white mt-0.5">{f.elo ?? "—"}</div>
+                </div>
+                <div className="rounded-xl bg-white/[0.03] border border-white/[0.06] p-2.5">
+                  <div className="text-[10px] uppercase tracking-wider text-white/50">Partidas</div>
+                  <div className="num text-base font-extrabold text-white mt-0.5">{f.partidas ?? "—"}</div>
+                </div>
+                <div className="rounded-xl bg-white/[0.03] border border-white/[0.06] p-2.5">
+                  <div className="text-[10px] uppercase tracking-wider text-white/50">K/D</div>
+                  <div className="num text-base font-extrabold text-white mt-0.5">{f.kd != null ? f.kd.toFixed(2) : "—"}</div>
+                </div>
               </div>
               {winrateClamped != null && (
-                <div className="grid gap-1.5 pt-2 border-t" style={{ borderColor: "var(--linea-suave)" }} data-testid="perfil-winrate-bar">
+                <div className="grid gap-1.5 pt-2 border-t border-white/[0.07]" data-testid="perfil-winrate-bar">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="muted">Victorias</span>
-                    <span className="num font-semibold" style={{ color: winrateClamped >= 50 ? "var(--ok)" : "var(--blanco)" }}>{winrateClamped}%</span>
+                    <span className="text-white/60">Victorias</span>
+                    <span className="num font-bold" style={{ color: winrateClamped >= 50 ? "#14f1c9" : "#fff" }}>
+                      {winrateClamped}%
+                    </span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden" style={{ background: "var(--grafito-2)" }} aria-hidden="true">
-                    <div className="h-full transition-all" style={{ width: `${winrateClamped}%`, background: winrateClamped >= 50 ? "var(--ok)" : "var(--rojo)" }} />
+                  <div className="h-2 w-full rounded-full overflow-hidden bg-white/[0.07]" aria-hidden="true">
+                    <div
+                      className="h-full rounded-full transition-all"
+                      style={{ width: `${winrateClamped}%`, background: winrateClamped >= 50 ? "#14f1c9" : "#ff0d2e" }}
+                    />
                   </div>
                 </div>
               )}
             </>
-          ) : <p className="small muted">Sin FACEIT vinculado.</p>}
-        </div>
-        <div className="panel panel-pad grid gap-3 content-start" data-testid="perfil-publico-valorant">
-          <div className="eyebrow">VALORANT</div>
+          ) : (
+            <p className="text-sm text-white/50 m-0">Sin cuenta de FACEIT vinculada.</p>
+          )}
+        </article>
+
+        <article
+          className="rounded-2xl border border-white/[0.08] bg-[#111114] p-5 grid gap-4 content-start"
+          data-testid="perfil-publico-valorant"
+        >
+          <span className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#ff4d63]">VALORANT</span>
           {v && (v.tier || v.riot) ? (
-            <div className="flex items-center gap-3">
-              {v.icono && <img src={v.icono} alt="" width={48} height={48} />}
-              <div><div className="d-2">{v.tier || "Sin rango"}</div><div className="small muted">{v.rr != null ? v.rr + " RR" : ""}{v.riot ? (v.rr != null ? " · " : "") + v.riot : ""}</div>{v.pico && <div className="text-xs muted">Pico: {v.pico}</div>}{v.tier && v.fuente === "valotracker" && <div className="text-xs muted">Fuente: VantsTracker{v.region ? " · " + v.region.toUpperCase() : ""}</div>}</div>
+            <div className="flex items-center gap-3.5">
+              {v.icono && <img src={v.icono} alt="" width={52} height={52} className="shrink-0" />}
+              <div className="min-w-0 grid gap-0.5">
+                <div className="d-2 truncate">{v.tier || "Sin rango"}</div>
+                <div className="text-xs text-white/70 truncate">
+                  {v.rr != null ? `${v.rr} RR` : ""}
+                  {v.riot ? (v.rr != null ? " · " : "") + v.riot : ""}
+                </div>
+                {v.pico && <div className="text-[11px] text-white/50">Pico: {v.pico}</div>}
+                {v.tier && v.fuente === "valotracker" && (
+                  <div className="text-[11px] text-white/45">
+                    Fuente: VantsTracker{v.region ? " · " + v.region.toUpperCase() : ""}
+                  </div>
+                )}
+              </div>
             </div>
-          ) : <p className="small muted">Sin rango de VALORANT conectado.</p>}
-        </div>
-        <div className="panel panel-pad grid gap-3 content-start" data-testid="perfil-publico-logros">
-          <div className="eyebrow">Logros</div>
-          <div className="flex items-baseline justify-between gap-2">
-            <div className="d-1 num">{p.logros.total}</div>
-            <span className="small muted num">{logrosPct}%</span>
+          ) : (
+            <p className="text-sm text-white/50 m-0">Sin rango de VALORANT conectado.</p>
+          )}
+        </article>
+
+        <article
+          className="rounded-2xl border border-white/[0.08] bg-[#111114] p-5 grid gap-3 content-start"
+          data-testid="perfil-publico-logros"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#ff4d63]">LOGROS</span>
+            <span className="text-xs font-bold text-[#14f1c9] num">{logrosPct}%</span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden" style={{ background: "var(--grafito-2)" }} aria-hidden="true" data-testid="perfil-logros-bar">
-            <div className="h-full" style={{ width: `${logrosPct}%`, background: "var(--rojo)" }} />
+          <div className="flex items-baseline gap-2">
+            <span className="d-1 num">{p.logros.total}</span>
+            <span className="text-xs text-white/45">/ 1000</span>
           </div>
-          <div className="small muted">{p.logros.faceit} de FACEIT · {p.logros.valorant} de VALORANT</div>
-        </div>
-        {p.fortnite && <div className="md:col-span-3"><PanelFortnite c={{ vinculada: true, ...p.fortnite }} /></div>}
+          <div className="h-2 w-full rounded-full overflow-hidden bg-white/[0.07]" aria-hidden="true" data-testid="perfil-logros-bar">
+            <div className="h-full rounded-full bg-[#ff0d2e]" style={{ width: `${logrosPct}%` }} />
+          </div>
+          <div className="text-xs text-white/60">
+            {p.logros.faceit} de FACEIT · {p.logros.valorant} de VALORANT
+          </div>
+        </article>
+
+        {p.fortnite && (
+          <div className="md:col-span-3">
+            <PanelFortnite c={{ vinculada: true, ...p.fortnite }} />
+          </div>
+        )}
       </div>
-      <Section title="Insignias" eyebrow={insigniasPublicas.length + " conseguidas"} more={{ to: "/insignias", label: "Catálogo" }}>
-        <div className="panel panel-pad grid gap-4" data-testid="perfil-publico-insignias">
-          <FilaInsignias codes={insigniasPublicas} size={80} vacio="Este jugador todavía no tiene insignias." />
-          <ConcederInsignias pid={p.pid} tiene={insigniasPublicas} />
+
+      {/* Insignias */}
+      <section className="rounded-2xl border border-white/[0.08] bg-[#111114] p-5 sm:p-6 grid gap-4" data-testid="perfil-publico-insignias">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[#ff4d63]">
+              {insigniasPublicas.length} CONSEGUIDAS
+            </span>
+            <h2 className="d-3 m-0 mt-0.5">Insignias del jugador</h2>
+          </div>
+          <Link href="/clasificacion" className="text-xs font-bold text-white/70 hover:text-[#ff4d63] transition-colors">
+            Ver clasificación y logros →
+          </Link>
         </div>
-      </Section>
-      <Section title="Equipos" eyebrow={p.equipos.length + " equipos"}>
-        {p.equipos.length === 0 ? <Empty code="equipos · 0" title="Sin equipo todavía" /> : (
-          <div className="grid-auto grid sm:grid-cols-2 lg:grid-cols-3">
+        <FilaInsignias codes={insigniasPublicas} size={76} vacio="Este jugador todavía no tiene insignias." />
+        <ConcederInsignias pid={p.pid} tiene={insigniasPublicas} />
+      </section>
+
+      {/* Equipos */}
+      <section className="rounded-2xl border border-white/[0.08] bg-[#111114] p-5 sm:p-6 grid gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[#ff4d63]">
+              {p.equipos.length} {p.equipos.length === 1 ? "EQUIPO" : "EQUIPOS"}
+            </span>
+            <h2 className="d-3 m-0 mt-0.5">Equipos</h2>
+          </div>
+          <Link href="/mi-equipo" className="text-xs font-bold text-white/70 hover:text-[#ff4d63] transition-colors">
+            Ir a Mi equipo →
+          </Link>
+        </div>
+        {p.equipos.length === 0 ? (
+          <p className="text-sm text-white/50 m-0">Este jugador aún no forma parte de un equipo.</p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {p.equipos.map((e) => (
-              <Link key={e.slug + e.rol} href={e.oficial ? "/equipo-vants" : "/equipos/" + e.slug} className="p-5 flex items-center gap-4 hover:bg-[var(--grafito-2)] transition-colors">
-                <Avatar src={e.logo_url} nombre={e.tag || e.nombre} size={56} />
-                <div className="min-w-0"><div className="d-3 truncate">{e.nombre}</div><div className="small muted flex gap-1.5 items-center flex-wrap mt-1">{e.oficial && <span className="tag tag-rojo">Roster oficial</span>}<GameTag g={e.juego} />{e.rol}</div></div>
+              <Link
+                key={e.slug + e.rol}
+                href="/mi-equipo"
+                className="p-4 rounded-xl border border-white/[0.07] bg-white/[0.02] hover:border-[#ff0d2e]/45 hover:bg-white/[0.04] flex items-center gap-3.5 transition-all"
+              >
+                <Avatar src={e.logo_url} nombre={e.tag || e.nombre} size={50} />
+                <div className="min-w-0">
+                  <div className="font-bold text-white truncate">{e.nombre}</div>
+                  <div className="text-xs text-white/60 flex gap-1.5 items-center flex-wrap mt-1">
+                    {e.oficial && (
+                      <span className="px-1.5 py-0.5 rounded bg-[#ff0d2e]/15 text-[#ff5c72] text-[10px] font-bold">
+                        Roster oficial
+                      </span>
+                    )}
+                    <GameTag g={e.juego} />
+                    <span>{e.rol}</span>
+                  </div>
+                </div>
               </Link>
             ))}
           </div>
         )}
-      </Section>
-      <Section title="Clips" eyebrow={p.clips.length + " clips públicos"}>
-        {p.clips.length === 0 ? <Empty code="clips · 0" title="Sin clips públicos" /> : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{p.clips.map((c) => <TarjetaClip key={c.id} c={c} />)}</div>}
-      </Section>
-    </>
+      </section>
+
+      {/* Clips públicos */}
+      <section className="rounded-2xl border border-white/[0.08] bg-[#111114] p-5 sm:p-6 grid gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[#ff4d63]">
+              {p.clips.length} CLIPS PÚBLICOS
+            </span>
+            <h2 className="d-3 m-0 mt-0.5">Highlights del jugador</h2>
+          </div>
+          <Link href="/clips" className="text-xs font-bold text-white/70 hover:text-[#ff4d63] transition-colors">
+            Explorar todos los clips →
+          </Link>
+        </div>
+        {p.clips.length === 0 ? (
+          <p className="text-sm text-white/50 m-0">Sin clips públicos todavía.</p>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {p.clips.map((c) => <TarjetaClip key={c.id} c={c} />)}
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -745,7 +933,7 @@ porJuego.push(...fueraRegistro);
         </div>
       )}
       {r.jugadores.length === 0 ? (
-        <div className="wrap py-10"><Empty code="roster · 0" title="El roster oficial todavía no está publicado" text={owner ? "Pulsa «Editar roster» y añade a los jugadores del equipo VANTS." : "Cuando la organización publique la plantilla aparecerá aquí."} action={<Link href="/equipos" className="link-arrow">Ver equipos del circuito →</Link>} /></div>
+        <div className="wrap py-10"><Empty code="roster · 0" title="El roster oficial todavía no está publicado" text={owner ? "Pulsa «Editar roster» y añade a los jugadores del equipo VANTS." : "Cuando la organización publique la plantilla aparecerá aquí."} action={<Link href="/mi-equipo" className="link-arrow">Ir a Mi equipo →</Link>} /></div>
       ) : porJuego.map(({ g, xs }) => (
         <Section key={g} title={nombreJuego(g)} eyebrow={xs.length + " jugadores"}>
           <div className="grid-auto grid sm:grid-cols-2 lg:grid-cols-4">

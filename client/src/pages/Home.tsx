@@ -1,242 +1,508 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
-import { ArrowRight, Radio, RotateCcw, ShieldCheck, Swords, Trophy, Users } from "lucide-react";
+import {
+  Award,
+  ChevronLeft,
+  ChevronRight,
+  CreditCard,
+  Crown,
+  Eye,
+  Film,
+  Play,
+  Radio,
+  RotateCcw,
+  Shield,
+  Swords,
+  Trophy,
+  Zap,
+} from "lucide-react";
 import { pub } from "@/lib/api";
-import { useDirectosLive } from "@/components/DirectosLive";
-import { ArcLightFondo } from "@/components/ArcLightFondo";
-import ImagePixelReveal, { type ImagePixelRevealHandle } from "@/components/effects/image-pixel-reveal";
+import { useApi } from "@/lib/useApi";
 import { useAuth } from "@/lib/auth";
 import { PREVIA_SIN_LOGIN } from "@/lib/previa";
+import { useRangoVants } from "@/lib/panel";
+import { AvatarImg } from "@/components/ui-vants";
+import { useDirectosLive } from "@/components/DirectosLive";
+import { buildEmbedUrl } from "@/lib/liveStreams";
+import { ArcLightFondo } from "@/components/ArcLightFondo";
+import ImagePixelReveal, { type ImagePixelRevealHandle } from "@/components/effects/image-pixel-reveal";
+import type { FilaFaceit, FilaXp } from "./Vants";
 
 /* ============================================================
-   Inicio VANTS · v7 (Hyperiux Arc-Light interactivo a pantalla
-   completa + Hyperiux Image Pixel Reveal en entrada y scroll).
-   Sin cajas demo ni datos repetidos de Torneos/Agenda:
-   cada sección vive únicamente en su propia ruta.
+   Inicio VANTS · Dashboard competitivo (estilo FACEIT + VANTS)
+   Banner superior VANTS Pro + Hub central (3 modos + Top 5 Rango)
+   + Feed inferior (Última publicación, Streams en vivo, Recargar,
+   VANTS Pro y Temporada 4).
    ============================================================ */
 
-const JUEGOS_CIRCUITO = [
-  { slug: "valorant", label: "VALORANT" },
-  { slug: "cs2", label: "Counter-Strike 2" },
-  { slug: "fortnite", label: "Fortnite" },
-  { slug: "lol", label: "League of Legends" },
-  { slug: "fc27", label: "EA FC 27" },
-  { slug: "rocket-league", label: "Rocket League" },
-] as const;
+interface TopRow {
+  pos: number;
+  pid: string | null;
+  nick: string;
+  avatar: string | null;
+  nivel: string;
+  puntos: string;
+}
 
-const PILARES = [
+const MODOS_PRINCIPALES = [
   {
-    num: "01",
-    titulo: "Competición oficial",
-    texto: "Torneos con brackets verificados, ligas por división y copas abiertas todas las semanas.",
+    titulo: "Torneos",
+    sub: "Circuito oficial",
+    detalle: "Inscripción abierta",
     to: "/torneos",
-    cta: "Ir a Torneos",
     Icon: Trophy,
+    testid: "home-card-torneos",
   },
   {
-    num: "02",
-    titulo: "Rendimiento real",
-    texto: "Estadísticas de tus cuentas vinculadas, historial detallado y tabla global por temporada.",
-    to: "/resumen",
-    cta: "Ver Estadísticas",
-    Icon: ShieldCheck,
+    titulo: "Ligas",
+    sub: "Divisiones S4",
+    detalle: "Ascensos semanales",
+    to: "/ligas",
+    Icon: Shield,
+    testid: "home-card-ligas",
   },
   {
-    num: "03",
-    titulo: "Escuadra y directos",
-    texto: "Gestiona tu equipo, coordina tu plantilla y sigue la escena competitiva en vivo.",
-    to: "/mi-equipo",
-    cta: "Ir a Mi Equipo",
-    Icon: Users,
+    titulo: "Copas",
+    sub: "Comunidad LATAM",
+    detalle: "Abiertas para todos",
+    to: "/copas",
+    Icon: Award,
+    testid: "home-card-copas",
   },
 ] as const;
 
 export default function Home() {
   const { status } = useAuth();
   const autenticado = status === "autenticado" || PREVIA_SIN_LOGIN;
-  const { liveCount } = useDirectosLive();
-  const arenaRevealRef = useRef<ImagePixelRevealHandle>(null);
+  const { estado: rangoUsuario } = useRangoVants();
+  const { liveChannels, liveCount } = useDirectosLive();
+  const rk = useApi<{ faceit: FilaFaceit[]; xp: FilaXp[] }>("/int/ranking", { refetchMs: 120_000 });
+
+  const [streamIdx, setStreamIdx] = useState(0);
+  const [playStream, setPlayStream] = useState(false);
+  const postRevealRef = useRef<ImagePixelRevealHandle>(null);
 
   useEffect(() => {
     const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     if (reduced) {
-      arenaRevealRef.current?.setProgress(1);
+      postRevealRef.current?.setProgress(1);
       return;
     }
     const timer = window.setTimeout(() => {
-      arenaRevealRef.current?.setProgress(0);
-      arenaRevealRef.current?.play();
-    }, 220);
+      postRevealRef.current?.setProgress(0);
+      postRevealRef.current?.play();
+    }, 260);
     return () => window.clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    if (streamIdx >= liveChannels.length && liveChannels.length > 0) {
+      setStreamIdx(0);
+    }
+    setPlayStream(false);
+  }, [liveChannels.length, streamIdx]);
+
+  const top5: TopRow[] = useMemo(() => {
+    const faceit = (rk.data?.faceit || []).slice(0, 5);
+    if (faceit.length > 0) {
+      return faceit.map((f, i) => ({
+        pos: f.pos || i + 1,
+        pid: f.pid || null,
+        nick: f.vants || f.nick,
+        avatar: f.avatar,
+        nivel: f.nivel != null ? `Nv. ${f.nivel}` : "FACEIT",
+        puntos: f.elo != null ? f.elo.toLocaleString("es-VE") : "—",
+      }));
+    }
+    const xp = (rk.data?.xp || []).slice(0, 5);
+    return xp.map((x, i) => ({
+      pos: x.pos || i + 1,
+      pid: x.pid || null,
+      nick: x.nick,
+      avatar: x.avatar || null,
+      nivel: x.fundador ? "Fundador" : "VANTS",
+      puntos: `${x.xp.toLocaleString("es-VE")} XP`,
+    }));
+  }, [rk.data]);
+
+  const usaFaceit = (rk.data?.faceit?.length || 0) > 0;
+  const activeStream = liveChannels.length > 0 ? liveChannels[streamIdx % liveChannels.length] : null;
+  const hostname = typeof window !== "undefined" ? window.location.hostname : "localhost";
+
+  const cambiarStream = (dir: -1 | 1) => {
+    if (liveChannels.length <= 1) return;
+    setPlayStream(false);
+    setStreamIdx((prev) => (prev + dir + liveChannels.length) % liveChannels.length);
+  };
+
   const repetirReveal = () => {
-    arenaRevealRef.current?.setProgress(0);
-    arenaRevealRef.current?.play();
+    postRevealRef.current?.setProgress(0);
+    postRevealRef.current?.play();
   };
 
   return (
-    <div className="v6-page" data-testid="home-v6">
-      {/* Escenario principal a pantalla completa: Hyperiux Arc-Light visible + Arena con Image Pixel Reveal */}
-      <section className="v6-hero v6-hero-full" data-testid="home-hero">
+    <div className="v6-page vf-home" data-testid="home-v6">
+      {/* 1. Banner promocional superior a todo ancho */}
+      <section className="vf-banner" data-testid="home-hero">
         <ArcLightFondo />
+        <div className="vf-banner-inner">
+          <div className="vf-banner-copy">
+            <div className="vf-banner-kicker">
+              <span className="vf-dot" aria-hidden />
+              <span>VANTS GAMES · TEMPORADA 4</span>
+              {liveCount > 0 && (
+                <Link href="/en-vivo" className="vf-live-chip">
+                  <Radio size={11} aria-hidden /> {liveCount} en directo
+                </Link>
+              )}
+            </div>
+            <h1 className="vf-banner-title" data-testid="home-titular">
+              Mejora cada partida con <span className="vf-accent">VANTS Pro</span>
+            </h1>
+            <p className="vf-banner-sub">
+              Juega torneos oficiales · Insignia PRO verificada · Obtén recompensas competitivas
+            </p>
+            <div className="vf-banner-actions">
+              {autenticado ? (
+                <>
+                  <Link href="/membresias" className="vf-cta-primary" data-testid="hero-pro">
+                    <Crown size={15} aria-hidden />
+                    ACTUALIZAR AHORA
+                  </Link>
+                  <Link href="/torneos" className="vf-cta-ghost" data-testid="hero-torneos">
+                    <Swords size={15} aria-hidden />
+                    Explorar torneos
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link href="/registro" className="vf-cta-primary" data-testid="hero-registro">
+                    CREAR CUENTA GRATIS
+                  </Link>
+                  <Link href="/entrar" className="vf-cta-ghost" data-testid="hero-entrar">
+                    Iniciar sesión
+                  </Link>
+                </>
+              )}
+            </div>
+          </div>
 
-        <div className="v6-hero-inner">
-          <div className="v6-stage-grid">
-            {/* Columna izquierda: identidad editorial VANTS */}
-            <div className="v6-stage-copy">
-              <div className="v6-badge-row">
-                <span className="v6-live-badge">
-                  <span className="v6-dot" aria-hidden />
-                  VANTS GAMES · TEMPORADA 4
+          <div className="vf-banner-art" aria-hidden="true">
+            <div className="vf-art-glow" />
+            <div className="vf-art-badge" data-testid="home-mascota">
+              <img
+                src={pub("img/mascota.webp")}
+                alt="Mascota oficial de VANTS"
+                width={96}
+                height={96}
+                className="vf-art-mascot"
+              />
+            </div>
+            <img
+              src={pub("img/home-trofeo.webp")}
+              alt=""
+              width={118}
+              height={140}
+              className="vf-art-trophy"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Contenedor central */}
+      <div className="vf-main">
+        {/* 2. Hub central: 3 modos verticales + Top 5 Rango */}
+        <section className="vf-hub-card" aria-label="Centro competitivo" data-testid="home-hub">
+          {/* Columna izquierda: estado + 3 tarjetas verticales */}
+          <div className="vf-hub-left">
+            <div className="vf-status-bar">
+              <div className="vf-status-pill">
+                <span className="vf-status-lbl">RANGO VANTS</span>
+                <span className="vf-status-val">
+                  <span
+                    className="vf-rank-dot"
+                    style={{ background: rangoUsuario?.actual.color || "#7c8293" }}
+                    aria-hidden
+                  />
+                  {rangoUsuario ? rangoUsuario.actual.nombre : "Sin rango"}
                 </span>
-                {liveCount > 0 && (
-                  <Link href="/en-vivo" className="v6-teal-pill">
-                    <Radio size={12} aria-hidden /> {liveCount} en directo
-                  </Link>
-                )}
               </div>
-
-              <h1 className="v6-hero-h1" data-testid="home-titular">
-                <span>COMPITE.</span>
-                <span>CONECTA.</span>
-                <span className="v6-red">DOMINA.</span>
-              </h1>
-
-              <p className="v6-lead">
-                La plataforma competitiva de esports desde Venezuela para Latinoamérica. Un solo ecosistema oscuro, rápido y diseñado para competir en serio.
-              </p>
-
-              <div className="v6-actions">
-                {autenticado ? (
-                  <>
-                    <Link href="/torneos" className="v6-btn-primary" data-testid="hero-torneos">
-                      <Swords size={16} aria-hidden />
-                      Ir a Torneos
-                    </Link>
-                    <Link href="/perfil" className="v6-btn-secondary">
-                      Mi Perfil
-                    </Link>
-                  </>
-                ) : (
-                  <>
-                    <Link href="/registro" className="v6-btn-primary" data-testid="hero-registro">
-                      Crear cuenta gratis <ArrowRight size={16} aria-hidden />
-                    </Link>
-                    <Link href="/entrar" className="v6-btn-secondary" data-testid="hero-entrar">
-                      Iniciar sesión
-                    </Link>
-                  </>
-                )}
-              </div>
-
-              <div className="v6-games-strip" aria-label="Juegos del circuito">
-                {JUEGOS_CIRCUITO.map((g) => (
-                  <Link key={g.slug} href={`/torneos?juego=${g.slug}`} className="v6-game-pill">
-                    {g.label}
-                  </Link>
-                ))}
+              <div className="vf-status-pill">
+                <span className="vf-status-lbl">CIRCUITO</span>
+                <span className="vf-status-val vf-status-active">
+                  <Zap size={12} aria-hidden /> Temporada 4 · LATAM
+                </span>
               </div>
             </div>
 
-            {/* Columna derecha: Arena VANTS revelada pixel a pixel (Hyperiux image-pixel-reveal) */}
-            <div className="v6-stage-visual" data-testid="home-arena-reveal">
-              <div className="v6-arena-frame">
+            <div className="vf-modes-grid">
+              {MODOS_PRINCIPALES.map(({ titulo, sub, detalle, to, Icon, testid }) => (
+                <Link key={to} href={to} className="vf-mode-card" data-testid={testid}>
+                  <div className="vf-mode-glow">
+                    <span className="vf-mode-emblem" aria-hidden>
+                      <Icon size={42} strokeWidth={1.75} />
+                    </span>
+                  </div>
+                  <div className="vf-mode-foot">
+                    <strong>{titulo}</strong>
+                    <span>{sub}</span>
+                    <small>{detalle}</small>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* Columna derecha: Tabla Top 5 de Rango */}
+          <div className="vf-hub-right" data-testid="home-rango-top5">
+            <div className="vf-rank-head">
+              <div>
+                <h2 className="vf-rank-title">Rango</h2>
+                <p className="vf-rank-sub">
+                  Top 5 · {usaFaceit ? "FACEIT CS2" : "XP VANTS"} · LATAM
+                </p>
+              </div>
+              <Link href="/clasificacion" className="vf-rank-all">
+                VER TODO <ChevronRight size={14} aria-hidden />
+              </Link>
+            </div>
+
+            <div className="vf-rank-table" role="table" aria-label="Top 5 jugadores">
+              <div className="vf-rank-row vf-rank-cols" role="row">
+                <span role="columnheader">#</span>
+                <span role="columnheader">Jugador</span>
+                <span role="columnheader">Nivel</span>
+                <span role="columnheader" className="text-right">{usaFaceit ? "Elo" : "XP"}</span>
+              </div>
+              {rk.isLoading ? (
+                <div className="vf-rank-empty">Cargando clasificación…</div>
+              ) : top5.length === 0 ? (
+                <div className="vf-rank-empty">
+                  Conecta tu cuenta de juego para aparecer en la tabla del circuito.
+                </div>
+              ) : (
+                top5.map((row) => {
+                  const body = (
+                    <>
+                      <span className={"vf-rank-pos" + (row.pos <= 3 ? " top" : "")}>{row.pos}</span>
+                      <span className="vf-rank-player">
+                        <AvatarImg src={row.avatar || undefined} name={row.nick} size={22} shape="round" />
+                        <span className="truncate">{row.nick}</span>
+                      </span>
+                      <span className="vf-rank-lvl">{row.nivel}</span>
+                      <span className="vf-rank-elo num">{row.puntos}</span>
+                    </>
+                  );
+                  return row.pid ? (
+                    <Link key={`${row.pos}-${row.nick}`} href={`/u/${row.pid}`} className="vf-rank-row vf-rank-link" role="row">
+                      {body}
+                    </Link>
+                  ) : (
+                    <div key={`${row.pos}-${row.nick}`} className="vf-rank-row" role="row">
+                      {body}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* 3. Feed inferior en 3 columnas (Comunidad · Directos/Recargar · Pro/Temporada) */}
+        <section className="vf-feed-grid" aria-label="Actividad del ecosistema">
+          {/* Columna 1: Última publicación + Pixel Reveal */}
+          <div className="vf-feed-col">
+            <div className="vf-feed-head">
+              <h2>Última publicación</h2>
+              <Link href="/comunidad" className="vf-feed-more">
+                Ver comunidad <ChevronRight size={13} aria-hidden />
+              </Link>
+            </div>
+            <article className="vf-post-card">
+              <div className="vf-post-author">
+                <span className="vf-post-mark" aria-hidden>V</span>
+                <div>
+                  <strong>VANTS GAMES</strong>
+                  <small>Temporada 4 · Destacado</small>
+                </div>
+                <button
+                  type="button"
+                  onClick={repetirReveal}
+                  className="vf-replay-btn"
+                  title="Repetir efecto Pixel Reveal"
+                  data-testid="button-replay-pixel-reveal"
+                >
+                  <RotateCcw size={12} aria-hidden />
+                </button>
+              </div>
+              <p className="vf-post-copy">
+                Envía tus mejores jugadas de la Temporada 4 desde VANTS PC para destacar en la vitrina oficial de clips y ganar visibilidad en el circuito LATAM.
+              </p>
+              <div className="vf-post-media" data-testid="home-arena-reveal">
                 <ImagePixelReveal
-                  ref={arenaRevealRef}
+                  ref={postRevealRef}
                   imageSrc={pub("img/patrocinadores-arena.jpg")}
                   alt="Arena oficial de esports VANTS Games"
-                  gridSize={28}
-                  edgeHeight={0.42}
-                  duration={1.7}
+                  gridSize={26}
+                  edgeHeight={0.4}
+                  duration={1.5}
                   direction="down"
                   autoScrub={false}
-                  className="v6-arena-media"
+                  className="vf-post-reveal"
                 />
-                <div className="v6-arena-scrim" aria-hidden="true" />
+              </div>
+              <div className="vf-post-footer">
+                <div>
+                  <strong>Temporada 4 · Mejores Clips</strong>
+                  <small>Vitrina de la comunidad · VALORANT &amp; CS2</small>
+                </div>
+                <Link href="/clips" className="vf-mini-link">
+                  <Film size={13} aria-hidden /> Ir a Clips
+                </Link>
+              </div>
+            </article>
+          </div>
 
-                <div className="v6-arena-top-bar">
-                  <span className="v6-arena-top-tag">CIRCUITO LATAM · VANTS.CC</span>
+          {/* Columna 2: Streams en vivo + Recargar */}
+          <div className="vf-feed-col vf-feed-stack">
+            <div>
+              <div className="vf-feed-head">
+                <h2>Streams en vivo</h2>
+                <div className="vf-pager">
                   <button
                     type="button"
-                    onClick={repetirReveal}
-                    className="v6-reveal-replay"
-                    title="Repetir animación Pixel Reveal"
-                    data-testid="button-replay-pixel-reveal"
+                    onClick={() => cambiarStream(-1)}
+                    disabled={liveChannels.length <= 1}
+                    aria-label="Stream anterior"
                   >
-                    <RotateCcw size={12} aria-hidden /> Pixel Reveal
+                    <ChevronLeft size={14} />
+                  </button>
+                  <span>
+                    {liveChannels.length > 0 ? `${(streamIdx % liveChannels.length) + 1} / ${liveChannels.length}` : "0 / 0"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => cambiarStream(1)}
+                    disabled={liveChannels.length <= 1}
+                    aria-label="Siguiente stream"
+                  >
+                    <ChevronRight size={14} />
                   </button>
                 </div>
+              </div>
 
-                <div className="v6-arena-footer">
-                  <div className="v6-arena-brand">
-                    <span className="v6-mascot-badge" data-testid="home-mascota">
-                      <img
-                        src={pub("img/mascota.webp")}
-                        alt="Mascota oficial de VANTS"
-                        width={42}
-                        height={42}
-                      />
-                    </span>
-                    <div>
-                      <span className="v6-arena-kicker">ESCENARIO PRINCIPAL</span>
-                      <strong className="v6-arena-title">ARENA VANTS S4</strong>
+              <div className="vf-stream-card">
+                {activeStream ? (
+                  <>
+                    <div className="vf-stream-stage">
+                      {playStream ? (
+                        <iframe
+                          src={buildEmbedUrl(activeStream.plataforma, activeStream.canal, hostname)}
+                          title={`Directo de ${activeStream.nombre}`}
+                          allowFullScreen
+                          className="vf-stream-iframe"
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          className="vf-stream-preview"
+                          onClick={() => setPlayStream(true)}
+                          aria-label={`Reproducir directo de ${activeStream.nombre}`}
+                        >
+                          {activeStream.miniatura ? (
+                            <img src={activeStream.miniatura} alt={activeStream.nombre} loading="lazy" />
+                          ) : (
+                            <div className="vf-stream-placeholder" />
+                          )}
+                          <span className="vf-stream-play" aria-hidden>
+                            <Play size={24} fill="currentColor" />
+                          </span>
+                          <span className="vf-stream-plat">
+                            {activeStream.plataforma === "kick" ? "Kick" : "Twitch"}
+                          </span>
+                        </button>
+                      )}
                     </div>
-                  </div>
-                  <img
-                    src={pub("img/home-trofeo.webp")}
-                    alt="Trofeo oficial VANTS"
-                    className="v6-arena-trophy"
-                    width={64}
-                    height={76}
-                  />
-                </div>
+                    <div className="vf-stream-meta">
+                      <div className="min-w-0">
+                        <strong className="truncate block">{activeStream.nombre}</strong>
+                        <small className="truncate block">{activeStream.juego || "En vivo"}</small>
+                      </div>
+                      <div className="vf-stream-viewers">
+                        <Eye size={13} aria-hidden />
+                        <span>{activeStream.espectadores ?? 0}</span>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <Link href="/en-vivo" className="vf-stream-empty">
+                    <Radio size={26} aria-hidden />
+                    <strong>Directos del circuito</strong>
+                    <small>Explora los canales oficiales de Twitch y Kick en vivo</small>
+                  </Link>
+                )}
               </div>
             </div>
-          </div>
-        </div>
-      </section>
 
-      {/* Franja visual inferior con Image Pixel Reveal sincronizado al scroll (scrub) */}
-      <section className="v6-showcase" data-testid="home-showcase">
-        <div className="v6-showcase-inner">
-          <div className="v6-setup-frame">
-            <ImagePixelReveal
-              imageSrc={pub("img/setup.webp")}
-              alt="Setup competitivo VANTS"
-              gridSize={32}
-              edgeHeight={0.45}
-              direction="down"
-              scrub
-              start="top 95%"
-              end="top 55%"
-              className="v6-setup-media"
-            />
-            <div className="v6-setup-caption">
-              <span>ECOSISTEMA COMPETITIVO</span>
-              <strong>Diseñado para jugadores, capitanes y creadores.</strong>
+            <div>
+              <div className="vf-feed-head">
+                <h2>Recargar</h2>
+                <Link href="/recargar" className="vf-feed-more">
+                  Ver paquetes <ChevronRight size={13} aria-hidden />
+                </Link>
+              </div>
+              <Link href="/recargar" className="vf-promo-tile">
+                <div className="vf-promo-art vf-promo-recargar">
+                  <CreditCard size={34} strokeWidth={1.6} aria-hidden />
+                  <span>PASE S4 · PLANES · CÓDIGOS</span>
+                </div>
+                <div className="vf-promo-body">
+                  <strong>Recargas oficiales VANTS</strong>
+                  <small>Activa tu Pase S4, canjea códigos o elige tu plan con pago seguro por Stripe.</small>
+                </div>
+              </Link>
             </div>
           </div>
 
-          <div className="v6-pillars">
-            {PILARES.map(({ num, titulo, texto, to, cta, Icon }) => (
-              <Link key={num} href={to} className="v6-pillar">
-                <div className="v6-pillar-ico">
-                  <Icon size={18} aria-hidden />
+          {/* Columna 3: Pasar a VANTS Pro + Temporada 4 */}
+          <div className="vf-feed-col vf-feed-stack">
+            <div className="vf-pro-box">
+              <div className="vf-pro-top">
+                <span className="vf-pro-tag">MEMBRESÍA OFICIAL</span>
+                <h3>Pasar a VANTS Pro</h3>
+                <p>
+                  Desbloquea insignia PRO verificada, inscripciones sin fee en torneos abiertos, prioridad competitiva y ventajas de temporada.
+                </p>
+              </div>
+              <div className="vf-pro-foot">
+                <span>Desde 4,99 € / mes</span>
+                <Link href="/membresias" className="vf-pro-btn">
+                  VER PLANES
+                </Link>
+              </div>
+            </div>
+
+            <div>
+              <div className="vf-feed-head">
+                <h2>Temporada 4</h2>
+                <Link href="/agenda" className="vf-feed-more">
+                  Ver agenda <ChevronRight size={13} aria-hidden />
+                </Link>
+              </div>
+              <Link href="/agenda" className="vf-promo-tile">
+                <div className="vf-promo-art vf-promo-season">
+                  <span className="vf-season-badge">VANTS · LATAM</span>
+                  <strong className="vf-season-big">SEASON 4</strong>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <span className="v6-pillar-num">{num}</span>
-                  <h2 className="v6-pillar-title">{titulo}</h2>
-                  <p className="v6-pillar-text">{texto}</p>
+                <div className="vf-promo-body">
+                  <strong>VANTS Temporada 4 está activa</strong>
+                  <small>Consulta los próximos partidos, horarios de torneos y tus inscripciones.</small>
                 </div>
-                <span className="v6-pillar-go">
-                  {cta} <ArrowRight size={14} aria-hidden />
-                </span>
               </Link>
-            ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }
