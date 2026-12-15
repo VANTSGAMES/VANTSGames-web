@@ -602,7 +602,7 @@ export async function fetchMisInsignias(token: string): Promise<{ pid: string | 
   }
 }
 
-export const VANTS_FN_ORIGIN = "https://fn.vants.cc";
+export const VANTS_FN_ORIGIN = "https://vants.cc";
 
 /** Sesión de pago de Stripe para un plan (misma función que usa vants.cc/membresias). */
 export async function iniciarCheckout(
