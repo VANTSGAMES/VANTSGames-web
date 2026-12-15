@@ -1,49 +1,105 @@
-/* Menú de la web dentro del panel de iconos de VANTS PC (un icono por categoría). */
-.mw-btn { position: relative; }
-.mw-btn svg { width: 19px; height: 19px; }
-.mw-live { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #ff4655; box-shadow: 0 0 0 2px #101016; }
-
-.mw-pop {
-  position: fixed; z-index: 90; width: 260px; padding: 10px;
-  background: #131319; border: 1px solid rgba(255,255,255,0.09); border-radius: 14px;
-  box-shadow: 0 20px 50px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.03);
-  animation: mw-entra 140ms ease-out;
+/* Panel lateral izquierdo fijo, pegado arriba y a la izquierda (sin huecos negros) y enlaces directos 1-a-1. */
+.pv-rail-iconos {
+  position: sticky;
+  top: 60px;
+  left: 0;
+  height: calc(100vh - 60px);
+  flex: 0 0 228px;
+  width: 228px;
+  padding: 0;
+  margin: 0;
+  z-index: 40;
 }
-@keyframes mw-entra { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
-.mw-pop-tit { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px 10px; color: #8d929d; font-size: 11px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; }
-.mw-lista-items { display: grid; gap: 2px; }
-.mw-link { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; color: #d6d9e1; font-size: 13.5px; font-weight: 600; text-decoration: none; }
-.mw-link:hover { background: rgba(255,255,255,0.05); color: #fff; }
-.mw-link.activo { color: #fff; background: rgba(255,70,85,0.16); box-shadow: inset 0 0 0 1px rgba(255,70,85,0.42); }
-.mw-link.activo svg { color: #ff4655; }
-.mw-pill { margin-left: auto; padding: 2px 7px; border-radius: 999px; background: #ff1f3d; color: #fff; font-size: 9.5px; font-weight: 800; letter-spacing: 0.06em; }
-.mw-pill.sutil { background: rgba(255,255,255,0.08); color: #b5b9c3; }
-.mw-rango { display: inline-flex; align-items: center; gap: 7px; justify-self: start; margin: 0 6px 6px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); color: #e7e9ee; font-size: 12px; font-weight: 700; text-decoration: none; }
-.mw-pop .pv-buscar-rail form { height: 38px; }
-.mw-pop .pv-rail-game { width: 100%; }
-
-/* Panel de iconos en las páginas de la web (fuera del Inicio) */
-.pv-rail-iconos { position: sticky; top: 60px; height: calc(100vh - 60px); flex: 0 0 78px; padding: 10px 0 10px 10px; z-index: 40; }
-.pv-rail-iconos .vp-nav { height: 100%; border-radius: 16px; border: 1px solid rgba(255,255,255,0.06); background: #101016; overflow-y: auto; scrollbar-width: none; }
-.pv-rail-iconos .vp-nav::-webkit-scrollbar { display: none; }
-.pv-rail-iconos .vp-logo svg { fill: #ff4655; }
-.pv-rail-iconos .vp-nav-iconos > .vp-nav-sep:first-child { display: none; }
+.vp-nav-docked {
+  height: 100%;
+  width: 100%;
+  background: #0e0e13;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 12px 10px 24px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+.vp-nav-docked::-webkit-scrollbar { width: 4px; }
+.vp-nav-docked::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
 @media (max-width: 1023px) { .pv-rail-iconos { display: none; } }
+
+.mw-rail-nav, .mw-lista {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.mw-rail-sec {
+  display: grid;
+  gap: 3px;
+}
+.mw-rail-sec + .mw-rail-sec {
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.mw-rail-sec-tit {
+  margin: 0 0 4px;
+  padding: 0 10px;
+  color: #6d7384;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.mw-rail-items, .mw-lista-items {
+  display: grid;
+  gap: 2px;
+}
+.mw-rail-item, .mw-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  color: #b4b9c6;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+.mw-rail-item svg, .mw-link svg {
+  color: #7d8394;
+  transition: color 140ms ease;
+}
+.mw-rail-item:hover, .mw-link:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+}
+.mw-rail-item:hover svg, .mw-link:hover svg {
+  color: #fff;
+}
+.mw-rail-item.activo, .mw-link.activo {
+  color: #fff;
+  background: linear-gradient(90deg, rgba(255, 13, 46, 0.2), rgba(255, 13, 46, 0.06));
+  box-shadow: inset 3px 0 0 #ff0d2e, inset 0 0 0 1px rgba(255, 13, 46, 0.34);
+}
+.mw-rail-item.activo svg, .mw-link.activo svg {
+  color: #ff0d2e;
+}
+.mw-rail-live-pill {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 13, 46, 0.16);
+  border: 1px solid rgba(255, 13, 46, 0.4);
+  color: #ff6b7d;
+  font-size: 10px;
+  font-weight: 800;
+}
+.mw-pill { margin-left: auto; padding: 2px 7px; border-radius: 999px; background: #ff0d2e; color: #fff; font-size: 9.5px; font-weight: 800; letter-spacing: 0.06em; }
+.mw-pill.sutil { background: rgba(255,255,255,0.08); color: #b5b9c3; }
 
 /* Cajón del móvil: el mismo menú en lista */
 .mw-cajon { overflow-y: auto; }
-.mw-lista { display: grid; gap: 12px; }
 .mw-lista-sec h3 { margin: 4px 8px 6px; color: #8d929d; font-size: 10.5px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; }
-
-/* Iconos de la lámina VANTS (silueta en máscara: gris en reposo, blanco sobre rojo al activarse). */
-.mw-ico { display: block; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; transition: transform .15s ease; }
-.vp-nav .vp-nav-btn .mw-ico { width: 20px; height: 20px; }
-.vp-nav-btn:hover .mw-ico, .vp-nav-btn:hover svg { transform: scale(1.08); }
-.vp-nav-btn.mw-btn { color: #8a90a0; }
-.vp-nav-btn.mw-btn:hover { color: #fff; }
-.vp-nav-btn.mw-btn.activo { color: #fff; background: #ff4655; box-shadow: 0 0 0 3px rgba(255,70,85,0.22), 0 0 18px rgba(255,70,85,0.55); }
-.vp-nav-btn.mw-btn svg { transition: transform .15s ease; }
-.vp-nav-btn.mw-btn.activo svg { color: #fff; stroke: #fff; }
 
 /* Botón discreto de búsqueda rápida (Ctrl+K) en el Header */
 .pv-kbd-btn {

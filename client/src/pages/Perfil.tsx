@@ -148,7 +148,7 @@ const PESTANAS_PERFIL: { to: string; label: string }[] = [
 
 function PerfilNav({ activo }: { activo: string }) {
   return (
-    <div className="wrap pt-6 pb-2">
+    <div className="wrap pt-6 pb-2 lg:hidden">
       <nav className="pn-nav-bar" aria-label="Secciones del perfil" data-testid="perfil-nav-bar">
         {PESTANAS_PERFIL.map((l) => {
           const on = l.to === "/perfil" + (activo ? "/" + activo : "");

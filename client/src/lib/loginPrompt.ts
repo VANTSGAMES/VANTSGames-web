@@ -3,6 +3,7 @@ import type { AuthStatus } from "./auth";
 export const LOGIN_PROMPT_STORAGE_KEY = "vants_login_prompt_dismissed";
 
 const EXEMPT_PATHS = new Set([
+  "/",
   "/entrar",
   "/registro",
   "/recuperar",

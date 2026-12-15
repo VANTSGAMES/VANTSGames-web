@@ -262,7 +262,7 @@ export function EnVivo() {
                   Abrir en {activo.plataforma === "kick" ? "Kick" : "Twitch"} ↗
                 </a>
               </div>
-              <ReproductorEnVivo channel={activo} onClose={() => setWatching(null)} />
+              <ReproductorEnVivo stream={activo} onClose={() => setWatching(null)} />
             </div>
           ) : (
             <div
@@ -714,7 +714,7 @@ export function Comunidad() {
 
               {ultimosClips.length === 0 ? (
                 <div className="text-xs muted pt-2">
-                  Todavía no hay clips públicos. Graba tus jugadas con <Link href="/clipper" className="underline text-white">VANTS PC</Link>.
+                  Todavía no hay clips públicos. Graba tus jugadas con <Link href="/clips/publicar" className="underline text-white">VANTS PC</Link>.
                 </div>
               ) : (
                 <div className="v5-soc-clips-grid">

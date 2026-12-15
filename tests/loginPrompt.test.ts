@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { shouldShowLoginPrompt } from "../client/src/lib/loginPrompt";
 
-test("shouldShowLoginPrompt muestra el apartado de inicio de sesión al entrar sin cuenta", () => {
+test("shouldShowLoginPrompt muestra el apartado de inicio de sesión al entrar sin cuenta en rutas internas", () => {
   assert.equal(
     shouldShowLoginPrompt({
       authStatus: "anonimo",
       firebaseSignedIn: false,
       firebaseReady: true,
-      path: "/",
+      path: "/torneos",
       dismissed: false,
     }),
     true,
@@ -18,7 +18,7 @@ test("shouldShowLoginPrompt muestra el apartado de inicio de sesión al entrar s
       authStatus: "no_disponible",
       firebaseSignedIn: false,
       firebaseReady: true,
-      path: "/sala",
+      path: "/perfil",
       dismissed: false,
     }),
     true,
@@ -68,8 +68,8 @@ test("shouldShowLoginPrompt se oculta si ya inició sesión, está cargando o ya
   );
 });
 
-test("shouldShowLoginPrompt no interrumpe pantallas de acceso ni páginas legales", () => {
-  for (const exempt of ["/entrar", "/registro", "/recuperar", "/privacidad", "/terminos", "/eula"]) {
+test("shouldShowLoginPrompt no interrumpe la portada pública, pantallas de acceso ni páginas legales", () => {
+  for (const exempt of ["/", "/entrar", "/registro", "/recuperar", "/privacidad", "/terminos", "/eula"]) {
     assert.equal(
       shouldShowLoginPrompt({
         authStatus: "anonimo",

@@ -24,43 +24,28 @@ import {
   Activity,
   Award,
   BarChart3,
-  Briefcase,
   Calendar,
   CalendarCheck,
   ChevronDown,
-  Compass,
   CreditCard,
-  Crosshair,
   Crown,
   Film,
-  Gamepad2,
   Gift,
-  Handshake,
   History,
   Home as HomeIcon,
   LayoutGrid,
   LifeBuoy,
+  Link2,
   Medal,
-  MessageSquare,
-  Monitor,
-  Plus,
-  PlusCircle,
   Radio,
   Receipt,
-  Search,
+  Settings,
   Shield,
-  ShoppingBag,
-  Sparkles,
-  Store,
-  Swords,
   Trophy,
-  UserCheck,
+  User,
   UserCog,
-  UserPlus,
   Users,
-  Vote,
 } from "lucide-react";
-import { createPortal } from "react-dom";
 import "@/launcher/panelValorant.css";
 import "@/launcher/menu-web.css";
 
@@ -345,12 +330,16 @@ function SelectorJuego({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 type ItemMenu = { label: string; to: string; Icon: typeof HomeIcon; testid: string; badge?: string; sutil?: boolean };
-type Categoria = { id: string; titulo: string; Icon: typeof HomeIcon; img?: string; items?: ItemMenu[]; especial?: "buscar" | "juego"; testid: string };
+type SeccionLateral = { id: string; titulo: string; items: ItemMenu[] };
 
-/** Funciones del menú lateral, agrupadas por categoría (100% vistas nuevas, cero páginas viejas). */
-const CATEGORIAS: Categoria[] = [
+/**
+ * Navegación lateral directa 1-a-1 (pegada arriba y a la izquierda, sin menús flotantes).
+ * Cada clic navega directamente a su interfaz correspondiente.
+ */
+const SECCIONES_LATERAL: SeccionLateral[] = [
   {
-    id: "jugar", img: "m-jugar", titulo: "Competir", Icon: Swords, testid: "menu-jugar",
+    id: "principal",
+    titulo: "Competir",
     items: [
       { label: "Inicio", to: "/", Icon: HomeIcon, testid: "nav-inicio" },
       { label: "Torneos", to: "/torneos", Icon: Trophy, testid: "nav-torneos" },
@@ -361,22 +350,20 @@ const CATEGORIAS: Categoria[] = [
     ],
   },
   {
-    id: "stats", img: "m-stats", titulo: "Estadísticas", Icon: BarChart3, testid: "menu-stats",
+    id: "perfil-stats",
+    titulo: "Jugador y estadísticas",
     items: [
-      { label: "Resumen general", to: "/resumen", Icon: BarChart3, testid: "nav-resumen" },
-      { label: "Historial de partidas", to: "/perfil/partidas", Icon: History, testid: "nav-partidas" },
+      { label: "Mi perfil", to: "/perfil", Icon: User, testid: "nav-perfil" },
+      { label: "Resumen", to: "/resumen", Icon: BarChart3, testid: "nav-resumen" },
+      { label: "Partidas", to: "/perfil/partidas", Icon: History, testid: "nav-partidas" },
       { label: "Clasificación y logros", to: "/clasificacion", Icon: Medal, testid: "nav-ranking" },
-    ],
-  },
-  {
-    id: "equipo", img: "m-equipo", titulo: "Equipo", Icon: UserPlus, testid: "menu-equipo",
-    items: [
       { label: "Mi equipo", to: "/mi-equipo", Icon: Users, testid: "nav-mi-equipo" },
-      { label: "Gestión de plantilla", to: "/mi-equipo/plantilla", Icon: UserCog, testid: "nav-plantilla" },
+      { label: "Plantilla", to: "/mi-equipo/plantilla", Icon: UserCog, testid: "nav-plantilla" },
     ],
   },
   {
-    id: "comunidad", img: "m-comunidad", titulo: "En vivo y Clips", Icon: Radio, testid: "menu-comunidad",
+    id: "comunidad",
+    titulo: "En vivo y clips",
     items: [
       { label: "En vivo", to: "/en-vivo", Icon: Radio, testid: "nav-en-vivo" },
       { label: "Comunidad", to: "/comunidad", Icon: Users, testid: "nav-comunidad" },
@@ -384,18 +371,15 @@ const CATEGORIAS: Categoria[] = [
     ],
   },
   {
-    id: "market", img: "m-market", titulo: "Recargar", Icon: CreditCard, testid: "menu-market",
+    id: "cuenta",
+    titulo: "Recargas y cuenta",
     items: [
-      { label: "Recargar", to: "/recargar", Icon: CreditCard, testid: "nav-recargar" },
       { label: "Inventario", to: "/inventario", Icon: Gift, testid: "nav-inventario" },
-      { label: "Historial de compras", to: "/transacciones", Icon: Receipt, testid: "nav-transacciones" },
-    ],
-  },
-  {
-    id: "ayuda", titulo: "Perfil y Soporte", Icon: LifeBuoy, testid: "menu-ayuda",
-    items: [
-      { label: "Mi perfil", to: "/perfil", Icon: UserCog, testid: "nav-perfil" },
-      { label: "Cuentas vinculadas", to: "/perfil/cuentas", Icon: Shield, testid: "nav-cuentas" },
+      { label: "Recargar", to: "/recargar", Icon: CreditCard, testid: "nav-recargar" },
+      { label: "Compras", to: "/transacciones", Icon: Receipt, testid: "nav-transacciones" },
+      { label: "VANTS Pro", to: "/membresias", Icon: Crown, testid: "nav-membresias", badge: "PRO" },
+      { label: "Cuentas", to: "/perfil/cuentas", Icon: Link2, testid: "nav-cuentas" },
+      { label: "Configuración", to: "/perfil/ajustes", Icon: Settings, testid: "nav-ajustes" },
       { label: "Soporte", to: "/soporte", Icon: LifeBuoy, testid: "nav-soporte" },
     ],
   },
@@ -426,135 +410,65 @@ function useRutaActiva() {
   const [path] = useLocation();
   return (to: string) =>
     to === "/" ? path === "/"
+      : to === "/perfil" ? path === "/perfil"
+      : to === "/mi-equipo" ? path === "/mi-equipo"
       : to === "/torneos" ? path === "/torneos" || (path.startsWith("/torneos/") && path !== "/torneos/crear")
       : to === "/comunidad" ? path === "/comunidad"
       : path === to || path.startsWith(to + "/");
 }
 
-function ListaCategoria({ c, cerrar }: { c: Categoria; cerrar: () => void }) {
-  const activa = useRutaActiva();
-  if (c.especial === "buscar") return <Buscador enLateral onNavigate={cerrar} />;
-  if (c.especial === "juego") return <SelectorJuego onNavigate={cerrar} />;
-  return (
-    <div className="mw-lista-items">
-      {c.items?.map(({ label, to, Icon, testid, badge, sutil }) => (
-        <Link key={to} href={to} className={"mw-link" + (activa(to) ? " activo" : "")} onClick={cerrar} data-testid={testid}>
-          <Icon size={16} strokeWidth={2} aria-hidden />
-          <span>{label}</span>
-          {badge && <span className={"mw-pill" + (sutil ? " sutil" : "")}>{badge}</span>}
-        </Link>
-      ))}
-    </div>
-  );
-}
-
 /**
- * Menú de la web dentro del panel de iconos de VANTS PC: un icono por categoría
- * (Búsqueda, Juego, Jugar, Estadísticas, Clips, Comunidad, Equipo y Marketplace)
- * que abre sus funciones al lado. En el cajón del móvil se muestran todas en lista.
+ * Menú lateral directo 1-a-1: cada destino es un enlace directo en el panel lateral
+ * sin submenús flotantes desplegables.
  */
 export function MenuCategorias({ modo = "iconos", onNavigate }: { modo?: "iconos" | "lista"; onNavigate?: () => void }) {
-  const [path] = useLocation();
   const activa = useRutaActiva();
   const { liveCount } = useDirectosLive();
-  const [abierta, setAbierta] = useState<string | null>(null);
-  const [pos, setPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
-  const pop = useRef<HTMLDivElement>(null);
-  const botones = useRef<Record<string, HTMLButtonElement | null>>({});
-  const cerrar = () => { setAbierta(null); onNavigate?.(); };
 
-  useEffect(() => setAbierta(null), [path]);
-  useEffect(() => {
-    if (!abierta) return;
-    const fuera = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (pop.current?.contains(t) || botones.current[abierta]?.contains(t)) return;
-      setAbierta(null);
-    };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setAbierta(null); };
-    const recolocar = () => {
-      const r = botones.current[abierta]?.getBoundingClientRect();
-      if (r) setPos({ left: r.right + 10, top: Math.max(70, Math.min(r.top - 8, window.innerHeight - (pop.current?.offsetHeight || 320) - 12)) });
-    };
-    recolocar();
-    const raf = requestAnimationFrame(recolocar);
-    document.addEventListener("mousedown", fuera);
-    document.addEventListener("keydown", esc);
-    window.addEventListener("resize", recolocar);
-    window.addEventListener("scroll", recolocar, true);
-    return () => {
-      cancelAnimationFrame(raf);
-      document.removeEventListener("mousedown", fuera);
-      document.removeEventListener("keydown", esc);
-      window.removeEventListener("resize", recolocar);
-      window.removeEventListener("scroll", recolocar, true);
-    };
-  }, [abierta]);
-
-  if (modo === "lista") {
-    return (
-      <nav className="mw-lista" aria-label="Menú de VANTS">
-        {CATEGORIAS.map((c) => (
-          <section key={c.id} className="mw-lista-sec">
-            {!c.especial && <h3>{c.titulo}</h3>}
-            <ListaCategoria c={c} cerrar={() => onNavigate?.()} />
-          </section>
-        ))}
-      </nav>
-    );
-  }
-
-  const actual = CATEGORIAS.find((c) => c.id === abierta);
   return (
-    <>
-      <span className="vp-nav-sep" aria-hidden="true" />
-      {CATEGORIAS.map((c) => {
-        const enRuta = c.items?.some((i) => activa(i.to) && i.to !== "/") ?? false;
-        return (
-          <button
-            key={c.id}
-            ref={(el) => { botones.current[c.id] = el; }}
-            type="button"
-            className={"vp-nav-btn mw-btn" + (abierta === c.id || enRuta ? " activo" : "")}
-            title={c.titulo}
-            aria-label={c.titulo}
-            aria-expanded={abierta === c.id}
-            aria-haspopup="menu"
-            data-testid={c.testid}
-            onClick={() => setAbierta((a) => (a === c.id ? null : c.id))}
-          >
-            {c.img ? (
-              <span className="mw-ico" style={{ ["--ico" as string]: `url(/iconos-vp/${c.img}.webp)` }} aria-hidden />
-            ) : (
-              <c.Icon size={19} strokeWidth={1.9} aria-hidden />
-            )}
-            {c.id === "comunidad" && liveCount > 0 && <span className="mw-live" title={`${liveCount} en vivo`} aria-hidden />}
-          </button>
-        );
-      })}
-      {actual && createPortal(
-        <div ref={pop} className="mw-pop" style={{ left: pos.left, top: pos.top }} role="menu" aria-label={actual.titulo} data-testid="menu-pop">
-          <div className="mw-pop-tit">{actual.titulo}{actual.id === "comunidad" && liveCount > 0 && <span className="pv-rail-live"><span className="dot-live" aria-hidden />LIVE</span>}</div>
-          <ListaCategoria c={actual} cerrar={cerrar} />
-        </div>,
-        document.body,
-      )}
-    </>
+    <nav className={modo === "lista" ? "mw-lista" : "mw-rail-nav"} aria-label="Menú de VANTS">
+      {SECCIONES_LATERAL.map((sec) => (
+        <section key={sec.id} className="mw-rail-sec">
+          <h3 className="mw-rail-sec-tit">{sec.titulo}</h3>
+          <div className="mw-rail-items">
+            {sec.items.map(({ label, to, Icon, testid, badge, sutil }) => {
+              const on = activa(to);
+              return (
+                <Link
+                  key={to}
+                  href={to}
+                  className={"mw-rail-item" + (on ? " activo" : "")}
+                  aria-current={on ? "page" : undefined}
+                  onClick={() => onNavigate?.()}
+                  data-testid={testid}
+                >
+                  <Icon size={16} strokeWidth={2} aria-hidden className="shrink-0" />
+                  <span className="truncate">{label}</span>
+                  {to === "/en-vivo" && liveCount > 0 && (
+                    <span className="mw-rail-live-pill" title={`${liveCount} en vivo`}>
+                      <span className="dot-live" aria-hidden />
+                      {liveCount}
+                    </span>
+                  )}
+                  {badge && <span className={"mw-pill" + (sutil ? " sutil" : "")}>{badge}</span>}
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+    </nav>
   );
 }
 
-/** Panel de iconos de VANTS PC fuera de la portada: logo para volver al Inicio y el menú por categorías. */
+/** Panel lateral izquierdo fijo, pegado arriba y a la izquierda sin huecos negros, con enlaces 1-a-1. */
 function RailWeb({ abierto }: { abierto: boolean }) {
   if (!abierto) return null;
   return (
     <aside className="pv-rail-iconos" aria-label="Navegación lateral" data-testid="sidebar-nav">
-      <nav className="vp-nav ri">
-        <Link href="/" className="vp-logo" aria-label="Volver al inicio" title="Inicio">
-          <svg viewBox="0 0 24 24"><path d="M2 4l9 12h5L4 4zM22 4l-8 10h5l3-4z" /></svg>
-        </Link>
-        <div className="vp-nav-iconos"><MenuCategorias /></div>
-        <div className="vp-nav-pie" />
-      </nav>
+      <div className="vp-nav-docked">
+        <MenuCategorias modo="iconos" />
+      </div>
     </aside>
   );
 }

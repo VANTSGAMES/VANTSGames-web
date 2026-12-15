@@ -114,41 +114,55 @@ export function TarjetaClip({ c, onBorrar }: { c: Clip; onBorrar?: (c: Clip) => 
   const mediaOverlay = (
     <>
       {c.miniatura ? (
-        <img src={c.miniatura} alt={c.titulo || "Clip"} className="v5-clip-thumb-img" loading="lazy" />
+        <img
+          src={c.miniatura}
+          alt={c.titulo || "Clip"}
+          className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+          loading="lazy"
+        />
       ) : (
-        <div className="v5-clip-thumb-empty">
+        <div className="absolute inset-0 grid place-items-center bg-[#0d0d12]">
           <img src={pub(VANTS_LOGO_PNG)} alt="" width={40} height={40} style={{ width: 40, height: 40, objectFit: "contain", opacity: 0.72 }} />
         </div>
       )}
-      <div className="v5-clip-thumb-scrim" aria-hidden="true" />
-      <span className="v5-clip-dur-pill">
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{ background: "linear-gradient(180deg, rgba(10,10,12,0.12) 0%, rgba(10,10,12,0.18) 55%, rgba(10,10,12,0.84) 100%)" }}
+        aria-hidden="true"
+      />
+      <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-sm border border-white/10 text-[10.5px] font-bold text-white num">
         <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-        <span className="num">{durTxt || "Clip"}</span>
+        {durTxt || "Clip"}
       </span>
-      <span className="v5-clip-hot-pill">
-        <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M13.5 2s.5 3.5-2 6c-2.5 2.5-4.5 4.2-4.5 7.5A5.5 5.5 0 0012.5 21a5.5 5.5 0 005.5-5.5c0-3.5-2.5-5.8-3-8.5 0 0-.5 2-2 2.5.5-2.5 1.5-4.5.5-7.5z" />
-        </svg>
-        <span className="num">{c.vistas != null ? formatNumCompact(c.vistas) : origenTxt}</span>
+      <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-sm border border-[#ff0d2e]/35 text-[10.5px] font-bold text-[#ff6b7d] num">
+        {c.vistas != null ? `${formatNumCompact(c.vistas)} vistas` : origenTxt}
       </span>
-      <span className="v5-clip-play-btn" aria-hidden="true">
+      <span
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full grid place-items-center bg-[#ff0d2e]/90 text-white shadow-[0_0_24px_rgba(255,13,46,0.55)] transition-transform duration-200 group-hover:scale-110"
+        aria-hidden="true"
+      >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
       </span>
       {gameTxt && (
-        <span className="v5-clip-game-pill">{gameTxt.toUpperCase()}</span>
+        <span className="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-sm border border-white/10 text-[10px] font-extrabold uppercase tracking-wider text-white/90">
+          {gameTxt}
+        </span>
       )}
     </>
   );
 
   return (
-    <figure className="v5-clip-card" data-testid={"clip-" + c.id}>
-      <div className="v5-clip-thumb">
+    <figure
+      className="group rounded-2xl overflow-hidden border border-white/[0.08] bg-[#111114] hover:border-[#ff0d2e]/45 transition-all flex flex-col m-0"
+      data-testid={"clip-" + c.id}
+    >
+      <div className="relative aspect-video bg-black overflow-hidden">
         {ver && c.video ? (
           <VideoClip src={c.video} poster={c.miniatura} />
         ) : ver && c.embed ? (
           <iframe src={c.embed} title={c.titulo || "Clip"} className="absolute inset-0 w-full h-full" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen />
         ) : reproducible ? (
-          <button type="button" className="absolute inset-0 w-full h-full text-left" onClick={() => setVer(true)} aria-label={"Reproducir " + (c.titulo || "clip")}>
+          <button type="button" className="absolute inset-0 w-full h-full text-left cursor-pointer" onClick={() => setVer(true)} aria-label={"Reproducir " + (c.titulo || "clip")}>
             {mediaOverlay}
           </button>
         ) : (
@@ -158,33 +172,35 @@ export function TarjetaClip({ c, onBorrar }: { c: Clip; onBorrar?: (c: Clip) => 
         )}
       </div>
 
-      <figcaption className="v5-clip-body">
+      <figcaption className="p-4 flex flex-col gap-2.5 flex-1">
         <div className="flex items-start justify-between gap-2">
-          <strong className="v5-clip-title line-clamp-2">{c.titulo || "Clip VANTS"}</strong>
-          {c.publico === false && <span className="tag shrink-0">Privado</span>}
+          <strong className="text-sm font-bold text-white leading-snug line-clamp-2">{c.titulo || "Clip VANTS"}</strong>
+          {c.publico === false && (
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-white/10 text-white/75 shrink-0">Privado</span>
+          )}
         </div>
 
-        <div className="v5-clip-meta-row">
+        <div className="flex items-center justify-between gap-2 mt-auto pt-1">
           <span className="flex items-center gap-2 min-w-0">
-            <span className="v5-clip-av">
-              <img src={pub(VANTS_LOGO_PNG)} alt="" width={14} height={14} style={{ width: 14, height: 14, objectFit: "contain" }} />
+            <span className="w-6 h-6 rounded-full grid place-items-center bg-white/[0.06] border border-white/10 shrink-0">
+              <img src={pub(VANTS_LOGO_PNG)} alt="" width={13} height={13} style={{ width: 13, height: 13, objectFit: "contain" }} />
             </span>
-            <span className="truncate font-semibold text-xs text-white/90">{c.autor || "Jugador VANTS"}</span>
+            <span className="truncate font-semibold text-xs text-white/85">{c.autor || "Jugador VANTS"}</span>
           </span>
-          <span className="text-[11px] muted shrink-0 num">{hace(c.creado)}</span>
+          <span className="text-[11px] text-white/45 shrink-0 num">{hace(c.creado)}</span>
         </div>
 
         {onBorrar && (c.origen === "vants" || c.origen === "subido") && (
-          <div className="pt-2 mt-1 border-t border-white/5 grid gap-2">
+          <div className="pt-2.5 mt-1 border-t border-white/[0.07] grid gap-2">
             <CambiarJuego c={c} />
             <div className="flex gap-3 items-center flex-wrap">
               {c.origen !== "subido" && (
-                <a href={c.url} target="_blank" rel="noopener noreferrer" className="link-arrow text-xs">
+                <a href={c.url} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-[#ff4d63] hover:underline">
                   Abrir en {PLAT[c.plataforma] || "origen"} ↗
                 </a>
               )}
               {c.kv && <BotonYoutube c={c} />}
-              <button type="button" className="text-xs underline muted ml-auto" onClick={() => onBorrar(c)} data-testid={"borrar-clip-" + c.id}>
+              <button type="button" className="text-xs text-white/55 hover:text-[#ff4d63] underline ml-auto cursor-pointer" onClick={() => onBorrar(c)} data-testid={"borrar-clip-" + c.id}>
                 Quitar
               </button>
             </div>
@@ -205,23 +221,46 @@ const PASOS: [string, string, string][] = [
 
 export function GuiaLauncher() {
   return (
-    <section className="panel overflow-hidden rounded-2xl" data-testid="guia-launcher">
-      <div className="grid lg:grid-cols-[1.1fr_1fr]">
-        <div className="panel-pad grid gap-5 content-start" style={{ background: "linear-gradient(135deg, rgba(255,13,46,.14), transparent 60%)" }}>
-          <div className="eyebrow">Publicar clips</div>
-          <h2 className="d-2">Tus clips se suben desde <span style={{ color: "var(--rojo)" }}>VANTS PC</span></h2>
-          <p className="lead">Graba, sube y comparte sin salir del juego. Aquí solo se muestran vídeos reales subidos a VANTS.</p>
-          <div className="flex gap-3 flex-wrap">
-            <Link href="/clipper" className="btn btn-rojo" data-testid="guia-descargar-pc">Descargar VANTS PC + Clipper</Link>
-            <Link href="/clips/biblioteca" className="btn btn-ghost">Ver mi biblioteca</Link>
+    <section
+      className="rounded-2xl overflow-hidden border border-white/[0.08] bg-[#111114]"
+      data-testid="guia-launcher"
+    >
+      <div className="grid lg:grid-cols-[1.05fr_1fr]">
+        <div
+          className="p-6 sm:p-7 grid gap-4 content-center"
+          style={{ background: "radial-gradient(85% 95% at 15% 15%, rgba(255,13,46,0.18), transparent 65%)" }}
+        >
+          <span className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#ff4d63]">
+            PUBLICAR CLIPS · VANTS PC
+          </span>
+          <h2 className="d-2 m-0">
+            Sube tus jugadas desde <span className="text-[#ff0d2e]">VANTS PC</span>
+          </h2>
+          <p className="text-sm text-white/65 m-0 leading-relaxed">
+            Graba con F8 sin afectar FPS y publica tus mejores jugadas directo en la vitrina de la comunidad y tu perfil público.
+          </p>
+          <div className="flex gap-3 flex-wrap pt-1">
+            <Link
+              href="/perfil/ajustes"
+              className="px-4 py-2.5 rounded-lg bg-[#ff0d2e] text-white text-xs font-extrabold uppercase tracking-wider hover:brightness-110 transition-all"
+              data-testid="guia-descargar-pc"
+            >
+              Configurar canales
+            </Link>
+            <Link
+              href="/clips/biblioteca"
+              className="px-4 py-2.5 rounded-lg bg-white/[0.05] border border-white/10 text-white text-xs font-bold hover:bg-white/[0.09] transition-colors"
+            >
+              Ver mi biblioteca
+            </Link>
           </div>
         </div>
-        <ol className="grid sm:grid-cols-2 gap-px" style={{ background: "var(--linea-suave)" }}>
+        <ol className="grid sm:grid-cols-2 gap-3 p-5 sm:p-6 bg-[#0d0d11] border-t lg:border-t-0 lg:border-l border-white/[0.07] list-none m-0">
           {PASOS.map(([n, t, d]) => (
-            <li key={n} className="panel-pad grid gap-2 content-start" style={{ background: "var(--grafito-1)" }}>
-              <span className="num text-xs" style={{ color: "var(--rojo)" }}>{n}</span>
-              <strong className="d-3">{t}</strong>
-              <span className="small muted">{d}</span>
+            <li key={n} className="rounded-xl border border-white/[0.06] bg-[#141419] p-4 grid gap-1.5 content-start">
+              <span className="num text-[11px] font-extrabold text-[#ff4d63]">{n}</span>
+              <strong className="text-sm font-bold text-white">{t}</strong>
+              <span className="text-xs text-white/60 leading-relaxed">{d}</span>
             </li>
           ))}
         </ol>
@@ -233,20 +272,36 @@ export function GuiaLauncher() {
 /** Banner inferior para invitar a creadores a subir clips desde VANTS PC. */
 export function BannerCreadorClips() {
   return (
-    <div className="v5-clip-creator-banner" data-testid="banner-creador-clips">
+    <div
+      className="rounded-2xl border border-white/[0.08] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4"
+      style={{
+        background: "linear-gradient(120deg, #131318 0%, #190d12 100%)",
+      }}
+      data-testid="banner-creador-clips"
+    >
       <div className="flex items-center gap-4 min-w-0">
-        <span className="v5-pat-idea-ico" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="var(--rojo)">
+        <span
+          className="w-11 h-11 rounded-xl grid place-items-center bg-[#ff0d2e]/15 border border-[#ff0d2e]/35 text-[#ff4d63] shrink-0"
+          aria-hidden="true"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
             <path d="M3 17L5 7l5 5 2-6 2 6 5-5 2 10H3zm1 2h16v2H4v-2z" />
           </svg>
         </span>
         <div className="min-w-0">
-          <h3 className="v5-soc-bento-title" style={{ fontSize: "1.15rem" }}>¿QUIERES SER CREADOR DE CONTENIDO?</h3>
-          <p className="text-xs muted">Comparte tus clips en VANTS con VANTS PC + Clipper y haz crecer tu comunidad.</p>
+          <h3 className="text-base font-extrabold tracking-wide uppercase text-white m-0">
+            ¿QUIERES DESTACAR COMO CREADOR?
+          </h3>
+          <p className="text-xs text-white/60 m-0 mt-0.5">
+            Conecta tu canal de YouTube, Twitch o Kick y haz crecer tu comunidad con VANTS Creator.
+          </p>
         </div>
       </div>
-      <Link href="/clipper" className="v5-soc-outline-btn shrink-0">
-        <span>Únete ahora</span>
+      <Link
+        href="/membresias"
+        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#ff0d2e] text-white text-xs font-extrabold uppercase tracking-wider hover:brightness-110 transition-all shrink-0"
+      >
+        <span>Ver VANTS Creator</span>
         <span aria-hidden="true">→</span>
       </Link>
     </div>
@@ -257,7 +312,7 @@ export function BannerCreadorClips() {
 type Mios = { clips: Clip[]; subidos: Clip[]; twitch: Clip[]; kick?: Clip[]; canal_twitch: string | null; canal_kick: string | null; error_twitch: string | null };
 
 function Rejilla({ xs, onBorrar }: { xs: Clip[]; onBorrar?: (c: Clip) => void }) {
-  return <div className="v5-clips-grid">{xs.map((c) => <TarjetaClip key={c.id} c={c} onBorrar={onBorrar} />)}</div>;
+  return <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{xs.map((c) => <TarjetaClip key={c.id} c={c} onBorrar={onBorrar} />)}</div>;
 }
 
 export function MiBiblioteca({ mostrarComunidad = false }: { mostrarComunidad?: boolean }) {
@@ -327,95 +382,67 @@ export function MiBiblioteca({ mostrarComunidad = false }: { mostrarComunidad?: 
   const cargando = mostrarComunidad ? q.isLoading && comQ.isLoading : q.isLoading;
 
   return (
-    <div id="explora-clips" className="grid gap-8" data-testid="mi-biblioteca">
-      {/* ESTADÍSTICAS DE CLIPS */}
-      <div className="grid gap-3">
-        <div className="v5-pat-sec-head" style={{ marginBottom: 0 }}>
-          <span className="v5-pat-bar" aria-hidden="true" />
-          <h2 className="v5-pat-sec-title" style={{ fontSize: "1.15rem" }}>ESTADÍSTICAS DE CLIPS</h2>
+    <div id="explora-clips" className="grid gap-6" data-testid="mi-biblioteca">
+      {/* KPIs modernos de Clips */}
+      <dl className="grid gap-4 sm:grid-cols-3 m-0" data-testid="clips-resumen">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#111114] p-4 flex items-center gap-3.5">
+          <span className="w-10 h-10 rounded-xl grid place-items-center bg-[#ff0d2e]/15 border border-[#ff0d2e]/35 text-[#ff4d63] shrink-0" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+          </span>
+          <div>
+            <dd className="text-xl font-extrabold text-white num m-0">{formatNumCompact(fuente.length)}</dd>
+            <dt className="text-xs text-white/55">Clips publicados</dt>
+          </div>
         </div>
-        <dl className="v5-tkpi-grid" data-testid="clips-resumen">
-          <div className="v5-tkpi-card">
-            <span className="v5-tkpi-ico rojo" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-            </span>
-            <div>
-              <dd className="v5-tkpi-num num">{formatNumCompact(fuente.length)}</dd>
-              <dt className="v5-tkpi-lbl">Clips publicados</dt>
-            </div>
+        <div className="rounded-2xl border border-white/[0.08] bg-[#111114] p-4 flex items-center gap-3.5">
+          <span className="w-10 h-10 rounded-xl grid place-items-center bg-[#ff0d2e]/15 border border-[#ff0d2e]/35 text-[#ff4d63] shrink-0" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </span>
+          <div>
+            <dd className="text-xl font-extrabold text-white num m-0">{formatNumCompact(totalVistas)}</dd>
+            <dt className="text-xs text-white/55">Reproducciones totales</dt>
           </div>
-          <div className="v5-tkpi-card">
-            <span className="v5-tkpi-ico rojo" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-            </span>
-            <div>
-              <dd className="v5-tkpi-num num">{formatNumCompact(totalVistas)}</dd>
-              <dt className="v5-tkpi-lbl">Reproducciones totales</dt>
-            </div>
+        </div>
+        <div className="rounded-2xl border border-white/[0.08] bg-[#111114] p-4 flex items-center gap-3.5">
+          <span className="w-10 h-10 rounded-xl grid place-items-center bg-[#14f1c9]/12 border border-[#14f1c9]/30 text-[#14f1c9] shrink-0" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+            </svg>
+          </span>
+          <div>
+            <dd className="text-xl font-extrabold text-white num m-0">{formatNumCompact(mostrarComunidad ? publicos : delLauncher)}</dd>
+            <dt className="text-xs text-white/55">{mostrarComunidad ? "Clips públicos" : "Desde VANTS PC"}</dt>
           </div>
-          <div className="v5-tkpi-card">
-            <span className="v5-tkpi-ico rojo" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-              </svg>
-            </span>
-            <div>
-              <dd className="v5-tkpi-num num">{formatNumCompact(mostrarComunidad ? publicos : delLauncher)}</dd>
-              <dt className="v5-tkpi-lbl">{mostrarComunidad ? "Clips públicos" : "Desde VANTS PC"}</dt>
-            </div>
-          </div>
-        </dl>
-      </div>
+        </div>
+      </dl>
 
       {/* EXPLORA CLIPS */}
-      <section className="grid gap-4" data-testid="mis-clips">
-        <div className="v5-pat-sec-head" style={{ marginBottom: 0 }}>
-          <span className="v5-pat-bar" aria-hidden="true" />
-          <h2 className="v5-pat-sec-title" style={{ fontSize: "1.15rem" }}>
-            {mostrarComunidad ? "EXPLORA CLIPS" : "MI BIBLIOTECA DE CLIPS"}
-          </h2>
-        </div>
-
-        <div className="v5-clip-toolbar">
-          <div className="flex gap-1.5 flex-wrap" role="group" aria-label="Filtrar por juego">
-            {filtros.map((j) => {
-              const count = conteosPorJuego[j.v] ?? 0;
-              return (
-                <button
-                  key={j.v || "todos"}
-                  type="button"
-                  className={"v5-mem-pill" + (filtro === j.v ? " activo" : "")}
-                  aria-pressed={filtro === j.v}
-                  onClick={() => setFiltro(j.v)}
-                  data-testid={"biblioteca-juego-" + (j.v || "todos")}
-                >
-                  {j.v ? j.l.toUpperCase() : "TODOS"} ({count})
-                </button>
-              );
-            })}
+      <section className="rounded-2xl border border-white/[0.08] bg-[#111114] p-5 sm:p-6 grid gap-5" data-testid="mis-clips">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span className="text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[#ff4d63]">
+              GALERÍA DE HIGHLIGHTS
+            </span>
+            <h2 className="d-3 m-0 mt-0.5">
+              {mostrarComunidad ? "Explora clips de la comunidad" : "Mi biblioteca de clips"}
+            </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="v5-mem-search-wrap" style={{ minWidth: 200 }}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
-              </svg>
-              <input
-                type="search"
-                className="v5-mem-search"
-                placeholder="Buscar clips…"
-                aria-label="Buscar clips"
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-                data-testid="input-buscar-clips"
-              />
-            </div>
+            <input
+              type="search"
+              className="h-9 px-3 rounded-lg bg-[#0d0d11] border border-white/10 text-xs text-white placeholder:text-white/40 focus:border-[#ff0d2e] outline-none min-w-[190px]"
+              placeholder="Buscar clips o autor…"
+              aria-label="Buscar clips"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              data-testid="input-buscar-clips"
+            />
             <select
-              className="input h-10 w-auto"
+              className="h-9 px-3 rounded-lg bg-[#0d0d11] border border-white/10 text-xs text-white focus:border-[#ff0d2e] outline-none"
               aria-label="Ordenar clips"
               value={orden}
               onChange={(e) => setOrden(e.target.value as "recientes" | "vistas" | "nombre")}
@@ -425,6 +452,30 @@ export function MiBiblioteca({ mostrarComunidad = false }: { mostrarComunidad?: 
               <option value="nombre">Nombre A-Z</option>
             </select>
           </div>
+        </div>
+
+        <div className="flex gap-1.5 flex-wrap" role="group" aria-label="Filtrar por juego">
+          {filtros.map((j) => {
+            const count = conteosPorJuego[j.v] ?? 0;
+            const active = filtro === j.v;
+            return (
+              <button
+                key={j.v || "todos"}
+                type="button"
+                className={
+                  "px-3 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wider border transition-colors cursor-pointer " +
+                  (active
+                    ? "bg-[#ff0d2e] border-[#ff0d2e] text-white"
+                    : "bg-white/[0.03] border-white/[0.08] text-white/65 hover:text-white hover:border-white/20")
+                }
+                aria-pressed={active}
+                onClick={() => setFiltro(j.v)}
+                data-testid={"biblioteca-juego-" + (j.v || "todos")}
+              >
+                {j.v ? j.l : "Todos"} ({count})
+              </button>
+            );
+          })}
         </div>
 
         {cargando ? (
@@ -442,7 +493,7 @@ export function MiBiblioteca({ mostrarComunidad = false }: { mostrarComunidad?: 
                   Limpiar filtros
                 </button>
               ) : (
-                <Link href="/clipper" className="btn btn-sm btn-rojo">Descargar VANTS PC</Link>
+                <Link href="/clips/publicar" className="btn btn-sm btn-rojo">Cómo subir clips</Link>
               )
             }
           />
@@ -476,9 +527,8 @@ export function ClipsComunidad({ juego, mostrarVacio = false }: { juego?: string
   }
   return (
     <section className="grid gap-4 mb-10" data-testid="clips-comunidad">
-      <div className="v5-pat-sec-head" style={{ marginBottom: 0 }}>
-        <span className="v5-pat-bar" aria-hidden="true" />
-        <h2 className="v5-pat-sec-title" style={{ fontSize: "1.15rem" }}>CLIPS DE LA COMUNIDAD VANTS</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="d-3 m-0">Clips de la comunidad VANTS</h2>
       </div>
       <Rejilla xs={cs} />
     </section>
