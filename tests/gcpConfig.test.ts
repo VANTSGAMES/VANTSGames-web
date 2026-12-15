@@ -27,7 +27,7 @@ test("GCP project defaults point to semiotic-ion-508913-r1 and project number 23
 test("Cloudflare Workers origins default to the official vants.cc domain", () => {
   assert.equal(DEFAULT_SITE_URL, "https://vants.cc");
   assert.equal(DEFAULT_INT_ORIGIN, "https://vants.cc/int");
-  assert.equal(DEFAULT_FN_ORIGIN, "https://fn.vants.cc");
+  assert.equal(DEFAULT_FN_ORIGIN, "https://vants.cc");
   assert.equal(resolveIntegrationsOrigin("https://int.vants.cc///"), "https://int.vants.cc");
   assert.equal(resolveIntegrationsOrigin(undefined), "https://vants.cc/int");
 });

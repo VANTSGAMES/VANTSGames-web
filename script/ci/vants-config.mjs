@@ -22,7 +22,7 @@ import { pathToFileURL } from "node:url";
 
 /** Traduce los bindings del Settings API de Cloudflare a bloques de wrangler.json. */
 export function mapearBindings(bindings) {
-  const vars = {}, d1 = [], colas = [], dos = [], workflows = [], servicios = [], otros = [];
+  const vars = {}, d1 = [], kvs = [], colas = [], dos = [], workflows = [], servicios = [], otros = [];
   for (const b of bindings || []) {
     switch (b.type) {
       case "plain_text":
@@ -33,6 +33,9 @@ export function mapearBindings(bindings) {
         break;
       case "d1":
         d1.push({ binding: b.name, database_id: b.database_id || b.id });
+        break;
+      case "kv_namespace":
+        kvs.push({ binding: b.name, id: b.namespace_id || b.id });
         break;
       case "service":
         servicios.push({
@@ -70,13 +73,13 @@ export function mapearBindings(bindings) {
     }
   }
   if (otros.length) throw new Error("Bindings no soportados, se aborta: " + otros.join(", "));
-  return { vars, d1, colas, dos, workflows, servicios };
+  return { vars, d1, kvs, colas, dos, workflows, servicios };
 }
 
 /** Construye el objeto wrangler.json completo a partir de settings + versión desplegada. */
 export function construirConfig(set, ver, dir, env = process.env) {
   const a = ver.resources.script_runtime.assets || {};
-  const { vars, d1, colas, dos, workflows, servicios } = mapearBindings(set.bindings);
+  const { vars, d1, kvs, colas, dos, workflows, servicios } = mapearBindings(set.bindings);
   const cfg = {
     name: "vants",
     main: "src/worker.js",
@@ -106,24 +109,37 @@ export function construirConfig(set, ver, dir, env = process.env) {
       issue_detection: { enabled: true },
     },
   };
+  if (kvs.length) cfg.kv_namespaces = kvs;
   if (servicios.length) cfg.services = servicios;
   if (colas.length) cfg.queues = { producers: colas };
   if (dos.length) cfg.durable_objects = { bindings: dos };
   if (workflows.length) cfg.workflows = workflows;
-  // Puerta de escape operativa: p. ej. services adicionales, exports (DO), queues.consumers, migrations.
+  // Puerta de escape operativa: p. ej. services adicionales, kv_namespaces, remove_services, exports (DO), queues.consumers, migrations.
   const extra = env.WRANGLER_EXTRA ? JSON.parse(env.WRANGLER_EXTRA) : null;
   if (extra) {
-    if (Array.isArray(extra.services)) {
+    const rest = { ...extra };
+    if (Array.isArray(rest.remove_services)) {
+      const quitar = new Set(rest.remove_services);
+      cfg.services = (cfg.services || []).filter((s) => !quitar.has(s.binding));
+      delete rest.remove_services;
+    }
+    if (Array.isArray(rest.services)) {
       const merged = [...(cfg.services || [])];
-      for (const s of extra.services) {
+      for (const s of rest.services) {
         if (!merged.some((x) => x.binding === s.binding)) merged.push(s);
       }
       cfg.services = merged;
-      const { services: _omit, ...rest } = extra;
-      aplicarResto(cfg, rest);
-    } else {
-      aplicarResto(cfg, extra);
+      delete rest.services;
     }
+    if (Array.isArray(rest.kv_namespaces)) {
+      const mergedKv = [...(cfg.kv_namespaces || [])];
+      for (const k of rest.kv_namespaces) {
+        if (!mergedKv.some((x) => x.binding === k.binding)) mergedKv.push(k);
+      }
+      cfg.kv_namespaces = mergedKv;
+      delete rest.kv_namespaces;
+    }
+    aplicarResto(cfg, rest);
   }
   return cfg;
 }

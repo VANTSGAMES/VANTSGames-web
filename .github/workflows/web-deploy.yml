@@ -14,6 +14,7 @@ on:
       - "package.json"
       - "bun.lock"
       - "vite.config.ts"
+      - "script/ci/parchear-absorber-servicios.mjs"
       - "script/ci/parchear-auth-dual.mjs"
       - "script/ci/parchear-dominio-oficial.mjs"
       - "script/ci/parchear-rutas-unicas.mjs"
@@ -50,7 +51,7 @@ jobs:
           VITE_ROUTER: history
           VITE_AUTH_ENABLED: "1"
           VITE_ASSET_ORIGIN: ""
-          VITE_FN_ORIGIN: https://fn.vants.cc
+          VITE_FN_ORIGIN: https://vants.cc
           VITE_INT_ORIGIN: https://vants.cc/int
           VITE_SITE_URL: https://vants.cc
           VITE_GOOGLE_CLOUD_PROJECT_ID: semiotic-ion-508913-r1
@@ -89,9 +90,9 @@ jobs:
             if(!n) { console.error("worker.js no encontrado"); process.exit(1); }'
           node --input-type=module --check < src/worker.js
           grep -q "export" src/worker.js
-          CRONS=$(cat crons.json) WRANGLER_EXTRA='{"workers_dev":false,"services":[{"binding":"VANTS_INT","service":"vants-integraciones"},{"binding":"TORNEOS_REALTIME","service":"vants-recursos"},{"binding":"VANTS_BUS","service":"vants-bus"},{"binding":"VANTS_BOT","service":"vantsbot"},{"binding":"VANTS_FN","service":"vants-functions"},{"binding":"VANTS_CLIPS","service":"vants-clipper-cloud"},{"binding":"VANTS_AI","service":"vants-ai"}],"vars":{"VANTS_BUS_URL":"https://bus.vants.cc","VANTS_BOT_URL":"https://bot.vants.cc"}}' node ../script/ci/vants-config.mjs settings.json version.json ../dist-web > wrangler.json
-          jq '{name, compatibility_date, vars: (.vars|keys), d1_databases, services, assets: (.assets|del(.directory)), triggers}' wrangler.json
-          jq -r '[.result.bindings[].name, "VANTS_INT", "TORNEOS_REALTIME", "VANTS_BUS", "VANTS_BOT", "VANTS_FN", "VANTS_CLIPS", "VANTS_AI", "VANTS_INTERNAL_SECRET"] | unique | sort | join(",")' settings.json > bindings-antes.txt
+          CRONS=$(cat crons.json) WRANGLER_EXTRA='{"workers_dev":false,"remove_services":["VANTS_CLIPS","VANTS_AI"],"services":[{"binding":"VANTS_INT","service":"vants-integraciones"},{"binding":"TORNEOS_REALTIME","service":"vants-recursos"},{"binding":"VANTS_BUS","service":"vants-bus"},{"binding":"VANTS_BOT","service":"vantsbot"},{"binding":"VANTS_FN","service":"vants-functions"},{"binding":"VANTS_GATEWAY","service":"vants-ai-gateway"}],"kv_namespaces":[{"binding":"CLIPS_KV","id":"41ab2fde4424430c9702509ed3b4236f"}],"vars":{"VANTS_BUS_URL":"https://bus.vants.cc","VANTS_BOT_URL":"https://bot.vants.cc"}}' node ../script/ci/vants-config.mjs settings.json version.json ../dist-web > wrangler.json
+          jq '{name, compatibility_date, vars: (.vars|keys), d1_databases, kv_namespaces, services, assets: (.assets|del(.directory)), triggers}' wrangler.json
+          jq -r '(([.result.bindings[].name] - ["VANTS_CLIPS", "VANTS_AI"]) + ["VANTS_INT", "TORNEOS_REALTIME", "VANTS_BUS", "VANTS_BOT", "VANTS_FN", "VANTS_GATEWAY", "CLIPS_KV", "VANTS_INTERNAL_SECRET"]) | unique | sort | join(",")' settings.json > bindings-antes.txt
           echo "bindings esperados: $(cat bindings-antes.txt)"; echo "version anterior: $V"
 
       - name: Parche CSP + VANTS Identity dual + cumplimiento Riot Games
@@ -143,6 +144,7 @@ jobs:
           node ../script/ci/parchear-auth-dual.mjs --vants src/worker.js
           node ../script/ci/parchear-dominio-oficial.mjs src/worker.js
           node ../script/ci/parchear-rutas-unicas.mjs src/worker.js
+          node ../script/ci/parchear-absorber-servicios.mjs src/worker.js
           node --test ../tests/seoRutas.test.mjs
           node ../script/ci/parchear-seo-rutas.mjs src/worker.js
           node --input-type=module --check < src/worker.js
@@ -160,6 +162,7 @@ jobs:
           grep -c "VANTS_SENTINEL_AC_GATE_V1" src/worker.js
           grep -c "VANTS_DOMINIO_OFICIAL_V1" src/worker.js
           grep -c "VANTS_RUTAS_UNICAS_V1" src/worker.js
+          grep -c "VANTS_ABSORB_CLIPPER_AI_V1" src/worker.js
           grep -c "VANTS_SEO_RUTAS_V1:inicio" src/worker.js
           grep -c "https://unpkg.com https://www.googletagmanager.com" src/worker.js
           ! grep -qiE "api\.henrikdev|HENRIKDEV_API_KEY|valorantesports\.com|parseGprHtml|handleGpr|esportsCache|gprCache|valoCacheMod|/api/valorant/rango|/api/valorant/esports|/api/gpr" src/worker.js
@@ -224,12 +227,13 @@ jobs:
           c=$(curl -s -A ci -o /dev/null -w '%{http_code}' $U/insignias/socio.png); [ "$c" = 200 ] || { echo "/insignias/socio.png -> $c"; ok=0; }
           c=$(curl -s -A ci -o /dev/null -w '%{http_code}' $U/perfil/cuentas); [ "$c" = 200 ] || { echo "/perfil/cuentas -> $c"; ok=0; }
           c=$(curl -s -A ci -o acc.json -w '%{http_code}' $U/api/account/perfil); [ "$c" = 401 ] && jq -e '.error == "sin_sesion"' acc.json >/dev/null || { echo "/api/account/perfil (sin sesión) -> $c"; ok=0; }
-          # Un solo dominio: /int, /fn y /clipper llegan a sus Workers desde vants.cc.
+          # Un solo dominio: /int, /fn, /clipper (integrado), /bot y /ai (integrado) desde vants.cc.
           c=$(curl -s -A ci -o /dev/null -w '%{http_code}' $U/int/salud); [ "$c" = 200 ] || { echo "/int/salud -> $c"; ok=0; }
           c=$(curl -s -A ci -o fnl.json -w '%{http_code}' $U/fn/linker/); [ "$c" = 200 ] && jq -e '.plataformas' fnl.json >/dev/null || { echo "/fn/linker/ -> $c"; ok=0; }
-          c=$(curl -s -A ci -o /dev/null -w '%{http_code}' $U/clipper/salud); [ "$c" = 200 ] || { echo "/clipper/salud -> $c"; ok=0; }
+          c=$(curl -s -A ci -o clip.json -w '%{http_code}' $U/clipper/salud); [ "$c" = 200 ] && jq -e '.ok == true and .modo == "integrado" and .kv == true' clip.json >/dev/null || { echo "/clipper/salud -> $c"; ok=0; }
           c=$(curl -s -A ci -o bot.json -w '%{http_code}' $U/bot/salud); [ "$c" = 200 ] || { echo "/bot/salud -> $c"; ok=0; }
           c=$(curl -s -A ci -o /dev/null -w '%{http_code} %{redirect_url}' $U/ai); [ "$c" = "301 https://vants.cc/ai/" ] || { echo "/ai -> $c"; ok=0; }
+          c=$(curl -s -A ci -o aih.json -w '%{http_code}' $U/ai/healthz); [ "$c" = 200 ] && jq -e '.ok == true and .modo == "integrado" and .gatewayBound == true' aih.json >/dev/null || { echo "/ai/healthz -> $c"; ok=0; }
           # Google Analytics (Google tag gateway en /lxic): solo aviso, no revierte el despliegue si Google falla.
           g=$(curl -s -A ci "$U/lxic/healthy"); [ "$g" = ok ] && echo "/lxic/healthy ok" || echo "::warning::/lxic/healthy -> ${g:0:80}"
           if [ $ok = 1 ]; then

@@ -13,8 +13,7 @@ export const ASSET_ORIGIN: string =
   (import.meta.env.VITE_ASSET_ORIGIN as string | undefined) ?? "https://vants.cc";
 
 /**
- * Las funciones (/fn/*) se sirven desde vants.cc/fn/* (mismo dominio). Solo el pago de Stripe
- * (/fn/stripe-*) sigue yendo a vants-functions por su origen de siempre, sin cambios.
+ * Todas las funciones (/fn/*, incluidos linker y Stripe) se sirven desde el dominio oficial vants.cc/fn/*.
  */
 const FN_ORIGIN: string = (import.meta.env.VITE_FN_ORIGIN as string | undefined) || "";
 

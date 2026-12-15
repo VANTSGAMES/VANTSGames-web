@@ -12,9 +12,9 @@ export const DEFAULT_GOOGLE_OAUTH_CLIENT_ID =
   "238603325169-k1kv9sd18gj09skun2570etpdnnkqj5b.apps.googleusercontent.com";
 
 export const DEFAULT_SITE_URL = "https://vants.cc";
-/** Integraciones se sirven desde el dominio oficial: vants.cc/int/* (antes int.vants.cc). */
+/** Integraciones y funciones se sirven desde el dominio oficial único: vants.cc/int/* y vants.cc/fn/*. */
 export const DEFAULT_INT_ORIGIN = "https://vants.cc/int";
-export const DEFAULT_FN_ORIGIN = "https://fn.vants.cc";
+export const DEFAULT_FN_ORIGIN = "https://vants.cc";
 
 const COMMUNITY_WORKER_ROUTE_RE =
   /^\/api\/community\/(events|lfg|forum|missions|voting|polls|pickem)(\/|\?|$)/;
