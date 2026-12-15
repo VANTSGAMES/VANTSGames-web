@@ -1,5 +1,5 @@
 /* Cabecera de /torneos (diseño «Matches & Tournaments»). */
-.th { --th-rojo: #ff4655; --th-cian: #2ee6d6; --th-morado: #8b6cff; padding-top: 28px; padding-bottom: 28px; }
+.th { --th-rojo: #ff4655; --th-cian: #2ee6d6; --th-morado: #8b6cff; padding-top: 10px; padding-bottom: 28px; }
 .th-secciones { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); width: fit-content; max-width: 100%; }
 .th-sec { padding: 10px 20px; border-radius: 10px; color: #7d8794; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.85rem; }
 .th-sec:hover { color: #fff; }

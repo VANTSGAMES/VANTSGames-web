@@ -124,7 +124,7 @@ export function Clips({ vista, embedded = false }: { vista: "destacados" | "reci
 export function ClipsPrivado({ vista }: { vista: "publicar" | "biblioteca" }) {
   const [modo, setModo] = useState<"todos" | "biblioteca" | "publicar">(vista === "publicar" ? "publicar" : "todos");
   return (
-    <div className="wrap pn-wrap pt-6 pb-16" data-testid="clips-hero">
+    <div className="wrap pn-wrap pt-3 pb-16" data-testid="clips-hero">
       <ComunidadNav actual="/clips" />
       <div className="pn-cfg-head mt-5 mb-6">
         <div>

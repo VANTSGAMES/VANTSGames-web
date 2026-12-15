@@ -1,5 +1,5 @@
 /* /resumen (diseño «Overview»). */
-.rs { --rs-rojo: #ff4655; --rs-cian: #2ee6d6; --rs-morado: #a66bff; --rs-oro: #f5c044; padding-top: 28px; padding-bottom: 40px; }
+.rs { --rs-rojo: #ff4655; --rs-cian: #2ee6d6; --rs-morado: #a66bff; --rs-oro: #f5c044; padding-top: 10px; padding-bottom: 40px; }
 .rs-secciones { display: flex; gap: 4px; padding: 6px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); width: fit-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .rs-sec { padding: 10px 20px; border-radius: 10px; color: #7d8794; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.85rem; white-space: nowrap; }
 .rs-sec:hover { color: #fff; } .rs-sec.on { color: #fff; background: rgba(255,255,255,0.09); }

@@ -254,7 +254,7 @@ function PerfilInicio() {
     try { await navigator.clipboard.writeText(location.origin + "/u/" + pid); setCopiado(true); setTimeout(() => setCopiado(false), 2000); } catch { /* sin portapapeles */ }
   };
   return (
-    <div className="wrap pn-wrap pt-8 pb-16">
+    <div className="wrap pn-wrap pt-3 pb-16">
       <FichaPerfil
         foto={<FotoPerfil nombre={nombre || "?"} picture={user?.picture || null} size={166} sello={selloAvatar} />}
         nombre={nombre}
