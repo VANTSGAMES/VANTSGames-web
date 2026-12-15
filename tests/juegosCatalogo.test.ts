@@ -58,50 +58,15 @@ test("El catálogo de la portada tiene los mismos juegos y géneros que nueva.va
   assert.deepEqual(JUEGOS.map((j) => [j.slug, j.genero]), filas);
 });
 
-test("La portada incluye VANTS Shield y el catálogo «Todos los juegos» ordenable vive en Track", () => {
+test("La portada usa el diseño nuevo y las rutas antiguas de Track/Apps/Juegos redirigen limpiamente", () => {
   const home = fs.readFileSync(path.resolve("client/src/pages/Home.tsx"), "utf8");
-  // Franja de juego limpio: los 4 anti-cheats que detecta VANTS Shield y la descarga de VANTS PC.
-  for (const texto of [
-    'data-testid="home-shield"',
-    "Juego limpio · VANTS Shield",
-    '"Vanguard"',
-    '"FACEIT"',
-    '"EAC"',
-    '"BattlEye"',
-    '<Link href="/clipper" className="btn btn-sm a5-shield-cta">',
-    "Descargar VANTS PC",
-    "Torneos activos",
-  ]) {
-    assert.ok(home.includes(texto), `Home.tsx debe incluir ${texto}`);
-  }
-  assert.equal(home.includes('data-testid="home-juegos"'), false, "Home.tsx no debe mostrar el catálogo Todos los juegos");
+  assert.equal(home.includes('data-testid="home-juegos"'), false, "Home.tsx no debe mostrar el catálogo antiguo Todos los juegos");
   assert.equal(home.includes("<Catalogo"), false, "Home.tsx no debe renderizar Catalogo");
 
-  // Catálogo ordenable por popularidad, nombre y género ahora vive en /track.
-  const track = fs.readFileSync(path.resolve("client/src/pages/Track.tsx"), "utf8");
-  for (const texto of [
-    'id="juegos"',
-    'data-testid="track-juegos"',
-    'data-testid="track-juegos-orden"',
-    'data-testid="track-juegos-lista"',
-    'v: "popularidad"',
-    'v: "nombre"',
-    'v: "genero"',
-    "ordenarJuegos(JUEGOS, orden, activos)",
-    "torneosPorJuego(",
-    "estado=ongoing",
-    "estado=upcoming",
-    "href={`/track/${j.slug}`}",
-  ]) {
-    assert.ok(track.includes(texto), `Track.tsx debe incluir ${texto}`);
-  }
-});
-
-test("Cada juego tiene su página dentro de vants.cc (/juegos/:slug), traída de nueva.vants.cc", () => {
   const app = fs.readFileSync(path.resolve("client/src/App.tsx"), "utf8");
-  assert.ok(app.includes('path="/juegos/:slug"'), "Falta la ruta /juegos/:slug");
-  assert.ok(app.includes('path="/app"'), "/app (enlace de nueva.vants.cc) debe llevar a /apps");
-  const pag = fs.readFileSync(path.resolve("client/src/pages/JuegoPagina.tsx"), "utf8");
-  for (const t of ['data-testid="juego-hero"', 'data-testid="juego-podio"', 'id="torneos"', 'id="clips"', 'id="ultimo"']) assert.ok(pag.includes(t), `JuegoPagina debe incluir ${t}`);
-  assert.equal(/https?:\/\/[a-z.]*vants\.cc/.test(pag), false, "La página de juego no debe enlazar a otras webs");
+  for (const ruta of ['"/track"', '"/track/:juego"', '"/juegos/:slug"', '"/app"', '"/apps"']) {
+    assert.ok(app.includes(ruta), `App.tsx debe redirigir la ruta retirada ${ruta}`);
+  }
+  assert.equal(fs.existsSync(path.resolve("client/src/pages/Track.tsx")), false, "Track.tsx antiguo no debe existir");
+  assert.equal(fs.existsSync(path.resolve("client/src/pages/JuegoPagina.tsx")), false, "JuegoPagina.tsx antiguo no debe existir");
 });

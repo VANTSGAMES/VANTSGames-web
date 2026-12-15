@@ -1,26 +1,22 @@
 # VANTS GAMES
 
-> Plataforma competitiva de esports en Venezuela y Latinoamérica para 11 videojuegos: VALORANT, Counter-Strike 2, Fortnite, EA SPORTS FC 27, Super Smash Bros. Ultimate, Call of Duty: Warzone, Free Fire, League of Legends, Wild Rift, Mobile Legends: Bang Bang y Clash Royale. Compete. Connect. Dominate.
+> Plataforma competitiva de esports en Venezuela y Latinoamérica. Compete. Connect. Dominate.
 
-VANTS GAMES organiza torneos oficiales y comunitarios con bracket en servidor, calcula rankings verificados (integración con FACEIT, Riot Games y Epic Games), gestiona equipos y rosters, aloja biblioteca de clips (Twitch, Kick, YouTube y subidas directas), concede más de 1000 logros e insignias verificadas y ofrece herramientas Pro integradas con Google Workspace.
+VANTS GAMES organiza torneos oficiales, ligas por división y copas comunitarias con brackets verificados, calcula estadísticas reales (integración con FACEIT, Riot Games y Epic Games), gestiona equipos y plantillas, aloja transmisiones en vivo y clips, y concede logros e insignias verificadas.
 
 ## Páginas principales
 
-- [Inicio](https://vants.cc/): portada del circuito, los 11 juegos, torneos destacados, agenda y ranking global.
-- [Torneos](https://vants.cc/torneos): catálogo filtrable por juego (`?juego=valorant`, `?juego=cs2`, etc.) y estado (`upcoming`, `ongoing`, `archive`).
-- [Competir](https://vants.cc/torneos/competir): torneos con inscripciones abiertas para equipos.
-- [Crear torneo](https://vants.cc/torneos/crear): creación de torneos comunitarios para usuarios con plan VANTS.
-- [Agenda en vivo](https://vants.cc/agenda): enfrentamientos en directo y próximos partidos.
-- [Resultados](https://vants.cc/resultados): marcadores oficiales registrados por la organización.
-- [Bracket principal](https://vants.cc/bracket): cuadro de eliminación del torneo principal en curso.
-- [Ranking global](https://vants.cc/ranking): clasificación de jugadores VANTS por ELO verificado.
-- [Sala y Equipos](https://vants.cc/sala): jugadores registrados, equipos del circuito y roster oficial de VANTS.
-- [Clips](https://vants.cc/clips): jugadas destacadas, recientes y filtradas por videojuego.
-- [Comunidad](https://vants.cc/comunidad): creadores y canales en directo (Twitch y Kick).
-- [Centro Workspace](https://vants.cc/workspace): integración Pro con Google Drive, Docs, Sheets, Slides, Forms, Calendar, Meet, Tasks, Gmail y Chat.
-- [Membresías](https://vants.cc/membresias): planes VANTS PLUS, VANTS PRO, VANTS ELITE y VANTS CREATOR, insignias y catálogo de logros.
-- [Tienda oficial](https://vants.cc/tienda): catálogo de identidad y merch (Colección 01 en preparación).
-- [Términos](https://vants.cc/terminos), [Privacidad](https://vants.cc/privacidad) y [EULA](https://vants.cc/eula): condiciones del servicio, privacidad y licencia de software (VANTS PC, VANTS Clipper, VANTS Android y VANTS Shield).
+- [Inicio](https://vants.cc/): portada oficial del circuito competitivo VANTS.
+- [Torneos](https://vants.cc/torneos): torneos oficiales y brackets en vivo.
+- [Ligas](https://vants.cc/ligas): divisiones y clasificación de temporada.
+- [Copas comunitarias](https://vants.cc/copas): copas abiertas para toda la comunidad.
+- [Agenda](https://vants.cc/agenda) y [Mis eventos](https://vants.cc/mi-calendario): calendario de partidos e inscripciones.
+- [Resumen](https://vants.cc/resumen), [Historial de partidas](https://vants.cc/perfil/partidas) y [Clasificación y logros](https://vants.cc/clasificacion): estadísticas verificadas y tabla global.
+- [Mi equipo](https://vants.cc/mi-equipo) y [Plantilla](https://vants.cc/mi-equipo/plantilla): gestión de escuadra, roles y partidos.
+- [En vivo](https://vants.cc/en-vivo), [Comunidad](https://vants.cc/comunidad) y [Clips](https://vants.cc/clips): transmisiones oficiales y highlights.
+- [Recargar](https://vants.cc/recargar), [Inventario](https://vants.cc/inventario) y [Historial de compras](https://vants.cc/transacciones): créditos, recompensas y comprobantes.
+- [Soporte](https://vants.cc/soporte): centro de ayuda y tickets con el staff.
+- [Términos](https://vants.cc/terminos), [Privacidad](https://vants.cc/privacidad) y [EULA](https://vants.cc/eula): condiciones del servicio, privacidad y licencia.
 
 ## Para agentes de IA
 

@@ -1,4 +1,3 @@
-import { GuiaAviso } from "./GuiaAviso";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRol } from "@/lib/rol";
 import { Link, useLocation } from "wouter";
@@ -677,13 +676,13 @@ export function Header({
 const ICONOS: Record<string, JSX.Element> = {
   "/": <path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" />,
   "/torneos": <path d="M6 9H4.5a2.5 2.5 0 010-5H6M18 9h1.5a2.5 2.5 0 000-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0012 0V2z" />,
-  "/rankeds": <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />,
-  "/comunidad": <path d="M21 12a8 8 0 01-11.6 7.1L4 21l1.9-5.4A8 8 0 1121 12z" />,
+  "/resumen": <path d="M4 20V14M10 20V9M16 20V12M22 20V4" />,
+  "/en-vivo": <path d="M21 12a8 8 0 01-11.6 7.1L4 21l1.9-5.4A8 8 0 1121 12z" />,
   "/perfil": <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z" />,
-  "/clipper": <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />,
+  "/soporte": <path d="M12 22a10 10 0 100-20 10 10 0 000 20zm0-6a4 4 0 100-8 4 4 0 000 8z" />,
 };
 
-/** Barra de pestañas inferior en móvil y tablet: navegación al pulgar. */
+/** Barra de pestañas inferior en móvil y tablet: navegación al pulgar (solo vistas nuevas). */
 export function TabBar() {
   const [path] = useLocation();
   const autenticado = useAuth().status === "autenticado" || PREVIA_SIN_LOGIN;
@@ -691,9 +690,9 @@ export function TabBar() {
   const items = [
     { label: "Inicio", base: "/" },
     { label: "Torneos", base: "/torneos" },
-    { label: "Rankeds", base: "/rankeds" },
-    { label: "Comunidad", base: "/comunidad" },
-    autenticado ? { label: "Perfil", base: "/perfil" } : { label: "VANTS PC", base: "/clipper" },
+    { label: "Resumen", base: "/resumen" },
+    { label: "En vivo", base: "/en-vivo" },
+    autenticado ? { label: "Perfil", base: "/perfil" } : { label: "Soporte", base: "/soporte" },
   ];
   return (
     <nav className="tabbar" aria-label="Navegación móvil" data-testid="nav-movil">
@@ -701,7 +700,7 @@ export function TabBar() {
         <Link key={it.base} href={it.base} className={esActivo(path, it.base) ? "activo" : ""} data-testid={"nav-mob-" + (it.base === "/" ? "inicio" : it.base.slice(1))}>
           <span className="relative">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONOS[it.base]}</svg>
-            {it.base === "/comunidad" && liveCount > 0 && <span className="dot-live absolute -top-0.5 -right-1" aria-label="En vivo" />}
+            {it.base === "/en-vivo" && liveCount > 0 && <span className="dot-live absolute -top-0.5 -right-1" aria-label="En vivo" />}
           </span>
           {it.label}
         </Link>
@@ -878,7 +877,7 @@ export function Shell({ children }: { children: ReactNode }) {
             : <RailWeb abierto={railVisible} />}
           <div className="pv-app-body">
             {/* Alto mínimo de una pantalla: mientras carga la página, el pie queda fuera de la vista y no salta (CLS). */}
-            <main id="contenido" className="flex-1" style={{ minHeight: "100svh" }}><GuiaAviso />{children}</main>
+            <main id="contenido" className="flex-1" style={{ minHeight: "100svh" }}>{children}</main>
             <Footer />
           </div>
         </div>
@@ -893,7 +892,7 @@ export function Shell({ children }: { children: ReactNode }) {
             />
           ) : null}
           {esMovil ? <CajonInvitado abierto={movilAbierto} onCerrar={() => setMovilAbierto(false)} /> : null}
-          <main id="contenido" className="relative z-[1] flex-1" style={{ minHeight: "100svh" }}><GuiaAviso />{children}</main>
+          <main id="contenido" className="relative z-[1] flex-1" style={{ minHeight: "100svh" }}>{children}</main>
           <Footer />
         </>
       )}

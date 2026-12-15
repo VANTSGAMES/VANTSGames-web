@@ -212,35 +212,8 @@ export function TorneosLista({ competir = false, embedded = false }: { competir?
 
   return (
     <>
-      {!embedded && !competir ? (
+      {!embedded ? (
         <TorneosHub />
-      ) : !embedded ? (
-        <section className="v5-soc-hero v5-mem-hero mb-6">
-          <img src={pub("img/social-connect-hero.jpg")} alt="" className="v5-soc-hero-bg" aria-hidden="true" />
-          <div className="v5-soc-hero-scrim" aria-hidden="true" />
-          <div className="wrap v5-soc-hero-in">
-            <div className="v5-soc-hero-copy">
-              <div className="v5-rk-eyebrow">{competir ? "Competir" : "Circuito VANTS"}</div>
-              <h1 className="v5-soc-title">
-                {competir ? <>INSCRIBE A TU <span style={{ color: "var(--rojo)" }}>EQUIPO</span></> : <>TORNEOS <span style={{ color: "var(--rojo)" }}>VANTS</span></>}
-              </h1>
-              <p className="v5-soc-lead">
-                {competir
-                  ? "Torneos con inscripción abierta. Filtra por videojuego o región para encontrar tu próxima competencia."
-                  : "Compite, demuestra tu habilidad y gana premios en los torneos oficiales del circuito VANTS."}
-              </p>
-              <div className="mt-5">
-                <Link href={juego ? "/torneos/crear?juego=" + encodeURIComponent(juego) : "/torneos/crear"} className="btn btn-rojo" data-testid="cta-crear-torneo">
-                  Crear mi torneo →
-                </Link>
-              </div>
-            </div>
-            <div className="v5-soc-callout" aria-hidden="true">
-              <span>COMPITE Y</span>
-              <span className="rojo">DOMINA</span>
-            </div>
-          </div>
-        </section>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           <div>

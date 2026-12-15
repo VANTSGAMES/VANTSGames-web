@@ -35,7 +35,7 @@ const FAQ = [
   { q: "¿Qué incluye cada plan y cómo lo cancelo?", to: "/membresias" },
   { q: "¿Dónde veo mis pagos y créditos?", to: "/transacciones" },
   { q: "¿Cómo gano créditos?", to: "/inventario" },
-  { q: "Guía completa de VANTS", to: "/guia" },
+  { q: "Configura tu perfil y cuentas vinculadas", to: "/perfil/ajustes" },
   { q: "Privacidad y datos de mi cuenta", to: "/privacidad" },
 ];
 

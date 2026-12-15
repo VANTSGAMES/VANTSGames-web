@@ -1,17 +1,13 @@
 import { Link } from "wouter";
-import { MessageSquare, Radio, Sparkles, UserCheck, Users, Vote } from "lucide-react";
+import { Film, Radio, Users } from "lucide-react";
 
 const SECCIONES_COMUNIDAD = [
-  { to: "/comunidad", label: "Hub y directos", Icon: Radio },
+  { to: "/comunidad", label: "Comunidad", Icon: Users },
   { to: "/en-vivo", label: "En vivo", Icon: Radio },
-  { to: "/comunidad/lfg", label: "Buscar equipo", Icon: Users },
-  { to: "/comunidad/foro", label: "Foro", Icon: MessageSquare },
-  { to: "/comunidad/misiones", label: "Misiones", Icon: Sparkles },
-  { to: "/comunidad/votaciones", label: "Votaciones", Icon: Vote },
-  { to: "/sala", label: "Miembros", Icon: UserCheck },
+  { to: "/clips", label: "Clips", Icon: Film },
 ] as const;
 
-/** Subnavegación compartida entre todas las páginas de Comunidad. */
+/** Subnavegación compartida entre las vistas nuevas de Comunidad. */
 export function ComunidadNav({ actual }: { actual: string }) {
   return (
     <div className="wrap pt-5 pb-1">
