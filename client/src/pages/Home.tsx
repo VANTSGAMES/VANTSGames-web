@@ -39,6 +39,7 @@ import { BanderaPais } from "@/components/BanderaPais";
 import { useDirectosLive } from "@/components/DirectosLive";
 import { buildEmbedUrl } from "@/lib/liveStreams";
 import { ArcLightFondo } from "@/components/ArcLightFondo";
+import { RiotSignOnBanner } from "@/components/RiotSignOnBanner";
 import { normalizeCountryCode, DEFAULT_COUNTRY_CODE } from "@/lib/playerProfileMeta";
 import type { FilaFaceit, FilaXp } from "./Vants";
 
@@ -228,6 +229,14 @@ function PortadaInvitado() {
                 <Swords size={15} aria-hidden />
                 JUGAR AHORA
               </Link>
+              <Link
+                href="/riot"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#ff4655]/50 bg-[#111113] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.07em] text-white transition hover:border-[#ff4655] hover:bg-[#1a1215]"
+                data-testid="hero-riot"
+              >
+                <Shield size={14} className="text-[#ff4655]" aria-hidden />
+                CONECTAR CON RIOT
+              </Link>
               <span className="vg-online-meta">
                 <span className="vg-online-dot" aria-hidden />
                 <strong>Circuito LATAM</strong>
@@ -284,6 +293,9 @@ function PortadaInvitado() {
           </div>
         </div>
       </section>
+
+      {/* 1B. BLOQUE OFICIAL DE RIOT SIGN ON (VISIBLE EN PORTADA PÚBLICA PARA JUGADORES Y REVISIÓN RIOT) */}
+      <RiotSignOnBanner variant="guest" />
 
       {/* 2. MÁS QUE SOLO PARTIDAS (grid 2x2 + fila de juegos) */}
       <section className="vg-sec vg-dark">
@@ -847,6 +859,10 @@ function DashboardInicio() {
                 <Swords size={15} aria-hidden />
                 {juegoActivo === "todos" ? "Explorar torneos" : `Torneos de ${temaHero.etiqueta}`}
               </Link>
+              <Link href="/riot" className="vf-cta-ghost" data-testid="hero-riot">
+                <Shield size={15} className="text-[#ff4655]" aria-hidden />
+                Conectar con Riot
+              </Link>
             </div>
           </div>
 
@@ -1005,6 +1021,9 @@ function DashboardInicio() {
           </div>
         </section>
 
+        {/* 2B. Bloque oficial de Riot Sign On (VALORANT · Opt-in) */}
+        <RiotSignOnBanner variant="dashboard" />
+
         {/* 3. Torneos activos en vivo con la imagen exacta de cada juego */}
         <section className="vf-section vf-scroll-reveal" aria-label="Torneos activos del circuito" data-testid="home-torneos-activos">
           <div className="vf-sec-top">
@@ -1125,13 +1144,19 @@ function DashboardInicio() {
                       <Link href={`/torneos?juego=${slug}`} className="vf-arena-link" style={{ color: tema.accent }}>
                         Ver torneos <ChevronRight size={14} aria-hidden />
                       </Link>
-                      <button
-                        type="button"
-                        onClick={() => seleccionarJuego(activo ? "todos" : slug)}
-                        className="vf-arena-focus-btn"
-                      >
-                        {activo ? "Ver todos" : "Enfocar"}
-                      </button>
+                      {slug === "valorant" ? (
+                        <Link href="/riot" className="vf-arena-focus-btn">
+                          Riot Sign On
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => seleccionarJuego(activo ? "todos" : slug)}
+                          className="vf-arena-focus-btn"
+                        >
+                          {activo ? "Ver todos" : "Enfocar"}
+                        </button>
+                      )}
                     </div>
                   </div>
                 </article>
