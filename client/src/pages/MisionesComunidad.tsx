@@ -12,6 +12,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { Empty, ErrorBox, GameTag, Initials, PageHead, Section, Skel } from "@/components/ui-vants";
+import { ComunidadNav } from "@/components/ComunidadNav";
 import { useFeedback } from "@/components/FeedbackProvider";
 import { communityFetch, useCommunitySession } from "@/lib/communityApi";
 import {
@@ -315,8 +316,9 @@ export default function MisionesComunidad() {
 
   return (
     <>
+      <ComunidadNav actual="/comunidad/misiones" />
       <PageHead
-        eyebrow="Comunidad · Fase 3"
+        eyebrow="Comunidad · Misiones"
         title={
           <>
             Retos y <span style={{ color: "var(--rojo)" }}>Misiones Semanales</span>

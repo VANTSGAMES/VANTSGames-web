@@ -86,10 +86,11 @@ export default function Clasificacion() {
   return (
     <div className="wrap pn-wrap pt-8 pb-16 cl" data-testid="clasificacion">
       <nav className="hp-modos" aria-label="Secciones">
-        <span className="hp-modo on" aria-current="page">Clasificación</span>
-        <Link href="/logros" className="hp-modo">Logros</Link>
-        <Link href="/insignias" className="hp-modo">Insignias</Link>
+        <span className="hp-modo on" aria-current="page">Clasificación y logros</span>
+        <Link href="/resumen" className="hp-modo">Resumen</Link>
+        <Link href="/perfil/partidas" className="hp-modo">Partidas</Link>
         <Link href="/rankeds" className="hp-modo">Rankeds</Link>
+        <Link href="/perfil" className="hp-modo">Mi perfil</Link>
       </nav>
 
       <div className="cl-grid">
@@ -132,17 +133,17 @@ export default function Clasificacion() {
             {insignias.length ? (
               <div className="cl-insignias">
                 {insignias.map((i) => (
-                  <Link key={i.code} href="/insignias" className="cl-insignia" title={i.nombre}>
+                  <div key={i.code} className="cl-insignia" title={i.nombre}>
                     <img src={pngInsignia(i.code, 128)} alt="" loading="lazy" />
                     <span>{i.nombre}</span>
-                  </Link>
+                  </div>
                 ))}
               </div>
-            ) : dentro && (catIns.isLoading || mias.isLoading) ? <p className="pn-vacio">Cargando…</p> : <p className="pn-vacio">{dentro ? "Todavía no tienes insignias." : "—"} <Link href="/insignias">Ver todas →</Link></p>}
+            ) : dentro && (catIns.isLoading || mias.isLoading) ? <p className="pn-vacio">Cargando…</p> : <p className="pn-vacio">{dentro ? "Todavía no tienes insignias." : "—"}</p>}
           </section>
 
           <section className="pn-caja">
-            <h3 className="cl-h3">Últimos logros <Link href="/logros">Ver todos →</Link></h3>
+            <h3 className="cl-h3">Últimos logros</h3>
             {recientes.length ? (
               <ul className="cl-recientes">
                 {recientes.map(({ l, f }) => (

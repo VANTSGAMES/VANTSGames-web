@@ -1,248 +1,242 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Link } from "wouter";
-import { useApi } from "@/lib/useApi";
-import { pub, type Tournament } from "@/lib/api";
+import { ArrowRight, Radio, RotateCcw, ShieldCheck, Swords, Trophy, Users } from "lucide-react";
+import { pub } from "@/lib/api";
 import { useDirectosLive } from "@/components/DirectosLive";
-import { compacto } from "@/lib/portada";
+import { ArcLightFondo } from "@/components/ArcLightFondo";
+import ImagePixelReveal, { type ImagePixelRevealHandle } from "@/components/effects/image-pixel-reveal";
 import { useAuth } from "@/lib/auth";
 import { PREVIA_SIN_LOGIN } from "@/lib/previa";
-import { torneosPorJuego } from "@/lib/juegos";
-import { ArrowRight, Gamepad2, Radio, Trophy, Users } from "lucide-react";
-import { EmblemaRango } from "@/components/EmblemaRango";
-import { RANGOS } from "@/lib/rangos";
-import { PortadaWeb } from "@/launcher/PortadaWeb";
-import { cifraCorta, useCifrasGlobales, useRangoVants, type Cifra } from "@/lib/panel";
 
 /* ============================================================
-   Portada VANTS · v5 (estilo "arena de país")
-   Sin sesión: hero centrado negro/rojo con cifras reales,
-   cómo empezar en 3 pasos, recargas (pronto) y patrocinantes.
-   Con sesión: saludo "HOLA, {nick}" sobre el trofeo, con un botón que rota
-   entre las acciones destacadas y accesos rápidos, encima de las mismas secciones.
-   En ambos: franja de juego limpio (VANTS Shield).
+   Inicio VANTS · v7 (Hyperiux Arc-Light interactivo a pantalla
+   completa + Hyperiux Image Pixel Reveal en entrada y scroll).
+   Sin cajas demo ni datos repetidos de Torneos/Agenda:
+   cada sección vive únicamente en su propia ruta.
    ============================================================ */
 
-const sinMovimiento = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const JUEGOS_CIRCUITO = [
+  { slug: "valorant", label: "VALORANT" },
+  { slug: "cs2", label: "Counter-Strike 2" },
+  { slug: "fortnite", label: "Fortnite" },
+  { slug: "lol", label: "League of Legends" },
+  { slug: "fc27", label: "EA FC 27" },
+  { slug: "rocket-league", label: "Rocket League" },
+] as const;
 
-/** Contador que sube hasta `n` al aparecer en pantalla. */
-function Cifra({ n, cargando }: { n: number; cargando?: boolean }) {
-  const [v, setV] = useState(n);
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (cargando) return;
-    setV(n);
-    if (sinMovimiento() || n === 0) return;
-    let raf = 0;
-    const el = ref.current;
-    const arrancar = () => {
-      const t0 = performance.now();
-      setV(0);
-      const paso = (t: number) => {
-        const p = Math.min(1, (t - t0) / 900);
-        setV(Math.round(n * (1 - Math.pow(1 - p, 3))));
-        if (p < 1) raf = requestAnimationFrame(paso);
-      };
-      raf = requestAnimationFrame(paso);
-    };
-    if (!el || typeof IntersectionObserver === "undefined") { arrancar(); return () => cancelAnimationFrame(raf); }
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { arrancar(); io.disconnect(); } });
-    io.observe(el);
-    return () => { io.disconnect(); cancelAnimationFrame(raf); };
-  }, [n, cargando]);
-  return <span ref={ref} className="num">{cargando ? "—" : compacto(v)}</span>;
-}
-
-/** Marquesina con el manifiesto y los juegos del circuito. */
-function Marquee({ items }: { items: string[] }) {
-  const pista = items.map((t, i) => (
-    <span key={t + i} className="flex items-center gap-6 pr-6 shrink-0">
-      <span className="font-bold tracking-wider" style={{ fontFamily: "var(--f-display)", textTransform: "uppercase", fontSize: "0.95rem", color: "var(--gris-2)" }}>{t}</span>
-      <span aria-hidden style={{ color: "var(--rojo)" }}>◆</span>
-    </span>
-  ));
-  return (
-    <div className="marquee border-y py-3 select-none" style={{ borderColor: "var(--linea-suave)", background: "var(--grafito-1)" }} aria-hidden="true" data-testid="home-marquee">
-      <div className="marquee-pista"><div className="flex shrink-0">{pista}</div><div className="flex shrink-0">{pista}</div></div>
-    </div>
-  );
-}
-
-/* ---------- Sección: cómo empezar en 3 pasos ---------- */
-function Pasos() {
-  const pasos = [
-    {
-      t: "Crea tu cuenta",
-      s: "Con Google o tu correo, en menos de un minuto.",
-      d: "M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z",
-    },
-    {
-      t: "Arma tu equipo",
-      s: "O compite solo: los rankeds y la sala te esperan.",
-      d: "M16 11a4 4 0 10-8 0M4 21a8 8 0 0116 0M12 3v4",
-    },
-    {
-      t: "Inscríbete y juega",
-      s: "Sigue tu partida y el cuadro en vivo desde el teléfono.",
-      d: "M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z",
-    },
-  ];
-  return (
-    <section className="wrap py-14 md:py-20" data-testid="home-pasos">
-      <div className="grid justify-items-center gap-3 mb-8">
-        <span className="a5-ceja">Así funciona</span>
-        <h2 className="a5-titulo-seccion">Empieza en <span className="roja">3 pasos</span></h2>
-      </div>
-      <div className="a5-pasos">
-        {pasos.map((p, i) => (
-          <div key={p.t} className="a5-paso reveal" style={{ animationDelay: `${i * 90}ms` }}>
-            <span className="a5-paso-num" aria-hidden>{i + 1}</span>
-            <span className="a5-paso-ico">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={p.d} /></svg>
-            </span>
-            <div className="d-3">{p.t}</div>
-            <p className="small muted">{p.s}</p>
-          </div>
-        ))}
-      </div>
-      <div className="flex justify-center mt-8">
-        <Link href="/registro" className="btn btn-rojo">Crear cuenta gratis</Link>
-      </div>
-    </section>
-  );
-}
-
-/* ---------- Sección final ---------- */
-function Final() {
-  return (
-    <section className="wrap py-14 md:py-20" data-testid="home-final">
-      <div className="grid justify-items-center gap-5 text-center">
-        <span className="a5-ceja">Únete al circuito</span>
-        <h2 className="a5-titulo-seccion">Tu próximo <span className="roja">trofeo</span> empieza aquí</h2>
-        <p className="muted" style={{ maxWidth: "62ch" }}>Cuenta gratis, perfil de jugador, equipo y torneos en minutos. La casa competitiva hecha en Venezuela para Latinoamérica.</p>
-        <div className="a5-ctas mt-2">
-          <Link href="/registro" className="btn btn-rojo">Crear cuenta gratis</Link>
-          <Link href="/torneos" className="btn">Ver torneos</Link>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ---------- Franja: juego limpio · VANTS Shield ---------- */
-// Los anti-cheats que VANTS Shield detecta de verdad (apps/desktop/shieldHeartbeat.js en VANTS-desktop).
-const ANTICHEATS = ["Vanguard", "FACEIT", "EAC", "BattlEye"];
-
-function Shield() {
-  return (
-    <section className="a5-shield" data-testid="home-shield">
-      <div className="wrap a5-shield-in">
-        <div className="a5-shield-main">
-          <span className="a5-shield-ico" aria-hidden>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l8 3v6c0 4.6-3.4 7.7-8 9-4.6-1.3-8-4.4-8-9V6z" /><path d="M9 12l2 2 4-4" /></svg>
-          </span>
-          <div>
-            <h2 className="a5-shield-t">Juego limpio · VANTS Shield</h2>
-            <p className="a5-shield-s">Revisa tus anti-cheats oficiales antes de cada torneo y genera el comprobante de check-in.</p>
-          </div>
-        </div>
-        <ul className="a5-shield-anti" aria-label="Anti-cheats que detecta">
-          {ANTICHEATS.map((a) => <li key={a} className="a5-shield-chip">{a}</li>)}
-        </ul>
-        {/* A /apps: allí está la descarga real (con SHA-256) y su primera sección es la de PC. */}
-        <Link href="/clipper" className="btn btn-sm a5-shield-cta">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zm8.4 1.2L21 21v-8.4h-9.6zm0-15.4v7.2H21V3z" /></svg>
-          Descargar VANTS PC
-        </Link>
-      </div>
-    </section>
-  );
-}
-
-/* ---------- Hero y cifras (invitado) ---------- */
-function HeroInvitado({ equipos, jugadores, torneos, cargando, directos }: { equipos: number; jugadores: number; torneos: number; cargando: boolean; directos: number }) {
-  const cifras: [number, string, boolean][] = [
-    [jugadores, "Jugadores", cargando],
-    [equipos, "Equipos", cargando],
-    [torneos, "Torneos activos", false],
-    [directos, "En directo ahora", false],
-  ];
-  return (
-    <section className="a5-hero" data-testid="home-hero">
-      <div className="wrap a5-hero-grid py-16 md:py-24">
-        <div className="a5-hero-texto">
-        <div className="a5-hero-envio reveal anim-1">
-          <span className="a5-rotulo">Esports · Venezuela</span>
-          {directos > 0 && <span className="chip-vivo"><span className="dot-live" aria-hidden /> {directos} en directo</span>}
-        </div>
-        <h1 className="a5-titular reveal anim-2" data-testid="home-titular">
-          Compite. Conecta.
-          <span className="roja">Domina.</span>
-        </h1>
-        <p className="lead reveal anim-3" style={{ maxWidth: "60ch" }}>
-          Torneos con brackets en vivo, rankeds con temporada cada mes, equipos y ranking verificado. Todo desde Venezuela para Latinoamérica.
-        </p>
-        <div className="a5-ctas reveal anim-4">
-          <Link href="/registro" className="btn btn-rojo" data-testid="hero-registro">Crear cuenta gratis</Link>
-          <Link href="/torneos" className="btn" data-testid="hero-torneos">Ver torneos</Link>
-        </div>
-        <p className="a5-entrar reveal anim-5">¿Ya tienes cuenta? <Link href="/entrar">Entrar</Link></p>
-        <div className="a5-stats mt-2 reveal anim-6" data-testid="home-cifras">
-          {cifras.map(([n, l, c]) => (
-            <div key={l} className="a5-stat">
-              <span className="a5-stat-n">{c ? <span className="sk" style={{ width: 70, height: 26, display: "inline-block" }} /> : <Cifra n={n} />}</span>
-              <span className="a5-stat-l">{l}</span>
-            </div>
-          ))}
-        </div>
-        </div>
-        <div className="a5-mascota-caja reveal anim-3" data-testid="home-mascota">
-          <span className="a5-mascota">
-            <img src={pub("img/mascota.webp")} alt="Mascota de VANTS: un águila con la camiseta del equipo" width={832} height={1248} fetchPriority="high" />
-          </span>
-          <span className="a5-mascota-chip" aria-hidden>Únete al circuito</span>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ---------- Dashboard del jugador (autenticado) ---------- */
-/** Inicio con sesión: la portada de VANTS PC con todas sus secciones. */
-function Dashboard() {
-  return <PortadaWeb />;
-}
+const PILARES = [
+  {
+    num: "01",
+    titulo: "Competición oficial",
+    texto: "Torneos con brackets verificados, ligas por división y copas abiertas todas las semanas.",
+    to: "/torneos",
+    cta: "Ir a Torneos",
+    Icon: Trophy,
+  },
+  {
+    num: "02",
+    titulo: "Rendimiento real",
+    texto: "Estadísticas de tus cuentas vinculadas, historial detallado y tabla global por temporada.",
+    to: "/resumen",
+    cta: "Ver Estadísticas",
+    Icon: ShieldCheck,
+  },
+  {
+    num: "03",
+    titulo: "Escuadra y directos",
+    texto: "Gestiona tu equipo, coordina tu plantilla y sigue la escena competitiva en vivo.",
+    to: "/mi-equipo",
+    cta: "Ir a Mi Equipo",
+    Icon: Users,
+  },
+] as const;
 
 export default function Home() {
   const { status } = useAuth();
   const autenticado = status === "autenticado" || PREVIA_SIN_LOGIN;
-
-  const teams = useApi<{ data: { length: number } }>("/api/teams");
-  const jugadores = useApi<{ jugadores: unknown[] }>("/int/jugadores");
-  const enCurso = useApi<{ data: { items: Pick<Tournament, "game" | "is_demo">[] } }>("/api/tournaments?estado=ongoing&pag=1&porPagina=50");
-  const proximos = useApi<{ data: { items: Pick<Tournament, "game" | "is_demo">[] } }>("/api/tournaments?estado=upcoming&pag=1&porPagina=50");
   const { liveCount } = useDirectosLive();
+  const arenaRevealRef = useRef<ImagePixelRevealHandle>(null);
 
-  const nEquipos = teams.data?.data?.length ?? 0;
-  const nJugadores = jugadores.data?.jugadores?.length ?? 0;
-  // Torneos activos por juego (en curso + próximos): la cifra del hero y el orden por popularidad del catálogo.
-  const activos = useMemo(
-    () => torneosPorJuego(enCurso.data?.data?.items, proximos.data?.data?.items),
-    [enCurso.data, proximos.data],
-  );
-  const nTorneos = useMemo(() => Object.values(activos).reduce((a, b) => a + b, 0), [activos]);
+  useEffect(() => {
+    const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (reduced) {
+      arenaRevealRef.current?.setProgress(1);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      arenaRevealRef.current?.setProgress(0);
+      arenaRevealRef.current?.play();
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, []);
 
-  const marquee = useMemo(
-    () => ["COMPITE", "CONECTA", "DOMINA", "TORNEOS EN VIVO", "RANKEDS CADA MES", "EQUIPOS DEL CIRCUITO", "HECHO EN VENEZUELA"],
-    [],
-  );
+  const repetirReveal = () => {
+    arenaRevealRef.current?.setProgress(0);
+    arenaRevealRef.current?.play();
+  };
 
   return (
-    <>
-      {autenticado ? <Dashboard /> : <HeroInvitado equipos={nEquipos} jugadores={nJugadores} torneos={nTorneos} cargando={teams.isLoading || jugadores.isLoading} directos={liveCount} />}
-      <Shield />
-      <Marquee items={marquee} />
-      {autenticado ? null : <Pasos />}
-      {autenticado ? null : <Final />}
-    </>
+    <div className="v6-page" data-testid="home-v6">
+      {/* Escenario principal a pantalla completa: Hyperiux Arc-Light visible + Arena con Image Pixel Reveal */}
+      <section className="v6-hero v6-hero-full" data-testid="home-hero">
+        <ArcLightFondo />
+
+        <div className="v6-hero-inner">
+          <div className="v6-stage-grid">
+            {/* Columna izquierda: identidad editorial VANTS */}
+            <div className="v6-stage-copy">
+              <div className="v6-badge-row">
+                <span className="v6-live-badge">
+                  <span className="v6-dot" aria-hidden />
+                  VANTS GAMES · TEMPORADA 4
+                </span>
+                {liveCount > 0 && (
+                  <Link href="/en-vivo" className="v6-teal-pill">
+                    <Radio size={12} aria-hidden /> {liveCount} en directo
+                  </Link>
+                )}
+              </div>
+
+              <h1 className="v6-hero-h1" data-testid="home-titular">
+                <span>COMPITE.</span>
+                <span>CONECTA.</span>
+                <span className="v6-red">DOMINA.</span>
+              </h1>
+
+              <p className="v6-lead">
+                La plataforma competitiva de esports desde Venezuela para Latinoamérica. Un solo ecosistema oscuro, rápido y diseñado para competir en serio.
+              </p>
+
+              <div className="v6-actions">
+                {autenticado ? (
+                  <>
+                    <Link href="/torneos" className="v6-btn-primary" data-testid="hero-torneos">
+                      <Swords size={16} aria-hidden />
+                      Ir a Torneos
+                    </Link>
+                    <Link href="/perfil" className="v6-btn-secondary">
+                      Mi Perfil
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link href="/registro" className="v6-btn-primary" data-testid="hero-registro">
+                      Crear cuenta gratis <ArrowRight size={16} aria-hidden />
+                    </Link>
+                    <Link href="/entrar" className="v6-btn-secondary" data-testid="hero-entrar">
+                      Iniciar sesión
+                    </Link>
+                  </>
+                )}
+              </div>
+
+              <div className="v6-games-strip" aria-label="Juegos del circuito">
+                {JUEGOS_CIRCUITO.map((g) => (
+                  <Link key={g.slug} href={`/torneos?juego=${g.slug}`} className="v6-game-pill">
+                    {g.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            {/* Columna derecha: Arena VANTS revelada pixel a pixel (Hyperiux image-pixel-reveal) */}
+            <div className="v6-stage-visual" data-testid="home-arena-reveal">
+              <div className="v6-arena-frame">
+                <ImagePixelReveal
+                  ref={arenaRevealRef}
+                  imageSrc={pub("img/patrocinadores-arena.jpg")}
+                  alt="Arena oficial de esports VANTS Games"
+                  gridSize={28}
+                  edgeHeight={0.42}
+                  duration={1.7}
+                  direction="down"
+                  autoScrub={false}
+                  className="v6-arena-media"
+                />
+                <div className="v6-arena-scrim" aria-hidden="true" />
+
+                <div className="v6-arena-top-bar">
+                  <span className="v6-arena-top-tag">CIRCUITO LATAM · VANTS.CC</span>
+                  <button
+                    type="button"
+                    onClick={repetirReveal}
+                    className="v6-reveal-replay"
+                    title="Repetir animación Pixel Reveal"
+                    data-testid="button-replay-pixel-reveal"
+                  >
+                    <RotateCcw size={12} aria-hidden /> Pixel Reveal
+                  </button>
+                </div>
+
+                <div className="v6-arena-footer">
+                  <div className="v6-arena-brand">
+                    <span className="v6-mascot-badge" data-testid="home-mascota">
+                      <img
+                        src={pub("img/mascota.webp")}
+                        alt="Mascota oficial de VANTS"
+                        width={42}
+                        height={42}
+                      />
+                    </span>
+                    <div>
+                      <span className="v6-arena-kicker">ESCENARIO PRINCIPAL</span>
+                      <strong className="v6-arena-title">ARENA VANTS S4</strong>
+                    </div>
+                  </div>
+                  <img
+                    src={pub("img/home-trofeo.webp")}
+                    alt="Trofeo oficial VANTS"
+                    className="v6-arena-trophy"
+                    width={64}
+                    height={76}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Franja visual inferior con Image Pixel Reveal sincronizado al scroll (scrub) */}
+      <section className="v6-showcase" data-testid="home-showcase">
+        <div className="v6-showcase-inner">
+          <div className="v6-setup-frame">
+            <ImagePixelReveal
+              imageSrc={pub("img/setup.webp")}
+              alt="Setup competitivo VANTS"
+              gridSize={32}
+              edgeHeight={0.45}
+              direction="down"
+              scrub
+              start="top 95%"
+              end="top 55%"
+              className="v6-setup-media"
+            />
+            <div className="v6-setup-caption">
+              <span>ECOSISTEMA COMPETITIVO</span>
+              <strong>Diseñado para jugadores, capitanes y creadores.</strong>
+            </div>
+          </div>
+
+          <div className="v6-pillars">
+            {PILARES.map(({ num, titulo, texto, to, cta, Icon }) => (
+              <Link key={num} href={to} className="v6-pillar">
+                <div className="v6-pillar-ico">
+                  <Icon size={18} aria-hidden />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <span className="v6-pillar-num">{num}</span>
+                  <h2 className="v6-pillar-title">{titulo}</h2>
+                  <p className="v6-pillar-text">{texto}</p>
+                </div>
+                <span className="v6-pillar-go">
+                  {cta} <ArrowRight size={14} aria-hidden />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }

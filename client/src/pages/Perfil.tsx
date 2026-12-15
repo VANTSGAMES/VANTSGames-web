@@ -19,6 +19,7 @@ import { Empty, AuthGate, Initials, AvatarImg, Mark, VANTS_DEFAULT_BANNER } from
 import { GoogleIcon } from "@/components/LoginGateOverlay";
 import { BanderaPais } from "@/components/BanderaPais";
 import { FichaPerfil } from "./PerfilFicha";
+import { ImagenPixelReveal } from "@/components/ImagenPixelReveal";
 import HistorialPartidas from "./HistorialPartidas";
 import {
   COUNTRIES,
@@ -132,31 +133,39 @@ function FotoPerfil({ nombre, picture, size = 112, sello }: { nombre: string; pi
   );
 }
 
-/** Pestañas del perfil, como en el perfil de VANTS TRACK: todas las secciones a un clic. */
+/** Pestañas del perfil: solo vistas nuevas y limpias (sin enlaces a páginas viejas). */
 const PESTANAS_PERFIL: { to: string; label: string }[] = [
   { to: "/perfil", label: "Mi perfil" },
+  { to: "/resumen", label: "Resumen" },
   { to: "/perfil/partidas", label: "Partidas" },
-  { to: "/track", label: "Estadísticas" },
+  { to: "/clasificacion", label: "Clasificación y logros" },
+  { to: "/inventario", label: "Inventario" },
+  { to: "/recargar", label: "Recargar" },
   { to: "/perfil/cuentas", label: "Cuentas" },
-  { to: "/perfil/membresia", label: "Planes" },
-  { to: "/perfil/creditos", label: "Créditos" },
-  { to: "/perfil/logros", label: "Insignias y logros" },
-  { to: "/nube", label: "VANTS Cloud" },
   { to: "/perfil/ajustes", label: "Configuración" },
   { to: "/soporte", label: "Soporte" },
 ];
 
 function PerfilNav({ activo }: { activo: string }) {
   return (
-    <nav className="pf-tabs" aria-label="Secciones del perfil">
-      <div className="wrap pf-tabs-in">
+    <div className="wrap pt-6 pb-2">
+      <nav className="pn-nav-bar" aria-label="Secciones del perfil" data-testid="perfil-nav-bar">
         {PESTANAS_PERFIL.map((l) => {
           const on = l.to === "/perfil" + (activo ? "/" + activo : "");
-          return <Link key={l.to} href={l.to} className={"pf-tab" + (on ? " on" : "")} aria-current={on ? "page" : undefined} data-testid={"perfil-tab-" + l.to.split("/").pop()}>{l.label}</Link>;
+          return (
+            <Link
+              key={l.to}
+              href={l.to}
+              className={"pn-nav-pill" + (on ? " on" : "")}
+              aria-current={on ? "page" : undefined}
+              data-testid={"perfil-tab-" + l.to.split("/").pop()}
+            >
+              {l.label}
+            </Link>
+          );
         })}
-        <Link href="/track" className="btn btn-sm pf-tabs-cta">Abrir Tracker</Link>
-      </div>
-    </nav>
+      </nav>
+    </div>
   );
 }
 
@@ -288,10 +297,10 @@ function Resumen() {
   return (
     <div className="wrap grid gap-6 pb-16">
       <div className="pf-kpis" data-testid="perfil-kpis">
-        <Kpi t="XP · Rango VANTS" v={<span className="num">{xp ?? "—"}</span>} s={rango ? rango.actual.nombre + (rango.siguiente ? ` · faltan ${rango.faltan} XP` : "") : "Juega para sumar XP"} to="/perfil/logros" />
-        <Kpi t="Rango VALORANT" v={v?.tier || "—"} s={v?.tier ? "Sincronizado con VantsTracker" : "Conecta tu Discord y VantsTracker"} to="/perfil/cuentas" />
-        <Kpi t="Créditos" v={<span className="num">{cred.data ? (cred.data.ilimitado ? "∞" : cred.data.saldo) : "—"}</span>} s={cred.data ? (cred.data.ilimitado ? "Ilimitados (organización)" : `de ${cred.data.tope}${cred.data.bono_hoy ? "" : " · bono diario disponible"}`) : "Saldo y bono diario"} to="/perfil/creditos" />
-        <Kpi t="Insignias" v={<span className="num">{nIns ?? "—"}</span>} s="Conseguidas en VANTS" to="/perfil/logros" />
+        <Kpi t="XP · Rango VANTS" v={<span className="num">{xp ?? "—"}</span>} s={rango ? rango.actual.nombre + (rango.siguiente ? ` · faltan ${rango.faltan} XP` : "") : "Juega para sumar XP"} to="/clasificacion" />
+        <Kpi t="Rango VALORANT" v={v?.tier || "—"} s={v?.tier ? "Sincronizado con VantsTracker" : "Conecta tu cuenta de Riot"} to="/perfil/cuentas" />
+        <Kpi t="Créditos" v={<span className="num">{cred.data ? (cred.data.ilimitado ? "∞" : cred.data.saldo) : "—"}</span>} s={cred.data ? (cred.data.ilimitado ? "Ilimitados (organización)" : `de ${cred.data.tope}${cred.data.bono_hoy ? "" : " · bono diario disponible"}`) : "Saldo y recargas"} to="/recargar" />
+        <Kpi t="Insignias" v={<span className="num">{nIns ?? "—"}</span>} s="Conseguidas en VANTS" to="/clasificacion" />
       </div>
 
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 items-start">
@@ -302,9 +311,9 @@ function Resumen() {
         <div className="pf-caja">
           <div className="pf-caja-t">Resumen de cuenta</div>
           <div className="pf-mini">
-            <Link href="/perfil/membresia" data-testid="perfil-card-planes"><small>Plan</small><b>{plan}</b></Link>
-            <Link href="/perfil/creditos" data-testid="perfil-card-creditos"><small>Créditos</small><b className="num">{cred.data ? (cred.data.ilimitado ? "∞" : `${cred.data.saldo}/${cred.data.tope}`) : "—"}</b></Link>
-            <Link href="/perfil/logros"><small>Insignias</small><b className="num">{nIns ?? "—"}</b></Link>
+            <Link href="/membresias" data-testid="perfil-card-planes"><small>Plan</small><b>{plan}</b></Link>
+            <Link href="/recargar" data-testid="perfil-card-creditos"><small>Créditos</small><b className="num">{cred.data ? (cred.data.ilimitado ? "∞" : `${cred.data.saldo}/${cred.data.tope}`) : "—"}</b></Link>
+            <Link href="/clasificacion"><small>Insignias</small><b className="num">{nIns ?? "—"}</b></Link>
             <Link href="/perfil/cuentas"><small>VALORANT</small><b>{v?.tier || "Sin rango"}</b></Link>
           </div>
           {cred.data && !cred.data.ilimitado && <div className="mt-3"><BarraCreditos saldo={cred.data.saldo} tope={cred.data.tope} compacta /></div>}
@@ -341,7 +350,11 @@ function Ajustes() {
   });
   const avatarPreview = getSavedPlayerAvatar(user?.sub) || (fotoQ.data?.propia ? fotoQ.data.avatar : user?.picture || fotoQ.data?.avatar || null);
   const nombrePreview = nick.trim() || q.data?.nickname || user?.nickname || user?.name || "Jugador VANTS";
-  const pais = resolvePlayerCountry({ uid: user?.sub, apiCountry: q.data?.pais });
+  const [paisSel, setPaisSel] = useState<string>(() => resolvePlayerCountry({ uid: user?.sub, apiCountry: q.data?.pais }));
+  useEffect(() => {
+    setPaisSel(resolvePlayerCountry({ uid: user?.sub, apiCountry: q.data?.pais }));
+  }, [user?.sub, q.data?.pais]);
+  const pais = paisSel;
   const countryInfo = getCountryInfo(pais);
   const fechaIngreso = formatJoinDateEs(
     resolvePlayerJoinedAt({
@@ -364,45 +377,80 @@ function Ajustes() {
     }
   };
   return (
-    <div className="wrap">
-      <div className="grid gap-6 lg:grid-cols-2 items-start" data-testid="ajustes-grid">
-        <div className="grid gap-6">
-          <form onSubmit={submit} className="panel panel-pad grid gap-5" data-testid="form-ajustes">
-            <div>
-              <h2 className="d-3">Nombre público</h2>
-              <p className="small muted mt-1">Es el nombre que verán los demás jugadores. Así se ve tu tarjeta con tu insignia en el perfil público.</p>
+    <div className="wrap pn-cfg-wrap">
+      <div className="pn-cfg-head">
+        <div>
+          <h1 className="pn-cfg-title">CONFIGURACIÓN DEL PERFIL</h1>
+          <p className="pn-cfg-sub">Personaliza tu identidad competitiva, foto, país, banner y redes visibles en todo VANTS.</p>
+        </div>
+        <span className="pn-cfg-badge">PERFIL · TEMPORADA 4</span>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2 items-start" data-testid="ajustes-grid">
+        <div className="grid gap-5">
+          <form onSubmit={submit} className="pn-caja pn-cfg-card" data-testid="form-ajustes">
+            <div className="pn-cfg-card-top">
+              <div>
+                <span className="pn-cfg-eyebrow">IDENTIDAD COMPETITIVA</span>
+                <h2 className="pn-cfg-h2">Nombre público y foto</h2>
+              </div>
+              <span className="pn-cfg-pill">{esFundador ? "FUNDADOR" : "JUGADOR"}</span>
             </div>
-            <div
-              className="p-4 border flex flex-wrap items-center gap-5"
-              style={{ borderColor: "var(--linea-suave)", background: "var(--negro)" }}
-              data-testid="ajustes-perfil-preview"
-            >
-              <span className="relative inline-block shrink-0" style={{ width: 92, height: 92, border: "3px solid var(--grafito-1)" }}>
-                <AvatarImg src={avatarPreview} name={nombrePreview} size={92} />
+
+            <div className="pn-cfg-preview" data-testid="ajustes-perfil-preview">
+              <span className="relative inline-block shrink-0 pn-cfg-av" style={{ width: 88, height: 88 }}>
+                <AvatarImg src={avatarPreview} name={nombrePreview} size={88} />
                 <SelloAvatar s={selloAvatar} size={36} />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="eyebrow mb-1">{esFundador ? "Fundador de VANTS" : "Jugador VANTS"}</div>
-                <div className="d-1 flex flex-wrap items-center gap-2.5 truncate" style={{ fontSize: "clamp(1.6rem, 3vw, 2.3rem)" }}>
+                <div className="pn-cfg-eyebrow">{esFundador ? "Fundador de VANTS" : "Jugador VANTS"}</div>
+                <div className="pn-cfg-nick-row">
                   <span className="truncate">{nombrePreview}</span>
-                  <BanderaPais code={pais} size={26} />
+                  <BanderaPais code={pais} size={24} />
                 </div>
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  {esFundador && <span className="tag tag-rojo">Fundador</span>}
-                  {typeof q.data?.xp === "number" && <span className="tag">{q.data.xp} XP</span>}
-                  {countryInfo && <span className="tag">{countryInfo.name}</span>}
-                  {fechaIngreso && <span className="tag">Se unió a VANTS el {fechaIngreso}</span>}
+                <div className="pn-cfg-tags">
+                  {esFundador && <span className="pn-cfg-tag rojo">Fundador</span>}
+                  {typeof q.data?.xp === "number" && <span className="pn-cfg-tag teal">{q.data.xp} XP</span>}
+                  {countryInfo && <span className="pn-cfg-tag">{countryInfo.name}</span>}
+                  {fechaIngreso && <span className="pn-cfg-tag">Se unió a VANTS el {fechaIngreso}</span>}
                 </div>
               </div>
             </div>
-            <div className="field"><label htmlFor="nick">Nick</label><input id="nick" className="input" value={nick} onChange={(e) => setNick(e.target.value)} required minLength={3} maxLength={20} pattern="[a-zA-Z0-9_.\-]{3,20}" disabled={q.isLoading} data-testid="input-nick" /></div>
-            <div className="flex items-center gap-3">
-              <button className="btn btn-rojo" disabled={st.k === "guardando" || q.isLoading} data-testid="button-guardar-nick">{st.k === "guardando" ? "Guardando…" : "Guardar"}</button>
-              {st.k === "ok" && <span className="small" style={{ color: "var(--ok)" }} role="status">Guardado en el servidor.</span>}
-              {st.k === "error" && <span className="small" style={{ color: "#ff5468" }} role="alert">{st.m}</span>}
+
+            <div className="pn-cfg-photo-row">
+              <FotoPerfil nombre={nombrePreview} picture={user?.picture || null} size={74} sello={selloAvatar} />
+              <div className="grid gap-3 flex-1 min-w-[200px]">
+                <div className="pn-cfg-field">
+                  <label htmlFor="nick">Nick público</label>
+                  <input id="nick" className="pn-cfg-input" value={nick} onChange={(e) => setNick(e.target.value)} required minLength={3} maxLength={20} pattern="[a-zA-Z0-9_.\-]{3,20}" disabled={q.isLoading} data-testid="input-nick" />
+                </div>
+                <div className="pn-cfg-field">
+                  <label htmlFor="ajustes-pais">País</label>
+                  <select
+                    id="ajustes-pais"
+                    className="pn-cfg-input"
+                    value={paisSel}
+                    onChange={(e) => setPaisSel(savePlayerCountry(user?.sub, e.target.value))}
+                    data-testid="select-pais-ajustes"
+                  >
+                    {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name} ({c.code})</option>)}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button className="pn-cfg-btn" disabled={st.k === "guardando" || q.isLoading} data-testid="button-guardar-nick">
+                {st.k === "guardando" ? "Guardando…" : "Guardar identidad"}
+              </button>
+              {st.k === "ok" && <span className="pn-cfg-ok" role="status">Guardado en el servidor.</span>}
+              {st.k === "error" && <span className="pn-cfg-err" role="alert">{st.m}</span>}
             </div>
           </form>
-          <CanalesForm />
+
+          <div className="pn-caja pn-cfg-card">
+            <CanalesForm />
+          </div>
         </div>
         <PerfilPublicoForm />
       </div>
@@ -484,13 +532,16 @@ function PerfilPublicoForm() {
   };
 
   return (
-    <form onSubmit={submit} className="panel panel-pad grid gap-4" data-testid="form-perfil-publico">
-      <h2 className="d-3">Ficha pública</h2>
-      <p className="small muted">El banner y tus redes se muestran arriba de tu perfil. Sube una imagen horizontal desde tu ordenador (sugerido 1200×400).</p>
+    <form onSubmit={submit} className="pn-caja pn-cfg-card" data-testid="form-perfil-publico">
+      <div>
+        <span className="pn-cfg-eyebrow">PERFIL PÚBLICO Y REDES</span>
+        <h2 className="pn-cfg-h2">Banner y enlaces sociales</h2>
+        <p className="pn-cfg-help">Sube una imagen horizontal desde tu ordenador (sugerido 1200×400) y agrega tus perfiles.</p>
+      </div>
       {q.isLoading && !banner ? <div className="sk" style={{ height: 44 }} /> : (
         <>
-          <div className="field">
-            <span className="text-xs uppercase tracking-wider muted font-semibold">Banner desde tu ordenador</span>
+          <div className="pn-cfg-field">
+            <label htmlFor="banner-file">Banner desde tu ordenador</label>
             <label
               htmlFor="banner-file"
               onDragOver={(ev) => { ev.preventDefault(); setDragActive(true); }}
@@ -500,40 +551,32 @@ function PerfilPublicoForm() {
                 setDragActive(false);
                 void seleccionarBanner(ev.dataTransfer.files?.[0]);
               }}
-              className="relative block cursor-pointer chamfer overflow-hidden transition-colors"
-              style={{
-                minHeight: 124,
-                border: dragActive ? "1px dashed var(--rojo)" : "1px dashed var(--linea)",
-                background: "var(--grafito-2)",
-              }}
+              className={"pn-cfg-drop" + (dragActive ? " active" : "")}
               data-testid="banner-dropzone"
             >
               {banner ? (
                 <>
-                  <img
+                  <ImagenPixelReveal
                     src={banner}
                     alt="Vista previa del banner"
-                    className="object-cover w-full block"
-                    style={{ height: 132 }}
-                    data-testid="banner-preview"
+                    gridSize={18}
+                    duration={0.95}
+                    className="w-full block h-[140px]"
                   />
-                  <span
-                    className="absolute inset-0 flex items-center justify-center text-xs font-bold uppercase tracking-wider opacity-0 hover:opacity-100 transition-opacity"
-                    style={{ background: "rgba(0,0,0,.65)", color: "#fff" }}
-                  >
+                  <span className="pn-cfg-drop-ov" data-testid="banner-preview">
                     {busyBanner ? "Procesando imagen…" : "Cambiar imagen del escritorio"}
                   </span>
                 </>
               ) : (
-                <div className="relative h-[124px] px-4 flex flex-col items-center justify-center text-center gap-1.5 overflow-hidden">
-                  <img
+                <div className="relative h-[136px] px-4 flex flex-col items-center justify-center text-center gap-1.5 overflow-hidden">
+                  <ImagenPixelReveal
                     src={pub(VANTS_DEFAULT_BANNER)}
-                    alt=""
-                    aria-hidden="true"
-                    className="absolute inset-0 w-full h-full object-cover opacity-35"
+                    gridSize={18}
+                    duration={1.05}
+                    className="!absolute inset-0 w-full h-full opacity-35"
                   />
-                  <span className="relative z-10 d-3 text-sm">{busyBanner ? "Procesando imagen…" : "Banner VANTS activo · subir uno propio"}</span>
-                  <span className="relative z-10 text-xs muted">Haz clic o arrastra una imagen PNG, JPG o WEBP desde tu escritorio</span>
+                  <span className="relative z-10 font-bold text-sm text-white">{busyBanner ? "Procesando imagen…" : "Banner VANTS activo · subir uno propio"}</span>
+                  <span className="relative z-10 text-xs text-white/60">Haz clic o arrastra PNG, JPG o WEBP</span>
                 </div>
               )}
               <input
@@ -550,12 +593,12 @@ function PerfilPublicoForm() {
                 aria-label="Subir banner desde tu ordenador"
               />
             </label>
-            <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs">
-              <label htmlFor="banner-file" className="underline cursor-pointer">
+            <div className="flex flex-wrap items-center gap-3 mt-1 text-xs">
+              <label htmlFor="banner-file" className="underline cursor-pointer text-[#14f1c9]">
                 {banner ? "Cambiar imagen" : "Elegir archivo del escritorio"}
               </label>
               {banner && (
-                <button type="button" className="underline muted" onClick={quitarBanner} data-testid="button-quitar-banner">
+                <button type="button" className="underline text-white/55 hover:text-white cursor-pointer" onClick={quitarBanner} data-testid="button-quitar-banner">
                   Quitar banner
                 </button>
               )}
@@ -563,16 +606,16 @@ function PerfilPublicoForm() {
           </div>
           <div className="grid sm:grid-cols-2 gap-3">
             {REDES_FORM.map((r) => (
-              <div className="field" key={r.k}>
+              <div className="pn-cfg-field" key={r.k}>
                 <label htmlFor={"red-" + r.k}>{r.l}</label>
-                <input id={"red-" + r.k} className="input" value={redes[r.k] || ""} maxLength={120} placeholder={r.ph} onChange={(e) => setRedes({ ...redes, [r.k]: e.target.value })} data-testid={"input-red-" + r.k} />
+                <input id={"red-" + r.k} className="pn-cfg-input" value={redes[r.k] || ""} maxLength={120} placeholder={r.ph} onChange={(e) => setRedes({ ...redes, [r.k]: e.target.value })} data-testid={"input-red-" + r.k} />
               </div>
             ))}
           </div>
-          <div className="flex items-center gap-3">
-            <button className="btn btn-rojo" disabled={st.k === "guardando" || busyBanner} data-testid="button-guardar-ficha">{st.k === "guardando" ? "Guardando…" : "Guardar ficha"}</button>
-            {st.k === "ok" && <span className="small" style={{ color: "var(--ok)" }} role="status">Ficha pública actualizada.</span>}
-            {st.k === "error" && <span className="small" style={{ color: "#ff5468" }} role="alert">{st.m}</span>}
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <button className="pn-cfg-btn" disabled={st.k === "guardando" || busyBanner} data-testid="button-guardar-ficha">{st.k === "guardando" ? "Guardando…" : "Guardar ficha"}</button>
+            {st.k === "ok" && <span className="pn-cfg-ok" role="status">Ficha pública actualizada.</span>}
+            {st.k === "error" && <span className="pn-cfg-err" role="alert">{st.m}</span>}
           </div>
         </>
       )}
@@ -700,22 +743,24 @@ function Cuentas() {
     else estado = "desconectada";
     const ui = ESTADO_UI[estado];
     return (
-      <div key={p.id} className="p-5 grid gap-3 content-start" data-testid={"cuenta-" + p.id}>
+      <div key={p.id} className={"pn-caja pn-acc-card" + (estado === "conectada" ? " on" : "")} data-testid={"cuenta-" + p.id}>
         {p.id === "riot" && (
-          <div className="pb-4 mb-1 border-b" style={{ borderColor: "var(--linea-suave)" }} data-testid="valorant-arriba-riot">
+          <div className="pb-4 mb-1 border-b border-white/[0.07]" data-testid="valorant-arriba-riot">
             <ValorantVantsTracker sinPanel />
           </div>
         )}
         <div className="flex items-center gap-3">
-          {v?.avatar ? <img src={v.avatar} alt="" width={32} height={32} /> : <img src={pub(p.logo)} alt="" width={32} height={32} />}
-          <span className="d-3">{p.nombre}</span>
-          <span className={ui.c + " ml-auto"} data-testid={"estado-" + p.id}>{linker.isLoading || perfil.isLoading ? "…" : ui.l}</span>
+          <span className="pn-acc-ico">
+            {v?.avatar ? <img src={v.avatar} alt="" width={28} height={28} /> : <img src={pub(p.logo)} alt="" width={24} height={24} />}
+          </span>
+          <span className="pn-cfg-h2">{p.nombre}</span>
+          <span className={"pn-acc-estado " + estado + " ml-auto"} data-testid={"estado-" + p.id}>{linker.isLoading || perfil.isLoading ? "…" : ui.l}</span>
         </div>
-        {estado === "conectada" && v && <p className="small muted">Cuenta verificada: <b style={{ color: "var(--gris-1)" }}>{v.usuario}</b></p>}
-        {estado === "pendiente" && <p className="small muted">La vinculación oficial con {p.nombre} se activará cuando la app de {p.nombre} esté registrada en el servidor.</p>}
-        {estado === "error" && <p className="small" style={{ color: "#ff5468" }}>{err[p.id] === "sin_url" ? "No se pudo abrir la vinculación: tu sesión no está activa. Inicia sesión de nuevo e inténtalo." : err[p.id] ? "No se pudo completar la operación (" + err[p.id] + ")." : "El servicio de vinculación no respondió."}</p>}
-        {estado === "desconectada" && <button className="btn btn-sm w-fit" disabled={busy === p.id} onClick={() => conectar(p.linker)} data-testid={"button-conectar-" + p.id}>{busy === p.id ? "Abriendo…" : "Conectar " + p.nombre}</button>}
-        {estado === "conectada" && <button className="btn btn-sm w-fit" disabled={busy === p.id} onClick={() => desconectar(p.linker)} data-testid={"button-desconectar-" + p.id}>{busy === p.id ? "Quitando…" : "Desconectar"}</button>}
+        {estado === "conectada" && v && <p className="pn-cfg-help">Cuenta verificada: <b className="text-white">{v.usuario}</b></p>}
+        {estado === "pendiente" && <p className="pn-cfg-help">La vinculación oficial con {p.nombre} se activará cuando la app esté registrada en el servidor.</p>}
+        {estado === "error" && <p className="pn-cfg-err">{err[p.id] === "sin_url" ? "Tu sesión no está activa. Inicia sesión de nuevo e inténtalo." : err[p.id] ? "No se pudo completar la operación (" + err[p.id] + ")." : "El servicio de vinculación no respondió."}</p>}
+        {estado === "desconectada" && <button className="pn-cfg-btn sm" disabled={busy === p.id} onClick={() => conectar(p.linker)} data-testid={"button-conectar-" + p.id}>{busy === p.id ? "Abriendo…" : "Conectar " + p.nombre}</button>}
+        {estado === "conectada" && <button className="pn-cfg-btn ghost sm" disabled={busy === p.id} onClick={() => desconectar(p.linker)} data-testid={"button-desconectar-" + p.id}>{busy === p.id ? "Quitando…" : "Desconectar"}</button>}
       </div>
     );
   };
@@ -726,17 +771,21 @@ function Cuentas() {
     .map((id) => PROVEEDORES.find((p) => p.id === id)!)
     .filter(Boolean);
   return (
-    <div className="wrap grid gap-4">
-      <p className="small muted" style={{ maxWidth: "70ch" }}>
-        Una cuenta solo figura como conectada cuando el servidor completa la autorización oficial del proveedor (OAuth). Los datos escritos a mano no cuentan como vinculación.
-      </p>
-      {aviso && <p className="small" role="status" style={{ color: aviso.ok ? "var(--ok)" : "#ff5468" }} data-testid="aviso-vinculo">{aviso.m}</p>}
-      <div className="grid md:grid-cols-2 gap-4 items-start" data-testid="cuentas-grid">
-        <div className="grid-auto grid" data-testid="cuentas-col-izq">
-          {colIzq.map(renderProveedor)}
-          <TarjetaEpic />
+    <div className="wrap pn-cfg-wrap">
+      <div className="pn-cfg-head">
+        <div>
+          <h1 className="pn-cfg-title">CUENTAS VINCULADAS</h1>
+          <p className="pn-cfg-sub">Autoriza tus cuentas oficiales por OAuth para sincronizar rangos, estadísticas, directos y torneos.</p>
         </div>
-        <div className="grid-auto grid" data-testid="cuentas-col-der">
+        <span className="pn-cfg-badge">OAUTH VERIFICADO</span>
+      </div>
+      {aviso && <p className={aviso.ok ? "pn-cfg-ok" : "pn-cfg-err"} role="status" data-testid="aviso-vinculo">{aviso.m}</p>}
+      <div className="grid md:grid-cols-2 gap-4 items-start" data-testid="cuentas-grid">
+        <div className="grid gap-4" data-testid="cuentas-col-izq">
+          {colIzq.map(renderProveedor)}
+          <div className="pn-caja pn-acc-card"><TarjetaEpic /></div>
+        </div>
+        <div className="grid gap-4" data-testid="cuentas-col-der">
           {colDer.map(renderProveedor)}
         </div>
       </div>
@@ -890,10 +939,6 @@ const SUB: Record<string, { t: string; el: () => JSX.Element }> = {
   "": { t: "Mi perfil", el: Resumen },
   ajustes: { t: "Configuración", el: Ajustes },
   cuentas: { t: "Cuentas vinculadas", el: Cuentas },
-  membresia: { t: "Planes", el: Membresia },
-  creditos: { t: "Créditos", el: PanelCreditos },
-  logros: { t: "Insignias y logros", el: MisLogros },
-  soporte: { t: "Soporte", el: Soporte },
 };
 
 export default function Perfil() {
@@ -902,13 +947,9 @@ export default function Perfil() {
   const S = SUB[sub];
   return (
     <AuthGate what="tu perfil">
-      {S && sub && <CabeceraPerfil />}
       <PerfilNav activo={sub} />
       {sub === "partidas" ? <HistorialPartidas /> : sub ? (
-        <>
-          <div className="wrap pt-8 pb-2"><div className="eyebrow">Mi perfil</div><h2 className="d-2 mt-2">{S.t}</h2></div>
-          <div className="pb-16"><S.el /></div>
-        </>
+        <div className="pb-16"><S.el /></div>
       ) : <PerfilInicio />}
     </AuthGate>
   );

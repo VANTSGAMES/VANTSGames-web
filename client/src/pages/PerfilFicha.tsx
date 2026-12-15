@@ -114,10 +114,10 @@ export function FichaPerfil({ foto, nombre, pais, paisNombre, esFundador, xp, ac
   const conectado = !!v?.activo;
 
   const hitos = [
-    { img: "b-corona", t: "Rango VANTS", s: rango ? `${rango.actual.nombre} · ${num(xp)} XP` : "—", to: "/perfil/logros", tono: "oro" },
+    { img: "b-corona", t: "Rango VANTS", s: rango ? `${rango.actual.nombre} · ${num(xp)} XP` : "—", to: "/clasificacion", tono: "oro" },
     { img: "b-trofeo", t: "Torneos", s: nInscr == null ? "—" : nInscr === 1 ? "1 inscripción" : `${nInscr} inscripciones`, to: "/torneos", tono: "oro" },
-    { img: "b-estrella", t: "Insignias", s: nIns == null ? "—" : `${nIns} conseguidas`, to: "/perfil/logros", tono: "oro" },
-    { img: "b-mira", t: "Logros VALORANT", s: v?.logros ? `${v.logros.conseguidos} / ${v.logros.total}` : "—", to: "/track", tono: "turquesa" },
+    { img: "b-estrella", t: "Insignias", s: nIns == null ? "—" : `${nIns} conseguidas`, to: "/clasificacion", tono: "oro" },
+    { img: "b-mira", t: "Partidas VALORANT", s: v?.logros ? `${v.logros.conseguidos} / ${v.logros.total}` : "—", to: "/perfil/partidas", tono: "turquesa" },
   ];
 
   return (
@@ -129,14 +129,14 @@ export function FichaPerfil({ foto, nombre, pais, paisNombre, esFundador, xp, ac
         <h1 className="pn-nombre" data-testid="perfil-nombre-bandera">{nombre || "Sin nombre público"}</h1>
         <div className="pn-tag">{riotTag ? "#" + riotTag : v?.riot || (nombre ? "Riot ID sin conectar" : <Link href="/perfil/ajustes">Elegir nombre →</Link>)}</div>
         {equipo ? (
-          <Link href="/equipos" className="pn-equipo" data-testid="perfil-equipo">
+          <Link href="/mi-equipo" className="pn-equipo" data-testid="perfil-equipo">
             <img src={equipo.logo_url || ICO("b-escudo")} alt="" />
             <span>{equipo.nombre}{equipo.tag ? ` [${equipo.tag}]` : ""}</span>
           </Link>
         ) : (
-          <Link href="/comunidad/lfg" className="pn-equipo pn-equipo-vacio" data-testid="perfil-equipo">
+          <Link href="/mi-equipo" className="pn-equipo pn-equipo-vacio" data-testid="perfil-equipo">
             <img src={ICO("b-escudo")} alt="" />
-            <span>Buscar equipo</span>
+            <span>Mi equipo</span>
           </Link>
         )}
         {esFundador && <span className="pn-fundador">Fundador de VANTS</span>}
@@ -248,7 +248,7 @@ export function FichaPerfil({ foto, nombre, pais, paisNombre, esFundador, xp, ac
             ))}
           </ul>
         ) : (
-          <p className="pn-vacio">Todavía no estás en un equipo. <Link href="/equipos">Crear o unirte a uno →</Link></p>
+          <p className="pn-vacio">Todavía no estás en un equipo. <Link href="/mi-equipo">Crear o unirte a uno →</Link></p>
         )}
 
         <h3 className="pn-sub">Perfil de combate</h3>

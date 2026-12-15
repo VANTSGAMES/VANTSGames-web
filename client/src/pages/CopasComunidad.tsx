@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { dinero } from "@/lib/format";
 import { JUEGO_POR_SLUG } from "@/lib/juegos";
 import { cargarCatalogo } from "@/launcher/valorantCatalogo";
+import { ImagenPixelReveal } from "@/components/ImagenPixelReveal";
 import { useMisEquipos, useMisInscripciones } from "./Vants";
 import { tabla } from "./LigasHub";
 import "./copas.css";
@@ -81,7 +82,15 @@ export default function CopasComunidad() {
       <div className="cp-grid">
         <div className="cp-izq">
           <article className="cp-destacada" data-testid="copa-destacada">
-            {arte && <img className="cp-arte" src={arte} alt="" aria-hidden loading="lazy" />}
+            {arte && (
+              <ImagenPixelReveal
+                src={arte}
+                gridSize={20}
+                duration={1.1}
+                direction="left"
+                className="cp-arte !absolute"
+              />
+            )}
             <div className="cp-dest-in">
               <small className="cp-sub">Copa destacada</small>
               {cargando ? <h2 className="cp-h2">Cargando…</h2> : destacada ? (

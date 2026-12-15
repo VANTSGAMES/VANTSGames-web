@@ -22,8 +22,8 @@ const SECCIONES = [
   { to: "/resumen", t: "Resumen" },
   { to: "/perfil", t: "Perfil" },
   { to: "/perfil/partidas", t: "Partidas" },
-  { to: "/comunidad/misiones", t: "Misiones" },
   { to: "/clasificacion", t: "Clasificación" },
+  { to: "/mi-equipo", t: "Mi equipo" },
 ];
 const NOMBRE_COLA: Record<string, string> = {
   competitive: "Competitivo", unrated: "Sin clasificar", deathmatch: "Deathmatch", hurm: "Duelo por equipos",
@@ -32,7 +32,7 @@ const NOMBRE_COLA: Record<string, string> = {
 const MODOS = [
   { to: "/rankeds", img: "m-competitivo", t: "Rankeds VANTS", s: "Partidas clasificatorias 5v5", vivo: true },
   { to: "/torneos", img: "copa-plata", t: "Torneos", s: "Circuito oficial" },
-  { to: "/comunidad/misiones", img: "medalla", t: "Misiones", s: "Retos semanales con XP" },
+  { to: "/ligas", img: "medalla", t: "Ligas", s: "Divisiones y clasificación" },
   { to: "/copas", img: "espadas-rojas2", t: "Copas comunitarias", s: "Torneos de la comunidad" },
 ];
 const num = (v: number | null | undefined, dec = 0, suf = "") =>

@@ -8,6 +8,7 @@ import { filtrosJuegos } from "@/lib/juegos";
 import { filterTeams } from "@/lib/discovery";
 import { api, assetUrl, pub, type Team, type PtPlayer, type AccountPlayer, type Paged } from "@/lib/api";
 import { PageHead, Section, Empty, Skel, ErrorBox, GameTag, Initials } from "@/components/ui-vants";
+import { ComunidadNav } from "@/components/ComunidadNav";
 import { TeamTile, MatchRow } from "@/components/domain";
 import { fecha, gameLabel } from "@/lib/format";
 import { EquiposCTA, MiembrosVants, FaceitDeJugador, RankingVants } from "./Vants";
@@ -79,6 +80,8 @@ export function SalaJugadores() {
         </div>
       </section>
 
+      <ComunidadNav actual="/sala" />
+
       <section id="cuentas-registradas" className="wrap py-8">
         <CuentasRegistradas extraJugadores={rosterPlayers} loadingExtra={teams.isLoading || loading} />
       </section>
@@ -146,7 +149,7 @@ function TeamView({ slug, oficial = false }: { slug: string; oficial?: boolean }
         <div className="wrap pb-20"><Empty code="roster · 0" title="El roster oficial todavía no está publicado" text="Cuando la organización registre el equipo VANTS desde el panel de administración aparecerá aquí con su plantilla." action={<Link href="/equipos" className="link-arrow">Ver equipos del circuito →</Link>} /></div>
       </>
     );
-  if (q.error) return <div className="wrap py-16">{noExiste ? <Empty code="404 · equipo" title="Este equipo no existe" action={<Link href="/equipos" className="link-arrow">Ver equipos →</Link>} /> : <ErrorBox error={q.error} what="el equipo" />}</div>;
+  if (q.error) return <div className="wrap py-16">{noExiste ? <Empty code="404 · equipo" title="Este equipo no existe" action={<Link href="/mi-equipo" className="link-arrow">Ver mi equipo →</Link>} /> : <ErrorBox error={q.error} what="el equipo" />}</div>;
   const t = q.data!.data;
   return (
     <>
@@ -154,7 +157,7 @@ function TeamView({ slug, oficial = false }: { slug: string; oficial?: boolean }
         <div className="wrap py-12 flex flex-wrap items-end gap-6">
           {t.logo_url ? <img src={assetUrl(t.logo_url)!} alt="" width={96} height={96} className="chamfer" /> : <Initials name={t.tag || t.nombre} size={96} />}
           <div className="min-w-0">
-            {!oficial && <Link href="/equipos" className="link-arrow mb-3 w-fit" style={{ display: "flex" }}>← Equipos</Link>}
+            {!oficial && <Link href="/mi-equipo" className="link-arrow mb-3 w-fit" style={{ display: "flex" }}>← Mi equipo</Link>}
             <div className="eyebrow mb-2">{oficial ? "Roster oficial" : "Equipo"}</div>
             <h1 className="d-1">{t.nombre}</h1>
             <div className="flex flex-wrap gap-1.5 mt-3">{t.tag && <span className="tag">{t.tag}</span>}<GameTag g={t.game} />{t.region && <span className="tag">{t.region}</span>}{t.is_demo && <span className="tag tag-aviso">Demo</span>}</div>

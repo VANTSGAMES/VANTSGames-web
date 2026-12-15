@@ -11,6 +11,7 @@ import {
   Vote,
 } from "lucide-react";
 import { Empty, ErrorBox, Initials, PageHead, Section, Skel } from "@/components/ui-vants";
+import { ComunidadNav } from "@/components/ComunidadNav";
 import { useFeedback } from "@/components/FeedbackProvider";
 import { CreatePollForm, PickemMatchCard, PollCard } from "@/components/VotingWidgets";
 import { communityFetch, useCommunitySession } from "@/lib/communityApi";
@@ -98,8 +99,9 @@ export default function VotacionesComunidad() {
 
   return (
     <>
+      <ComunidadNav actual="/comunidad/votaciones" />
       <PageHead
-        eyebrow="Comunidad · Fase 4"
+        eyebrow="Comunidad · Votaciones"
         title={
           <>
             Encuestas y <span style={{ color: "var(--rojo)" }}>Votaciones</span>

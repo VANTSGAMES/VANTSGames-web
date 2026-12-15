@@ -6,7 +6,6 @@ import { abrirAsistente } from "@/lib/panel";
 import { PaginaValorant } from "./PaginaValorant";
 import { ClipsEstudio, type ClipEstudio } from "./ClipsEstudio";
 import { useFeedback } from "@/components/FeedbackProvider";
-import { MenuCategorias } from "@/components/Layout";
 import type { MenuAppProps } from "./MenuApp";
 import type { ClipPortada } from "./PortadaExtras";
 import type { PlanPortada } from "./PortadaMas";
@@ -196,8 +195,7 @@ export function PortadaWeb() {
         pagando={pagando}
         abrirIA={() => abrirAsistente()}
         menu={menu}
-        extraNav={<span className="vp-menu-web"><MenuCategorias /></span>}
-        soloExtraNav
+        sinNav
       />
     </section>
   );

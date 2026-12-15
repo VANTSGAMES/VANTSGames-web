@@ -27,54 +27,58 @@ test("NAV del panel expone Inicio, Torneos, Estadísticas, Clips, Comunidad, Mar
     [
       { label: "Inicio", base: "/", sublinks: 0 },
       { label: "Torneos", base: "/torneos", sublinks: 6 },
-      { label: "Estadísticas", base: "/track", sublinks: 3 },
+      { label: "Estadísticas", base: "/resumen", sublinks: 3 },
       { label: "Clips", base: "/clips", sublinks: 2 },
       { label: "Comunidad", base: "/comunidad", sublinks: 3 },
       { label: "Marketplace", base: "/tienda", sublinks: 0 },
-      { label: "Soporte", base: "/perfil/soporte", sublinks: 0 },
+      { label: "Soporte", base: "/soporte", sublinks: 0 },
       { label: "VANTS Pro", base: "/membresias", sublinks: 0 },
     ],
     "NAV del panel: Inicio, Torneos, Estadísticas, Clips, Comunidad, Marketplace, Soporte y VANTS Pro",
   );
   const comunidad = NAV.find((g) => g.label === "Comunidad")!;
   assert.ok(comunidad.links.some((l) => l.to === "/comunidad/lfg"), "Buscar equipo sigue en Comunidad");
-  assert.ok(NAV.flatMap((g) => g.links).some((l) => l.to === "/sala"), "Miembros sigue accesible");
+  assert.ok(NAV.flatMap((g) => g.links).some((l) => l.to === "/en-vivo"), "En vivo sigue accesible");
   assert.ok(NAV.flatMap((g) => g.links).some((l) => l.to === "/patrocinadores"), "Patrocinantes sigue accesible");
 });
 
-test("PERFIL_LINKS mantiene solo Mi perfil, Estadísticas, Planes, Créditos e Insignias y logros", () => {
+test("PERFIL_LINKS y Perfil.tsx enlazan únicamente a vistas nuevas (sin /track ni subrutas viejas)", () => {
   const tos = PERFIL_LINKS.map((l) => l.to);
-  const labels = PERFIL_LINKS.map((l) => l.label);
   assert.deepEqual(
     PERFIL_LINKS.map((l) => ({ label: l.label, to: l.to })),
     [
       { label: "Mi perfil", to: "/perfil" },
-      { label: "Estadísticas", to: "/track" },
-      { label: "Planes", to: "/perfil/membresia" },
-      { label: "Créditos", to: "/perfil/creditos" },
-      { label: "Insignias y logros", to: "/perfil/logros" },
+      { label: "Resumen", to: "/resumen" },
+      { label: "Partidas", to: "/perfil/partidas" },
+      { label: "Clasificación y logros", to: "/clasificacion" },
+      { label: "Inventario", to: "/inventario" },
+      { label: "Recargar", to: "/recargar" },
+      { label: "Configuración", to: "/perfil/ajustes" },
+      { label: "Soporte", to: "/soporte" },
     ],
   );
-  for (const forbiddenTo of ["/perfil/torneos", "/perfil/equipos", "/perfil/clips", "/perfil/tienda", "/workspace", "/perfil/cuentas", "/nube", "/perfil/ajustes"]) {
-    assert.equal(tos.includes(forbiddenTo), false, `PERFIL_LINKS no debe incluir ${forbiddenTo}`);
-  }
-  for (const forbiddenLabel of ["Torneos", "Mis equipos", "Clips", "Tienda", "Workspace Pro", "Cuentas vinculadas", "Mi Nube VANTS", "VANTS Cloud", "Configuración"]) {
-    assert.equal(labels.includes(forbiddenLabel), false, `PERFIL_LINKS no debe incluir ${forbiddenLabel}`);
+  for (const forbiddenTo of ["/track", "/perfil/logros", "/perfil/creditos", "/perfil/membresia", "/nube", "/equipos", "/workspace"]) {
+    assert.equal(tos.includes(forbiddenTo), false, `PERFIL_LINKS no debe incluir ruta vieja ${forbiddenTo}`);
   }
   const perfil = fs.readFileSync(path.resolve("client/src/pages/Perfil.tsx"), "utf8");
   assert.ok(perfil.includes('data-testid="perfil-card-planes"'), "Mi perfil debe tener acceso a Planes");
-  assert.ok(perfil.includes('{ to: "/track", label: "Estadísticas" }'), "La barra de perfil debe incluir Estadísticas");
+  assert.ok(perfil.includes('{ to: "/resumen", label: "Resumen" }'), "La barra de perfil debe incluir Resumen");
+  assert.ok(perfil.includes('{ to: "/perfil/partidas", label: "Partidas" }'), "La barra de perfil debe incluir Partidas");
+  assert.ok(perfil.includes('{ to: "/clasificacion", label: "Clasificación y logros" }'), "La barra de perfil debe incluir Clasificación y logros");
   assert.ok(perfil.includes('{ to: "/perfil/cuentas", label: "Cuentas" }'), "La barra de perfil debe incluir Cuentas");
-  assert.ok(perfil.includes('{ to: "/nube", label: "VANTS Cloud" }'), "La barra de perfil debe incluir VANTS Cloud (/nube)");
   assert.ok(perfil.includes('{ to: "/perfil/ajustes", label: "Configuración" }'), "La barra de perfil debe incluir Configuración");
-  assert.ok(perfil.includes('{ to: "/perfil/soporte", label: "Soporte" }'), "La barra de perfil debe incluir Soporte");
+  assert.ok(perfil.includes('{ to: "/soporte", label: "Soporte" }'), "La barra de perfil debe incluir Soporte");
+  assert.equal(perfil.includes('href="/track"'), false, "Perfil.tsx no debe enlazar al /track viejo");
+  assert.equal(perfil.includes('to: "/track"'), false, "Perfil.tsx no debe tener pestaña al /track viejo");
+  assert.equal(perfil.includes('to: "/nube"'), false, "Perfil.tsx no debe tener pestaña al /nube viejo");
   assert.equal(perfil.includes('data-testid="perfil-accesos"'), false, "Mi perfil no debe repetir el panel duplicado de accesos (Tu panel)");
   assert.equal(perfil.includes("Tu panel"), false, "Mi perfil no debe mostrar el bloque Tu panel");
   assert.ok(perfil.includes('data-testid="ajustes-perfil-preview"'), "Nombre público debe mostrar vista previa del perfil con insignia");
   assert.ok(perfil.includes("<SelloAvatar s={sello} size={40} />") && perfil.includes("<SelloAvatar s={selloAvatar} size={36} />"), "La insignia debe ir en la esquina del avatar en Mi perfil y Nombre público");
-  const nube = fs.readFileSync(path.resolve("client/src/pages/NubeFirebase.tsx"), "utf8");
-  assert.ok(nube.includes('title="VANTS Cloud"'), "NubeFirebase debe llamarse VANTS Cloud");
-  assert.equal(nube.includes("Mi Nube VANTS"), false, "NubeFirebase no debe conservar el nombre Mi Nube VANTS");
+  const ficha = fs.readFileSync(path.resolve("client/src/pages/PerfilFicha.tsx"), "utf8");
+  assert.equal(ficha.includes('"/track"'), false, "PerfilFicha no debe enlazar al /track viejo");
+  assert.equal(ficha.includes('"/perfil/logros"'), false, "PerfilFicha no debe enlazar al /perfil/logros viejo");
+  assert.equal(ficha.includes('"/equipos"'), false, "PerfilFicha no debe enlazar al /equipos viejo");
 });
 
 test("Eventos y Noticias no existen: sus rutas redirigen y no aparecen en la navegación", () => {
@@ -235,22 +239,30 @@ test("Fotos de jugadores registrados se sincronizan y muestran con referrerPolic
 
 
 
-test("NAV_INVITADO: barra simple sin sesión con Torneos, Rankeds, Tienda, Servicios y Patrocinantes", async () => {
-  const { NAV_INVITADO } = await import("../client/src/lib/nav");
+test("NAV_INVITADO: barra simple sin sesión con destinos públicos y Header limpio (sin lupa ni Android)", async () => {
+  const { NAV_INVITADO, SITE_SEARCH_LINKS } = await import("../client/src/lib/nav");
   assert.deepEqual(
     NAV_INVITADO.map((l) => ({ label: l.label, to: l.to })),
     [
-      { label: "Torneos", to: "/torneos" },
+      { label: "Copas", to: "/copas" },
       { label: "Rankeds", to: "/rankeds" },
-      { label: "Tienda", to: "/tienda" },
-      { label: "Servicios", to: "/servicios" },
-      { label: "Patrocinantes", to: "/patrocinadores" },
+      { label: "Estadísticas", to: "/resumen" },
+      { label: "En vivo", to: "/en-vivo" },
+      { label: "VANTS PC", to: "/clipper" },
+      { label: "Soporte", to: "/soporte" },
     ],
   );
+  const searchTos = SITE_SEARCH_LINKS.map((l) => l.to);
+  for (const required of ["/resumen", "/ligas", "/copas", "/mi-equipo", "/mi-equipo/plantilla", "/mi-calendario", "/inventario", "/recargar", "/transacciones", "/soporte", "/perfil/partidas", "/clasificacion"]) {
+    assert.ok(searchTos.includes(required), `SITE_SEARCH_LINKS debe indexar ${required}`);
+  }
   const layout = fs.readFileSync(path.resolve("client/src/components/Layout.tsx"), "utf8");
   assert.ok(layout.includes("NAV_INVITADO.map"), "El Header debe pintar NAV_INVITADO sin sesión");
   assert.ok(layout.includes('data-testid="sidebar-nav"'), "Layout debe renderizar la navegación lateral izquierda");
-  assert.ok(/autenticado \?[\s\S]*<Sidebar/.test(layout), "La barra lateral completa (<Sidebar>) solo se pinta con sesión");
+  assert.ok(/autenticado \?[\s\S]*<RailWeb/.test(layout), "El rail lateral completo (<RailWeb>) solo se pinta con sesión");
+  assert.ok(layout.includes("<CajonInvitado"), "Layout debe incluir cajón móvil público para visitantes sin sesión");
+  assert.equal(layout.includes("button-command-palette"), false, "Header no debe mostrar botón de lupa");
+  assert.equal(layout.includes("<PWAInstallButton"), false, "Header no debe mostrar el icono de Android");
 });
 
 test("Header muestra solo el icono de Android (sin 'Instalar app') y créditos/datos del jugador viven solo en Perfil", () => {
@@ -273,28 +285,22 @@ test("Header muestra solo el icono de Android (sin 'Instalar app') y créditos/d
   assert.equal(home.includes("Instalar la app"), false, "Home.tsx no debe mostrar tarjeta 'Instalar la app'");
 
   const perfil = fs.readFileSync(path.resolve("client/src/pages/Perfil.tsx"), "utf8");
-  assert.ok(perfil.includes('to: "/perfil/creditos"'), "Perfil.tsx debe mantener la pestaña de Créditos");
+  assert.ok(perfil.includes('to: "/recargar"'), "Perfil.tsx debe enlazar créditos a la vista nueva /recargar");
   assert.ok(perfil.includes('data-testid="perfil-card-creditos"'), "Perfil.tsx debe mostrar el resumen de créditos dentro del perfil");
 
-  assert.ok(home.includes("CATALOGO_VANTS"), "Home.tsx debe usar el catálogo real CATALOGO_VANTS de /tienda");
-  assert.ok(home.includes('data-testid="home-tienda-grid"'), "Home.tsx debe mostrar el preview real de Tienda VANTS");
+  assert.ok(home.includes('data-testid="home-v6"'), "Home.tsx debe mostrar el Inicio limpio v6 sin tarjetas de directorio");
+  assert.equal(home.includes("Abrir interfaz"), false, "Home.tsx no debe meter el directorio de otras interfaces en el Inicio");
   assert.equal(home.includes("Diamantes, UC, CP"), false, "Home.tsx no debe mostrar el preview antiguo de recargas");
-  assert.equal(home.includes("clashroyale"), false, "Home.tsx no debe mostrar Clash Royale en el preview de tienda");
+  assert.equal(home.includes("clashroyale"), false, "Home.tsx no debe mostrar Clash Royale");
 
+  assert.ok(layout.includes('data-testid="footer-competir"'), "Footer debe incluir la columna Competir");
+  assert.ok(layout.includes('data-testid="footer-plataforma"'), "Footer debe incluir la columna Ecosistema");
   const bloqueCuenta = layout.slice(layout.indexOf('data-testid="footer-cuenta-jugador"'), layout.indexOf("</ul>", layout.indexOf('data-testid="footer-cuenta-jugador"')));
-  const ordenFooter = [...bloqueCuenta.matchAll(/<Link href="([^"]+)"[^>]*>([^<]+)<\/Link>/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(ordenFooter, [
-    ["/perfil", "Mi perfil"],
-    ["/", "Explorar"],
-    ["/servicios", "Servicios"],
-    ["/entrar", "Iniciar sesión"],
-    ["/registro", "Crear cuenta"],
-    ["/guia", "Guía del jugador"],
-  ]);
+  assert.ok(bloqueCuenta.includes('href="/perfil"') && bloqueCuenta.includes('href="/soporte"'), "Footer debe incluir acceso a Mi perfil y Soporte");
+  assert.ok(bloqueCuenta.includes('href="/entrar"') && bloqueCuenta.includes('href="/registro"'), "Footer sin sesión debe incluir acceso a Entrar y Crear cuenta");
   const bloquePlataforma = layout.slice(layout.indexOf('data-testid="footer-plataforma"'), layout.indexOf("</ul>", layout.indexOf('data-testid="footer-plataforma"')));
-  assert.ok(bloquePlataforma.includes('NAV.filter((g) => g.base !== "/")'), "Plataforma en Footer debe listar Jugar, Social, Ranking, Miembros y Patrocinantes");
-  assert.equal(bloquePlataforma.includes("/guia"), false, "Plataforma no debe duplicar Guía del jugador");
-  assert.equal(bloquePlataforma.includes("/servicios"), false, "Plataforma no debe duplicar Servicios");
+  assert.equal(bloquePlataforma.includes("/guia"), false, "Ecosistema en Footer no debe duplicar Guía del jugador");
+  assert.equal(bloquePlataforma.includes("/servicios"), false, "Ecosistema en Footer no debe duplicar Servicios");
 
   for (const archivo of ["client/src/content/privacidad.html", "client/src/content/terminos.html", "client/src/content/eula.html", "client/public/llms.txt"]) {
     const txt = fs.readFileSync(path.resolve(archivo), "utf8");
@@ -347,11 +353,11 @@ test("Header muestra solo el icono de Android (sin 'Instalar app') y créditos/d
   const bloqueJuegos = layout.slice(layout.indexOf('data-testid="footer-juegos"'), layout.indexOf("</ul>", layout.indexOf('data-testid="footer-juegos"')));
   const ordenJuegosFooter = [...bloqueJuegos.matchAll(/<Link href="([^"]+)"[^>]*>([^<]+)<\/Link>/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(ordenJuegosFooter, [
-    ["/track/valorant", "VALORANT"],
-    ["/track/cs2", "CS2"],
-    ["/track/fortnite", "Fortnite"],
-    ["/track/fc27", "EA SPORTS FC 27"],
-    ["/track#juegos", "y muchos más..."],
+    ["/torneos?juego=valorant", "VALORANT"],
+    ["/torneos?juego=cs2", "CS2"],
+    ["/torneos?juego=fortnite", "Fortnite"],
+    ["/torneos?juego=fc27", "EA SPORTS FC 27"],
+    ["/torneos", "Ver todos los torneos"],
   ]);
 });
 
