@@ -98,3 +98,17 @@ test("obtenerArtePorJuego devuelve un resultado determinista para la misma semil
   const b = obtenerArtePorJuego("cs2", "card", "major-caracas-1");
   assert.equal(a.src, b.src);
 });
+
+test("Fortnite usa solo las imágenes originales y Home no incluye el bloque demo de galería Shaders/Pixel Reveal", () => {
+  for (const old of ["banner.webp", "duel.webp", "champion.webp"]) {
+    assert.equal(
+      fs.existsSync(path.join(PUBLIC_DIR, "img/juegos/fortnite", old)),
+      false,
+      `La imagen generada ${old} debe estar eliminada`,
+    );
+  }
+  const home = fs.readFileSync(path.resolve("client/src/pages/Home.tsx"), "utf8");
+  assert.equal(home.includes("ARENA VISUAL"), false);
+  assert.equal(home.includes("Repetir Pixel Reveal"), false);
+  assert.equal(home.includes("home-shader-arena"), false);
+});

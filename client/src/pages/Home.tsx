@@ -11,14 +11,11 @@ import {
   CreditCard,
   Crown,
   Eye,
-  Film,
   Flame,
   Gamepad2,
   Play,
   Radio,
-  RotateCcw,
   Shield,
-  Sparkles,
   Swords,
   Trophy,
   User,
@@ -42,8 +39,6 @@ import { BanderaPais } from "@/components/BanderaPais";
 import { useDirectosLive } from "@/components/DirectosLive";
 import { buildEmbedUrl } from "@/lib/liveStreams";
 import { ArcLightFondo } from "@/components/ArcLightFondo";
-import { JuegoShaderFondo } from "@/components/JuegoShaderFondo";
-import ImagePixelReveal, { type ImagePixelRevealHandle } from "@/components/effects/image-pixel-reveal";
 import { normalizeCountryCode, DEFAULT_COUNTRY_CODE } from "@/lib/playerProfileMeta";
 import type { FilaFaceit, FilaXp } from "./Vants";
 
@@ -602,20 +597,13 @@ function DashboardInicio() {
   const tProx = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=upcoming&pag=1&porPagina=24");
 
   const [juegoActivo, setJuegoActivo] = useState<FiltroCircuito>(leerJuegoInicial);
-  const [vitrinaJuego, setVitrinaJuego] = useState<JuegoDestacadoSlug>("valorant");
-  const [vitrinaIdx, setVitrinaIdx] = useState(0);
   const [streamIdx, setStreamIdx] = useState(0);
   const [playStream, setPlayStream] = useState(false);
 
   const pageRef = useRef<HTMLDivElement>(null);
-  const postRevealRef = useRef<ImagePixelRevealHandle>(null);
 
   const seleccionarJuego = (next: FiltroCircuito) => {
     setJuegoActivo(next);
-    if (next !== "todos") {
-      setVitrinaJuego(next);
-      setVitrinaIdx(0);
-    }
     try {
       localStorage.setItem("vants_home_juego", next);
     } catch {
@@ -627,8 +615,6 @@ function DashboardInicio() {
     () => obtenerTemaJuego(juegoActivo === "todos" ? null : juegoActivo),
     [juegoActivo],
   );
-  const temaVitrina = useMemo(() => obtenerTemaJuego(vitrinaJuego), [vitrinaJuego]);
-  const piezaVitrina = temaVitrina.galeria[vitrinaIdx % temaVitrina.galeria.length] || temaVitrina.banner;
 
   const torneosActivos = useMemo(() => {
     const enCurso = (tCurso.data?.data?.items || []).filter((t) => !t.is_demo);
@@ -706,21 +692,6 @@ function DashboardInicio() {
   );
 
   useEffect(() => {
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-    if (reduced) {
-      postRevealRef.current?.setProgress(1);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      postRevealRef.current?.setProgress(0);
-      postRevealRef.current?.play();
-    }, 180);
-    return () => window.clearTimeout(timer);
-  }, [piezaVitrina.src]);
-
-  useEffect(() => {
     if (streamIdx >= liveChannels.length && liveChannels.length > 0) {
       setStreamIdx(0);
     }
@@ -788,11 +759,6 @@ function DashboardInicio() {
     if (liveChannels.length <= 1) return;
     setPlayStream(false);
     setStreamIdx((prev) => (prev + dir + liveChannels.length) % liveChannels.length);
-  };
-
-  const repetirReveal = () => {
-    postRevealRef.current?.setProgress(0);
-    postRevealRef.current?.play();
   };
 
   const torneosHref = juegoActivo === "todos" ? "/torneos" : `/torneos?juego=${juegoActivo}`;
@@ -1043,7 +1009,7 @@ function DashboardInicio() {
         <section className="vf-section vf-scroll-reveal" aria-label="Torneos activos del circuito" data-testid="home-torneos-activos">
           <div className="vf-sec-top">
             <div>
-              <span className="vf-sec-eyebrow">INSCRIPCIÓN EN VIVO · ARTE POR JUEGO</span>
+              <span className="vf-sec-eyebrow">INSCRIPCIÓN ABIERTA · CIRCUITO VANTS</span>
               <h2 className="vf-sec-title">
                 {juegoActivo === "todos"
                   ? "Torneos activos del circuito"
@@ -1174,122 +1140,7 @@ function DashboardInicio() {
           </div>
         </section>
 
-        {/* 5. Vitrina WebGPU Shaders + Hyperiux ImagePixelReveal (separada del Hero ArcLight) */}
-        <section
-          className="vf-shader-arena vf-scroll-reveal"
-          aria-label="Galería interactiva por juego con Shaders WebGPU"
-          data-testid="home-shader-arena"
-        >
-          <JuegoShaderFondo juego={vitrinaJuego} opacity={0.78} />
-
-          <div className="vf-shader-inner">
-            <div className="vf-shader-copy">
-              <div className="vf-shader-kicker">
-                <Sparkles size={13} style={{ color: temaVitrina.accent }} aria-hidden />
-                <span>ARENA VISUAL · SHADERS WEBGPU + HYPERIUX</span>
-              </div>
-              <h2 className="vf-shader-title">
-                Identidad propia para cada{" "}
-                <span style={{ color: temaVitrina.accent }}>{temaVitrina.nombre}</span>
-              </h2>
-              <p className="vf-shader-desc">
-                Explora la galería oficial de cada título del circuito. Selecciona un juego y haz clic en cualquier pieza para disparar la revelación pixelada con fondo reactivo WebGPU.
-              </p>
-
-              <div className="vf-shader-tabs" role="tablist" aria-label="Elegir juego en la galería">
-                {JUEGOS_PRINCIPALES_CIRCUITO.map((slug) => {
-                  const t = obtenerTemaJuego(slug);
-                  const on = vitrinaJuego === slug;
-                  return (
-                    <button
-                      key={slug}
-                      type="button"
-                      role="tab"
-                      aria-selected={on}
-                      onClick={() => {
-                        setVitrinaJuego(slug);
-                        setVitrinaIdx(0);
-                      }}
-                      className={"vf-shader-tab" + (on ? " on" : "")}
-                      style={on ? { borderColor: t.accentBorder, background: t.accentSoft } : undefined}
-                      data-testid={`shader-tab-${slug}`}
-                    >
-                      {t.etiqueta}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="vf-shader-thumbs" role="group" aria-label={`Galería de ${temaVitrina.nombre}`}>
-                {temaVitrina.galeria.map((item, idx) => {
-                  const activeThumb = idx === vitrinaIdx % temaVitrina.galeria.length;
-                  return (
-                    <button
-                      key={item.src}
-                      type="button"
-                      onClick={() => setVitrinaIdx(idx)}
-                      className={"vf-shader-thumb" + (activeThumb ? " on" : "")}
-                      style={activeThumb ? { borderColor: temaVitrina.accent } : undefined}
-                      title={item.titulo}
-                    >
-                      <img
-                        src={pub(item.src)}
-                        alt={item.alt}
-                        loading="lazy"
-                        style={{ objectPosition: item.objectPosition }}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="vf-shader-actions">
-                <Link href={`/torneos?juego=${vitrinaJuego}`} className="vf-cta-primary">
-                  <Trophy size={14} aria-hidden />
-                  Competir en {temaVitrina.etiqueta}
-                </Link>
-                <button
-                  type="button"
-                  onClick={repetirReveal}
-                  className="vf-cta-ghost"
-                  data-testid="button-replay-pixel-reveal"
-                >
-                  <RotateCcw size={14} aria-hidden />
-                  Repetir Pixel Reveal
-                </button>
-              </div>
-            </div>
-
-            <div className="vf-shader-stage">
-              <div className="vf-post-media vf-shader-media" data-testid="home-arena-reveal">
-                <ImagePixelReveal
-                  key={piezaVitrina.src}
-                  ref={postRevealRef}
-                  imageSrc={pub(piezaVitrina.src)}
-                  alt={piezaVitrina.alt}
-                  objectPosition={piezaVitrina.objectPosition}
-                  gridSize={24}
-                  edgeHeight={0.38}
-                  duration={1.25}
-                  direction="down"
-                  autoScrub={false}
-                  className="vf-post-reveal"
-                />
-                <div className="vf-shader-caption">
-                  <div>
-                    <span style={{ color: temaVitrina.accent }}>{piezaVitrina.etiqueta}</span>
-                    <strong>{piezaVitrina.titulo}</strong>
-                  </div>
-                  <Link href="/clips" className="vf-mini-link">
-                    <Film size={13} aria-hidden /> Clips
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 6. Feed inferior en 3 columnas */}
+        {/* 5. Feed inferior en 3 columnas */}
         <section className="vf-feed-grid vf-scroll-reveal" aria-label="Actividad del ecosistema">
           <div className="vf-feed-col">
             <div className="vf-feed-head">
