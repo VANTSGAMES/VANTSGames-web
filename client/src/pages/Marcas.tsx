@@ -1,6 +1,12 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link } from "wouter";
 import { api, pub } from "@/lib/api";
+import { obtenerArtePorJuego } from "@/lib/juegoArte";
+
+// Arte oficial por juego (el mismo que el inicio y Torneos), nunca la imagen antigua de la arena.
+const ARTE_HERO = obtenerArtePorJuego("cs2", "banner");
+const ARTE_ECOSISTEMA = obtenerArtePorJuego("fortnite", "banner");
+const ARTE_CIERRE = obtenerArtePorJuego(null, "banner");
 import { useApi } from "@/lib/useApi";
 
 /**
@@ -185,9 +191,10 @@ export default function Marcas() {
       {/* 1. HERO PATROCINANTES */}
       <section className="v5-soc-hero v5-pat-hero">
         <img
-          src={pub("img/patrocinadores-arena.jpg")}
+          src={pub(ARTE_HERO.src)}
           alt=""
           className="v5-soc-hero-bg"
+          style={{ objectPosition: ARTE_HERO.objectPosition }}
           aria-hidden="true"
         />
         <div className="v5-soc-hero-scrim" aria-hidden="true" />
@@ -329,7 +336,7 @@ export default function Marcas() {
               data-testid="pat-ecosistema-card"
               aria-label={`Reproducir clip subido: ${clipActual.titulo || "Clip de la comunidad"}`}
             >
-              <img src={pub("img/patrocinadores-arena.jpg")} alt="Ecosistema competitivo VANTS" loading="lazy" />
+              <img src={pub(ARTE_ECOSISTEMA.src)} alt={ARTE_ECOSISTEMA.alt} style={{ objectPosition: ARTE_ECOSISTEMA.objectPosition }} loading="lazy" />
               <div className="v5-pat-arena-scrim" aria-hidden="true" />
               <div className="v5-pat-arena-overlay">
                 <span className="v5-pat-play" aria-hidden="true">▶</span>
@@ -341,7 +348,7 @@ export default function Marcas() {
             </button>
           ) : (
             <Link href="/clips/recientes" className="v5-pat-arena-card" data-testid="pat-ecosistema-card">
-              <img src={pub("img/patrocinadores-arena.jpg")} alt="Ecosistema competitivo VANTS" loading="lazy" />
+              <img src={pub(ARTE_ECOSISTEMA.src)} alt={ARTE_ECOSISTEMA.alt} style={{ objectPosition: ARTE_ECOSISTEMA.objectPosition }} loading="lazy" />
               <div className="v5-pat-arena-scrim" aria-hidden="true" />
               <div className="v5-pat-arena-overlay">
                 <span className="v5-pat-play" aria-hidden="true">▶</span>
@@ -437,7 +444,7 @@ export default function Marcas() {
       {/* 6. CIERRE: FORMA PARTE DE VANTS */}
       <section className="wrap pt-4 pb-16">
         <div className="v5-pat-final">
-          <img src={pub("img/patrocinadores-arena.jpg")} alt="" className="v5-pat-final-bg" aria-hidden="true" />
+          <img src={pub(ARTE_CIERRE.src)} alt="" className="v5-pat-final-bg" style={{ objectPosition: ARTE_CIERRE.objectPosition }} aria-hidden="true" />
           <div className="v5-pat-final-scrim" aria-hidden="true" />
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">

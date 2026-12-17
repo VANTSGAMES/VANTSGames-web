@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useParams, useSearch } from "wouter";
 import { useApi } from "@/lib/useApi";
 import { assetUrl, pub, type Article, type Paged, type YtVideo, type Creator } from "@/lib/api";
+import { obtenerArtePorJuego } from "@/lib/juegoArte";
 import { PageHead, Section, Empty, Skel, ErrorBox, AuthGate, GameTag } from "@/components/ui-vants";
 import { ComunidadNav } from "@/components/ComunidadNav";
 import { VideoTile } from "@/components/domain";
@@ -556,7 +557,7 @@ export function Comunidad() {
                         ) : (
                           <>
                             <img
-                              src={pub("img/patrocinadores-arena.jpg")}
+                              src={pub(obtenerArtePorJuego(null, "banner").src)}
                               alt=""
                               loading="lazy"
                               className="offline-arena"
