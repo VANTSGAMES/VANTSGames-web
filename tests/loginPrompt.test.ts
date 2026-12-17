@@ -8,7 +8,7 @@ test("shouldShowLoginPrompt muestra el apartado de inicio de sesión al entrar s
       authStatus: "anonimo",
       firebaseSignedIn: false,
       firebaseReady: true,
-      path: "/torneos",
+      path: "/torneos/crear",
       dismissed: false,
     }),
     true,
@@ -23,6 +23,16 @@ test("shouldShowLoginPrompt muestra el apartado de inicio de sesión al entrar s
     }),
     true,
   );
+});
+
+test("shouldShowLoginPrompt sigue apareciendo en lo que es de cada jugador", () => {
+  for (const privada of ["/torneos/crear", "/perfil", "/mi-equipo", "/membresias", "/clips", "/inventario", "/mi-calendario"]) {
+    assert.equal(
+      shouldShowLoginPrompt({ authStatus: "anonimo", firebaseSignedIn: false, firebaseReady: true, path: privada, dismissed: false }),
+      true,
+      privada,
+    );
+  }
 });
 
 test("shouldShowLoginPrompt se oculta si ya inició sesión, está cargando o ya lo cerró", () => {
@@ -69,7 +79,7 @@ test("shouldShowLoginPrompt se oculta si ya inició sesión, está cargando o ya
 });
 
 test("shouldShowLoginPrompt no interrumpe la portada pública, pantallas de acceso ni páginas legales", () => {
-  for (const exempt of ["/", "/entrar", "/registro", "/recuperar", "/privacidad", "/terminos", "/eula"]) {
+  for (const exempt of ["/", "/entrar", "/registro", "/recuperar", "/privacidad", "/terminos", "/eula", "/marcas", "/torneos", "/torneos/competir", "/torneos/apertura-cs2", "/agenda", "/resultados", "/bracket", "/ligas", "/copas", "/clasificacion", "/comunidad", "/en-vivo", "/soporte", "/u/abc123", "/es/tournaments/valorant/upcoming"]) {
     assert.equal(
       shouldShowLoginPrompt({
         authStatus: "anonimo",

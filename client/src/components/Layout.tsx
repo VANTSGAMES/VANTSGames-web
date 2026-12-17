@@ -647,6 +647,7 @@ export function Footer() {
             <li><Link href="/en-vivo" className="muted hover:text-white">En vivo y comunidad</Link></li>
             <li><Link href="/clips" className="muted hover:text-white">Clips</Link></li>
             <li><Link href="/recargar" className="muted hover:text-white">Recargar</Link></li>
+            <li><Link href="/marcas" className="muted hover:text-white" data-testid="footer-marcas">Marcas y patrocinio</Link></li>
           </ul>
         </div>
         <div>

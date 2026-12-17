@@ -37,6 +37,7 @@ const Inventario = lazy(() => import("./pages/Inventario"));
 const Transacciones = lazy(() => import("./pages/Transacciones"));
 const Recargar = lazy(() => import("./pages/Recargar"));
 const SoporteJugador = lazy(() => import("./pages/SoporteJugador"));
+const Marcas = lazy(() => import("./pages/Marcas"));
 const Plantilla = lazy(() => import("./pages/Plantilla"));
 const CopasComunidad = lazy(() => import("./pages/CopasComunidad"));
 const Riot = lazy(() => import("./pages/Riot"));
@@ -46,8 +47,12 @@ const ANTIGUAS: [string, string][] = [
   ["/index.html", "/"],
   ["/historia", "/"],
   ["/arena-3d", "/"],
-  ["/patrocinadores", "/"],
-  ["/patrocinantes", "/"],
+  ["/patrocinadores", "/marcas"],
+  ["/patrocinantes", "/marcas"],
+  ["/patrocinio", "/marcas"],
+  ["/sponsors", "/marcas"],
+  ["/colabora", "/marcas"],
+  ["/colaborar", "/marcas"],
   ["/partidos", "/agenda"],
   ["/llaves", "/bracket"],
   ["/play", "/torneos"],
@@ -113,7 +118,7 @@ function Rutas() {
           <Route path="/terminos">{() => <Legal doc="terminos" />}</Route>
           <Route path="/eula">{() => <Legal doc="eula" />}</Route>
           {ANTIGUAS.map(([de, a]) => <Route key={de} path={de}>{() => <Redirect to={a} replace />}</Route>)}
-          <Route path="/:lang/tournaments/*?">{() => <Privado what="los torneos"><TorneosLista /></Privado>}</Route>
+          <Route path="/:lang/tournaments/*?">{() => <TorneosLista />}</Route>
           <Route path={new RegExp("^/(?<p>.+)\\.html$")}>{(m: any) => <Redirect to={"/" + m.p} replace />}</Route>
 
           {/* Redirecciones parametrizadas de rutas antiguas */}
@@ -130,15 +135,15 @@ function Rutas() {
           <Route path="/mi-equipo/plantilla" component={Plantilla} />
           <Route path="/mi-equipo" component={MiEquipo} />
           <Route path="/copas" component={CopasComunidad} />
-          <Route path="/torneos">{() => <Privado what="los torneos"><TorneosLista /></Privado>}</Route>
-          <Route path="/torneos/competir">{() => <Privado what="los torneos"><TorneosLista competir /></Privado>}</Route>
+          <Route path="/torneos">{() => <TorneosLista />}</Route>
+          <Route path="/torneos/competir">{() => <TorneosLista competir />}</Route>
           <Route path="/torneos/crear">{() => <Privado what="la creación de torneos"><CrearTorneo /></Privado>}</Route>
-          <Route path="/torneos/:slug">{() => <Privado what="los torneos"><TorneoDetalle /></Privado>}</Route>
-          <Route path="/agenda">{() => <Privado what="la agenda de torneos"><Agenda modo="agenda" /></Privado>}</Route>
-          <Route path="/resultados">{() => <Privado what="los resultados de torneos"><Agenda modo="resultados" /></Privado>}</Route>
+          <Route path="/torneos/:slug">{() => <TorneoDetalle />}</Route>
+          <Route path="/agenda">{() => <Agenda modo="agenda" />}</Route>
+          <Route path="/resultados">{() => <Agenda modo="resultados" />}</Route>
           <Route path="/mi-calendario">{() => <Privado what="tu calendario"><MiCalendario /></Privado>}</Route>
-          <Route path="/bracket">{() => <Privado what="el bracket de torneos"><BracketPrincipal /></Privado>}</Route>
-          <Route path="/ligas">{() => <Privado what="las ligas"><Ligas /></Privado>}</Route>
+          <Route path="/bracket">{() => <BracketPrincipal />}</Route>
+          <Route path="/ligas">{() => <Ligas />}</Route>
           <Route path="/clips">{() => <Privado what="tus clips privados"><ClipsPrivado vista="biblioteca" /></Privado>}</Route>
           <Route path="/clips/recientes">{() => <Privado what="tus clips privados"><ClipsPrivado vista="biblioteca" /></Privado>}</Route>
           <Route path="/clips/juego">{() => <Privado what="tus clips privados"><ClipsPrivado vista="biblioteca" /></Privado>}</Route>
@@ -151,6 +156,7 @@ function Rutas() {
           <Route path="/transacciones" component={Transacciones} />
           <Route path="/recargar" component={Recargar} />
           <Route path="/soporte" component={SoporteJugador} />
+          <Route path="/marcas" component={Marcas} />
           <Route path="/riot" component={Riot} />
           <Route path="/control">{() => <Privado what="VANTS Control"><Control /></Privado>}</Route>
           <Route path="/publicar" component={Publicar} />
