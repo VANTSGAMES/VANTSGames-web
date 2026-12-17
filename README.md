@@ -176,7 +176,7 @@ sequenceDiagram
 ### 1. Identidad Visual, Marca PNG y Valores por Defecto
 - **Logo oficial PNG (`client/public/brand/vants-emblema-v.png`):** reemplaza la antigua marca plana en cabecera (`Wordmark` / `Mark`), pie de página, favicon (`client/index.html`), tarjetas de canales en `Social` y cierres de marca.
 - **Avatar por defecto automático (`AvatarImg` en `client/src/components/ui-vants.tsx`):** toda cuenta nueva o perfil sin foto (o con imagen rota) muestra automáticamente el logo PNG oficial de VANTS hasta que el jugador suba o sincronice su propia foto.
-- **Banner de perfil por defecto (`VANTS_DEFAULT_BANNER` = `img/patrocinadores-arena.jpg`):** si un perfil no tiene banner personalizado, `/perfil`, `/perfil/ajustes` y `/u/:pid` muestran automáticamente el banner oficial de VANTS.
+- **Banner de perfil por defecto (`VANTS_DEFAULT_BANNER` = `img/juegos/valorant/neon.webp`):** si un perfil no tiene banner personalizado, `/perfil`, `/perfil/ajustes` y `/u/:pid` muestran automáticamente el banner oficial de VANTS.
 - **Navegación y footer limpios (`client/src/components/Layout.tsx`):** barra superior sin prefijos numéricos `01`–`06`, enlace único `VANTS PC` (`/clipper`) en Apps, y enlaces `Rangos VANTS` (`/rankeds`) + `VANTS Track` (`/track`) organizados bajo *Cuenta de jugador*.
 
 ### 2. Rangos VANTS (9 Niveles) y Arena Top 100 (`/rankeds`)

@@ -6,7 +6,7 @@ import { gameLabel } from "@/lib/format";
 import { pub } from "@/lib/api";
 
 export const VANTS_LOGO_PNG = "brand/vants-emblema-v.png";
-export const VANTS_DEFAULT_BANNER = "img/patrocinadores-arena.jpg";
+export const VANTS_DEFAULT_BANNER = "img/juegos/valorant/neon.webp";
 
 export function Mark({ size = 28 }: { size?: number }) {
   return (
