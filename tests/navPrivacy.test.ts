@@ -127,15 +127,25 @@ test("Comunidad incluye Mis clips (privado) y Torneos, sin las secciones antigua
 
 test("App.tsx protege con Privado/AuthGate las rutas privadas y redirige /tienda y /workspace", () => {
   const app = fs.readFileSync(path.resolve("client/src/App.tsx"), "utf8");
+  // Lo que es de cada jugador (o una acción) pide sesión.
   for (const routePath of [
     'path="/membresias"',
     'path="/clips"',
-    'path="/torneos"',
+    'path="/torneos/crear"',
+    'path="/mi-calendario"',
   ]) {
     const line = app.split("\n").find((l) => l.includes(routePath));
     assert.ok(line, `Debe existir la ruta ${routePath}`);
     assert.ok(line.includes("<Privado"), `La ruta ${routePath} debe estar protegida con <Privado>`);
   }
+  // Ver torneos, agenda, resultados, bracket y ligas es público (tráfico, buscadores y marcas);
+  // inscribirse sigue pidiendo sesión dentro de la propia página.
+  for (const routePath of ['path="/torneos"', 'path="/torneos/:slug"', 'path="/agenda"', 'path="/resultados"', 'path="/bracket"', 'path="/ligas"']) {
+    const line = app.split("\n").find((l) => l.includes(routePath));
+    assert.ok(line, `Debe existir la ruta ${routePath}`);
+    assert.equal(line.includes("<Privado"), false, `La ruta ${routePath} debe ser pública`);
+  }
+  assert.match(fs.readFileSync(path.resolve("client/src/pages/Torneos.tsx"), "utf8"), /Iniciar sesión para inscribirte/);
   assert.ok(app.includes('["/tienda", "/recargar"]'), "/tienda debe redirigir a /recargar");
   assert.ok(app.includes('["/workspace", "/perfil"]'), "/workspace debe redirigir a /perfil");
   assert.equal(app.includes("component={Workspace}"), false, "App.tsx no debe montar Workspace Pro");

@@ -12,6 +12,10 @@ const EXEMPT_PATHS = new Set([
   "/eula",
 ]);
 
+// Páginas públicas (torneos, agenda, marcas…): quien llega desde Google, un anuncio o una marca las ve
+// sin interrupciones. Las acciones (inscribirse, crear torneo…) siguen pidiendo sesión en la propia página.
+const PUBLICAS = /^\/(marcas|torneos(\/competir|\/(?!crear$)[^/]+)?|agenda|resultados|bracket|ligas|copas|clasificacion|comunidad|en-vivo|soporte|u\/[^/]+|(es|en)\/tournaments(\/.*)?)$/;
+
 export interface LoginPromptCheck {
   authStatus: AuthStatus;
   firebaseSignedIn: boolean;
@@ -31,7 +35,7 @@ export function shouldShowLoginPrompt(input: LoginPromptCheck): boolean {
   if (!input.firebaseReady) return false;
 
   const cleanPath = (input.path || "/").split("?")[0].replace(/\/+$/, "") || "/";
-  if (EXEMPT_PATHS.has(cleanPath)) return false;
+  if (EXEMPT_PATHS.has(cleanPath) || PUBLICAS.test(cleanPath)) return false;
 
   return true;
 }

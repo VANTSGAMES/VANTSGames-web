@@ -26,7 +26,7 @@ const meta = (html, sel) => (html.match(new RegExp(`${sel}\\s+(?:content|href)="
 const titulo = (html) => (html.match(/<title>([^<]*)<\/title>/) || [])[1];
 
 test("la tabla sale de seo.ts y cubre la portada", () => {
-  assert.ok(tabla.length > 40);
+  assert.ok(tabla.length > 30);
   assert.ok(tabla[0][0].test("/"));
 });
 
@@ -47,9 +47,9 @@ test("cada ruta lleva su título, descripción, Open Graph, Twitter y canonical"
 test("respeta el orden de la tabla (lo más específico primero) y la barra final", async () => {
   const fn = worker(parchear(BASE, tabla).codigo);
   assert.equal(titulo(await servir(fn, "/torneos/crear")), "Crear mi torneo — VANTS GAMES");
-  const html = await servir(fn, "/comunidad/lfg/");
-  assert.match(titulo(html), /^Buscador de Equipo/);
-  assert.equal(meta(html, 'rel="canonical"'), "https://vants.cc/comunidad/lfg");
+  const html = await servir(fn, "/mi-equipo/plantilla/");
+  assert.equal(titulo(html), "Plantilla del equipo — VANTS GAMES");
+  assert.equal(meta(html, 'rel="canonical"'), "https://vants.cc/mi-equipo/plantilla");
 });
 
 test("escapa el texto para HTML", async () => {

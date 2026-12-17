@@ -19,6 +19,7 @@ on:
       - "script/ci/parchear-dominio-oficial.mjs"
       - "script/ci/parchear-rutas-unicas.mjs"
       - "script/ci/parchear-seo-rutas.mjs"
+      - "script/ci/parchear-sitemap.mjs"
       - "script/ci/vants-config.mjs"
       - ".github/workflows/web-deploy.yml"
   workflow_dispatch:
@@ -147,6 +148,9 @@ jobs:
           node ../script/ci/parchear-absorber-servicios.mjs src/worker.js
           node --test ../tests/seoRutas.test.mjs
           node ../script/ci/parchear-seo-rutas.mjs src/worker.js
+          node --test ../tests/sitemap.test.mjs
+          node ../script/ci/parchear-sitemap.mjs src/worker.js
+          grep -c "VANTS_SITEMAP_V1:inicio" src/worker.js
           node --input-type=module --check < src/worker.js
           grep -c "static.cloudflareinsights.com" src/worker.js
           grep -c "https://analytics.ahrefs.com https://unpkg.com" src/worker.js
@@ -221,7 +225,8 @@ jobs:
           case "$c" in "200|text/plain"*) ;; *) echo "/riot.txt -> $c"; ok=0 ;; esac
           [ "$(cat riot.txt)" = "383dea30-3123-4203-b2f8-367829724230" ] || { echo "/riot.txt body inesperado"; ok=0; }
           c=$(curl -s -A ci -o /dev/null -w '%{http_code}' $U/googlec8812910616d7748.html); [ "$c" = 200 ] || { echo "/googlec8812910616d7748.html -> $c"; ok=0; }
-          c=$(curl -s -A ci -o /dev/null -w '%{http_code}' $U/sitemap.xml); [ "$c" = 200 ] || { echo "/sitemap.xml -> $c"; ok=0; }
+          c=$(curl -s -A ci -o sitemap.xml -w '%{http_code}' $U/sitemap.xml); [ "$c" = 200 ] || { echo "/sitemap.xml -> $c"; ok=0; }
+          grep -q "<loc>https://vants.cc/marcas</loc>" sitemap.xml || echo "::warning::/sitemap.xml no es el generado por parchear-sitemap.mjs (el Worker vivo lo sirve antes del bloque)"
           c=$(curl -s -A ci -o /dev/null -w '%{http_code}' $U/kick/webhook); [ "$c" = 410 ] || { echo "/kick/webhook -> $c"; ok=0; }
           c=$(curl -s -A ci -o ai.json -w '%{http_code}' $U/api/ai/estado); [ "$c" = 401 ] && jq -e '.error == "sin_sesion"' ai.json >/dev/null || { echo "/api/ai/estado (sin sesión) -> $c"; ok=0; }
           c=$(curl -s -A ci -o /dev/null -w '%{http_code}' $U/insignias/socio.png); [ "$c" = 200 ] || { echo "/insignias/socio.png -> $c"; ok=0; }
