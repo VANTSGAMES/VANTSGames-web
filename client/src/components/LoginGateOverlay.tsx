@@ -1,26 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { buildDiscordStartUrl, buildSteamStartUrl } from "@/lib/vantsIdentity";
 import { Mark } from "./ui-vants";
 import { pub } from "@/lib/api";
-import { LOGIN_PROMPT_STORAGE_KEY, shouldShowLoginPrompt } from "@/lib/loginPrompt";
-
-function readDismissed(): boolean {
-  try {
-    return sessionStorage.getItem(LOGIN_PROMPT_STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function saveDismissed(): void {
-  try {
-    sessionStorage.setItem(LOGIN_PROMPT_STORAGE_KEY, "1");
-  } catch {
-    // Entornos sin sessionStorage disponible
-  }
-}
+import { shouldShowLoginPrompt } from "@/lib/loginPrompt";
 
 export function GoogleIcon() {
   return (
@@ -38,16 +22,16 @@ export function GoogleIcon() {
  * Pide iniciar sesión nada más abrir VANTS GAMES y permite continuar con cuenta VANTS (Auth0) o Google.
  */
 export function LoginGateOverlay() {
-  const [path] = useLocation();
+  const [path, navegar] = useLocation();
   const { status, login, signingIn, authError } = useAuth();
-  const [dismissed, setDismissed] = useState<boolean>(() => readDismissed());
 
   const visible = shouldShowLoginPrompt({
     authStatus: status,
     firebaseSignedIn: status === "autenticado",
     firebaseReady: status !== "cargando",
     path,
-    dismissed,
+    // Sin modo invitado: en las páginas de cada jugador no se puede seguir sin cuenta.
+    dismissed: false,
   });
 
   useEffect(() => {
@@ -55,24 +39,16 @@ export function LoginGateOverlay() {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        saveDismissed();
-        setDismissed(true);
-      }
+      if (e.key === "Escape") navegar("/");
     };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
     };
-  }, [visible]);
+  }, [visible, navegar]);
 
   if (!visible) return null;
-
-  const cerrarVisitante = () => {
-    saveDismissed();
-    setDismissed(true);
-  };
 
   return (
     <div
@@ -145,7 +121,6 @@ export function LoginGateOverlay() {
             <Link
               href="/entrar"
               className="ac-btn ac-primary-btn w-full justify-center"
-              onClick={cerrarVisitante}
               data-testid="entry-login-email"
             >
               Entrar con código al correo
@@ -162,19 +137,14 @@ export function LoginGateOverlay() {
             className="pt-4 border-t flex flex-wrap items-center justify-between gap-3 text-xs"
             style={{ borderColor: "var(--linea-suave)" }}
           >
-            <button
-              type="button"
-              className="underline muted hover:text-white cursor-pointer"
-              onClick={cerrarVisitante}
-              data-testid="entry-continue-guest"
-            >
-              Explorar sin cuenta
-            </button>
+            <Link href="/" className="underline muted hover:text-white" data-testid="entry-volver-portada">
+              ← Volver a la portada
+            </Link>
             <div className="flex items-center gap-3 muted">
-              <Link href="/privacidad" className="hover:text-white" onClick={cerrarVisitante}>
+              <Link href="/privacidad" className="hover:text-white">
                 Privacidad
               </Link>
-              <Link href="/terminos" className="hover:text-white" onClick={cerrarVisitante}>
+              <Link href="/terminos" className="hover:text-white">
                 Términos
               </Link>
             </div>
