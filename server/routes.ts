@@ -55,15 +55,15 @@ import {
   updateCommunityEventStatus,
   upsertEventRsvp,
 } from "../src/db/communityEvents.ts";
-import { validateLfgApplication, validateLfgDraft } from "../client/src/lib/lfgHelpers.ts";
+import { validateLfgApplication, validateLfgDraft } from "../src/lib/lfgHelpers.ts";
 import {
   isValidForumReaction,
   validateForumCommentDraft,
   validateForumPostDraft,
-} from "../client/src/lib/forumHelpers.ts";
-import { validateMissionProgressNote } from "../client/src/lib/missionsHelpers.ts";
-import { validateCustomPollDraft } from "../client/src/lib/votingHelpers.ts";
-import { validateEventDraft, validateRsvpRoleNote } from "../client/src/lib/eventsHelpers.ts";
+} from "../src/lib/forumHelpers.ts";
+import { validateMissionProgressNote } from "../src/lib/missionsHelpers.ts";
+import { validateCustomPollDraft } from "../src/lib/votingHelpers.ts";
+import { validateEventDraft, validateRsvpRoleNote } from "../src/lib/eventsHelpers.ts";
 import { getGcpRuntimeConfig } from "./lib/geminiClient.ts";
 import {
   getPagerDutyStatus,

@@ -16,7 +16,7 @@ import {
   type EventType,
   type RsvpStatus,
   type ValidatedEventDraft,
-} from "../../client/src/lib/eventsHelpers.ts";
+} from "../lib/eventsHelpers.ts";
 
 interface StoredRsvp {
   eventId: string;

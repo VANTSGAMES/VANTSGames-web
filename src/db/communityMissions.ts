@@ -19,7 +19,7 @@ import {
   type WeeklyContributor,
   type WeeklyMissionsResponse,
   type WeeklyMissionsSummary,
-} from "../../client/src/lib/missionsHelpers.ts";
+} from "../lib/missionsHelpers.ts";
 
 interface StoredMissionRow {
   userId: number;

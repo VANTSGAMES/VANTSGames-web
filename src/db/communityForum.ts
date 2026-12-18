@@ -9,7 +9,7 @@ import {
   type ForumCommentRow,
   type ForumPostRow,
 } from "./schema.ts";
-import type { ForumCategory, ForumReactionKind } from "../../client/src/lib/forumHelpers.ts";
+import type { ForumCategory, ForumReactionKind } from "../lib/forumHelpers.ts";
 
 export interface ForumPostWithMeta extends ForumPostRow {
   reactions: { gg: number; fire: number };

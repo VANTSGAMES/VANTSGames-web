@@ -9,7 +9,7 @@
     "start": "NODE_ENV=production node dist/index.cjs",
     "check": "tsc",
     "lint": "eslint firestore.rules && tsc --noEmit",
-    "db:push": "drizzle-kit push",
+    "db:push": "drizzle-kit push --config=src/db/drizzle.config.ts",
     "build:worker": "VITE_ROUTER=history vite build --base=/ --outDir ../dist/worker-public && node worker/build.mjs"
   },
   "dependencies": {
@@ -51,7 +51,6 @@
     "@types/google.maps": "^3.67.0",
     "@types/pg": "^8.23.1",
     "@vis.gl/react-google-maps": "^1.10.2",
-    "better-sqlite3": "^11.7.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -95,7 +94,6 @@
   "devDependencies": {
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.1.18",
-    "@types/better-sqlite3": "^7.6.12",
     "@types/express": "^5.0.0",
     "@types/express-session": "^1.18.0",
     "@types/node": "20.19.27",

@@ -5,10 +5,12 @@ import { rm, readFile } from "node:fs/promises";
 // server deps to bundle to reduce openat(2) syscalls
 // which helps cold start times
 const allowlist = [
+  "@google/genai",
   "@google/generative-ai",
   "axios",
   "cors",
   "date-fns",
+  "dotenv",
   "drizzle-orm",
   "drizzle-zod",
   "express",
@@ -22,6 +24,7 @@ const allowlist = [
   "openai",
   "passport",
   "passport-local",
+  "pg",
   "stripe",
   "uuid",
   "ws",
@@ -34,7 +37,9 @@ async function buildAll() {
   await rm("dist", { recursive: true, force: true });
 
   console.log("building client...");
-  await viteBuild();
+  await viteBuild(
+    process.env.VITE_ROUTER === "history" ? { base: "/" } : undefined,
+  );
 
   console.log("building server...");
   const pkg = JSON.parse(await readFile("package.json", "utf-8"));
@@ -42,7 +47,10 @@ async function buildAll() {
     ...Object.keys(pkg.dependencies || {}),
     ...Object.keys(pkg.devDependencies || {}),
   ];
-  const externals = allDeps.filter((dep) => !allowlist.includes(dep));
+  const externals = [
+    ...allDeps.filter((dep) => !allowlist.includes(dep)),
+    "pg-native",
+  ];
 
   await esbuild({
     entryPoints: ["server/index.ts"],

@@ -27,7 +27,7 @@ import {
   type PollWithResults,
   type RawPickemUserAggregate,
   type ValidatedCustomPollDraft,
-} from "../../client/src/lib/votingHelpers.ts";
+} from "../lib/votingHelpers.ts";
 
 interface StoredVote {
   pollId: string;
