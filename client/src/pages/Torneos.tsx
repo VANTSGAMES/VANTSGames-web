@@ -154,6 +154,10 @@ function FigmaTorneoCard({
   const regionLabel = (t.region || "LATAM").trim();
   const modoMatch = (t.formato || "").toUpperCase().match(/\b([1-5]V[1-5]|BO[135])\b/);
   const modoAgua = modoMatch ? modoMatch[1] : "5V5";
+  const cardImgSrc =
+    arte.tema.slug === "valorant"
+      ? pub(modoAgua === "1V1" ? "img/figma-valorant-1v1.png" : "img/figma-valorant-5v5.png")
+      : pub(arte.src);
   const vivo = t.estado === "ongoing" || t.estado === "live";
   const fechaLabel = vivo
     ? "EN VIVO AHORA"
@@ -170,10 +174,10 @@ function FigmaTorneoCard({
     >
       <div className="tg-card-media">
         <img
-          src={pub(arte.src)}
+          src={cardImgSrc}
           alt={arte.alt}
           loading="lazy"
-          style={{ objectPosition: arte.objectPosition }}
+          style={{ objectPosition: arte.tema.slug === "valorant" ? "center 25%" : arte.objectPosition }}
         />
         <div className="tg-card-scrim" aria-hidden="true" />
         <span className="tg-card-brand">VANTS GAMES</span>
@@ -307,7 +311,7 @@ export function TorneosLista({ competir = false, embedded = false }: { competir?
           </Link>
         </div>
       )}
-      <div className={(embedded ? "" : "wrap ") + "grid gap-5 pb-14"}>
+      <div className={(embedded ? "" : "wrap tg-wrap ") + "grid gap-5 pb-14"}>
         <div className={!embedded ? "tg-section" : ""}>
           {!embedded && (
             <>

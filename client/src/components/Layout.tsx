@@ -615,8 +615,8 @@ const REDES: [string, string, string][] = [
 export function Footer() {
   const autenticado = useAuth().status === "autenticado" || PREVIA_SIN_LOGIN;
   return (
-    <footer className="mt-20 border-t" style={{ borderColor: "var(--linea-suave)", background: "linear-gradient(180deg, var(--grafito-1), var(--negro))" }}>
-      <div className="wrap py-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_0.9fr_1fr]">
+    <footer className="vg-footer mt-20 border-t" style={{ borderColor: "var(--linea-suave)", background: "linear-gradient(180deg, var(--grafito-1), var(--negro))" }}>
+      <div className="wrap py-16 grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_0.9fr_1fr]">
         <div className="grid gap-4 content-start sm:col-span-2 lg:col-span-1">
           <Wordmark />
           <p className="d-3" style={{ letterSpacing: "0.12em" }}>Compete. Connect. <span style={{ color: "var(--rojo)" }}>Dominate.</span></p>
