@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
+  ArrowRight,
   Award,
   CheckCircle2,
   ChevronLeft,
@@ -19,6 +20,7 @@ import {
   Swords,
   Trophy,
   User,
+  Users,
   Zap,
 } from "lucide-react";
 import { pub, type Paged, type Tournament } from "@/lib/api";
@@ -26,9 +28,11 @@ import { useApi } from "@/lib/useApi";
 import { useAuth } from "@/lib/auth";
 import { PREVIA_SIN_LOGIN } from "@/lib/previa";
 import { useRangoVants } from "@/lib/panel";
-import { JUEGOS } from "@/lib/juegos";
+import { JUEGOS, torneosPorJuego } from "@/lib/juegos";
 import {
   JUEGOS_PRINCIPALES_CIRCUITO,
+  obtenerArtePorJuego,
+  obtenerArteTorneo,
   obtenerTemaJuego,
   resolverSlugJuego,
   type JuegoDestacadoSlug,
@@ -110,20 +114,90 @@ const MODOS_PRINCIPALES = [
   },
 ] as const;
 
-const JUEGOS_FORMATOS = ["valorant", "cs2", "fortnite", "fc27", "freefire", "lol"] as const;
-const JUEGOS_CARRUSEL = ["valorant", "cs2", "fortnite", "fc27", "lol", "warzone", "freefire"] as const;
+const JUEGOS_MEJORES = ["cs2", "valorant", "lol", "fortnite"] as const;
+const JUEGOS_HERO_STRIP = ["valorant", "cs2", "lol", "fortnite", "fc27", "freefire", "warzone"] as const;
+
+const VITRINA_EN_VIVO = [
+  { slug: "valorant", nombre: "VALORANT · 5v5", modo: "5V5", sub: "Circuito táctico LATAM", seed: "live-val-5v5" },
+  { slug: "cs2", nombre: "CS2 · 5v5 FACEIT", modo: "5V5", sub: "Divisiones verificadas", seed: "live-cs2-5v5" },
+  { slug: "fortnite", nombre: "Fortnite · Duos", modo: "2V2", sub: "Build & Zero Build", seed: "live-fn-2v2" },
+  { slug: "lol", nombre: "League of Legends · 5v5", modo: "5V5", sub: "Copas comunitarias", seed: "live-lol-5v5" },
+] as const;
+
+function extraerModoCorto(formato?: string | null): string {
+  const txt = (formato || "").toUpperCase();
+  const match = txt.match(/\b([1-5]V[1-5])\b/);
+  if (match) return match[1];
+  if (txt.includes("DUO")) return "2V2";
+  if (txt.includes("SOLO")) return "1V1";
+  if (txt.includes("SQUAD")) return "4V4";
+  return "5V5";
+}
 
 /* ============================================================
-   1. PORTADA PÚBLICA SIN INICIO DE SESIÓN (5 secciones)
+   1. PORTADA PÚBLICA SIN INICIO DE SESIÓN
+      Layout editorial biselado (Figma Tournaments) adaptado
+      a la identidad oficial VANTS GAMES (#0a0a0b + #ff0d2e)
    ============================================================ */
 function PortadaInvitado() {
   const { liveCount } = useDirectosLive();
   const rk = useApi<{ faceit: FilaFaceit[]; xp: FilaXp[] }>("/int/ranking", { refetchMs: 120_000 });
   const rv = useApi<{ jugadores: ValoRankRow[] }>("/int/valorant/ranking", { refetchMs: 120_000 });
+  const tCurso = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=ongoing&pag=1&porPagina=24");
+  const tProx = useApi<{ data: Paged<Tournament> }>("/api/tournaments?estado=upcoming&pag=1&porPagina=24");
 
-  const [juegoFormato, setJuegoFormato] = useState<string>("valorant");
   const [juegoTabla, setJuegoTabla] = useState<"cs2" | "valorant">("cs2");
   const [modoTabla, setModoTabla] = useState<"jugadores" | "equipos">("jugadores");
+
+  const enCurso = useMemo(
+    () => (tCurso.data?.data?.items || []).filter((t) => !t.is_demo),
+    [tCurso.data],
+  );
+  const proximos = useMemo(
+    () => (tProx.data?.data?.items || []).filter((t) => !t.is_demo),
+    [tProx.data],
+  );
+  const conteosJuego = useMemo(() => torneosPorJuego(enCurso, proximos), [enCurso, proximos]);
+
+  const tarjetasEnVivo = useMemo(() => {
+    const reales = [...enCurso, ...proximos].slice(0, 4).map((t) => {
+      const arte = obtenerArteTorneo(t, "card");
+      const vivo = t.estado === "ongoing" || t.estado === "live";
+      return {
+        key: t.slug,
+        href: "/torneos/" + t.slug,
+        src: pub(arte.src),
+        objectPosition: arte.objectPosition,
+        etiquetaLateral: vivo ? "TORNEO EN VIVO" : "INSCRIPCIÓN ABIERTA",
+        esVivo: vivo,
+        modo: extraerModoCorto(t.formato),
+        juegoLabel: arte.tema.etiqueta,
+        titulo: t.nombre,
+        meta: t.max_teams ? `${t.max_teams} equipos · ${t.region || "LATAM"}` : t.region || "Circuito LATAM",
+      };
+    });
+    if (reales.length >= 4) return reales;
+
+    const usados = new Set(reales.map((r) => r.juegoLabel.toLowerCase()));
+    const relleno = VITRINA_EN_VIVO.filter((v) => !usados.has(v.slug))
+      .slice(0, 4 - reales.length)
+      .map((v) => {
+        const arte = obtenerArtePorJuego(v.slug, "card", v.seed);
+        return {
+          key: v.seed,
+          href: `/torneos?juego=${v.slug}`,
+          src: pub(arte.src),
+          objectPosition: arte.objectPosition,
+          etiquetaLateral: "CIRCUITO ACTIVO",
+          esVivo: false,
+          modo: v.modo,
+          juegoLabel: arte.tema.etiqueta,
+          titulo: v.nombre,
+          meta: v.sub,
+        };
+      });
+    return [...reales, ...relleno];
+  }, [enCurso, proximos]);
 
   const topJugadores: TopRow[] = useMemo(() => {
     if (juegoTabla === "valorant") {
@@ -203,93 +277,74 @@ function PortadaInvitado() {
 
   const destacado1 = topJugadores[0] || null;
   const destacado2 = topJugadores[1] || null;
-  const postersFormatos = JUEGOS.filter((j) => (JUEGOS_FORMATOS as readonly string[]).includes(j.slug));
-  const postersCarrusel = JUEGOS.filter((j) => (JUEGOS_CARRUSEL as readonly string[]).includes(j.slug));
+  const juegosMejores = JUEGOS_MEJORES.map((slug) => JUEGOS.find((j) => j.slug === slug)).filter(
+    (g): g is (typeof JUEGOS)[number] => Boolean(g),
+  );
+  const juegosStrip = JUEGOS_HERO_STRIP.map((slug) => JUEGOS.find((j) => j.slug === slug)).filter(
+    (g): g is (typeof JUEGOS)[number] => Boolean(g),
+  );
   const posterCs2 = JUEGOS.find((j) => j.slug === "cs2");
   const posterVal = JUEGOS.find((j) => j.slug === "valorant");
 
   return (
     <div className="v6-page vg-guest" data-testid="home-v6">
-      {/* 1. HERO CLARO DE ALTO CONTRASTE (estilo FACEIT guest) */}
-      <section className="vg-hero" data-testid="home-hero">
-        <div className="vg-hero-geo" aria-hidden="true" />
-        <div className="vg-hero-inner">
-          <div className="vg-hero-copy">
-            <h1 className="vg-hero-h1" data-testid="home-titular">
-              <span>DESAFÍA A</span>
-              <span>
-                TU <span className="vg-accent">EQUIPO</span>
-              </span>
-            </h1>
-            <p className="vg-hero-lead">
-              Los jugadores llegan a VANTS para competir al máximo nivel en Latinoamérica. Sube en rankings individuales o por equipo y demuestra hasta dónde puedes llegar sin techo.
-            </p>
-            <div className="vg-hero-cta-row">
-              <Link href="/registro" className="vg-btn-solid" data-testid="hero-registro">
-                <Swords size={15} aria-hidden />
-                JUGAR AHORA
-              </Link>
-              <Link
-                href="/riot"
-                className="inline-flex items-center gap-2 rounded-lg border border-[#ff4655]/50 bg-[#111113] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.07em] text-white transition hover:border-[#ff4655] hover:bg-[#1a1215]"
-                data-testid="hero-riot"
-              >
-                <Shield size={14} className="text-[#ff4655]" aria-hidden />
-                CONECTAR CON RIOT
-              </Link>
-              <span className="vg-online-meta">
-                <span className="vg-online-dot" aria-hidden />
-                <strong>Circuito LATAM</strong>
-                <span>
-                  {liveCount > 0 ? `· ${liveCount} streams en vivo ahora` : "· Temporada 4 activa"}
-                </span>
-              </span>
-            </div>
+      {/* 1. HERO FULL-BLEED CON CORTE DIAGONAL INFERIOR (Figma 62:415 → VANTS GAMES) */}
+      <section className="vg-hero-stage" data-testid="home-hero">
+        <div
+          className="vg-hero-bg"
+          aria-hidden="true"
+          style={{ backgroundImage: `url(${pub("img/juegos/valorant/neon.webp")})` }}
+        />
+        <div className="vg-hero-scrim" aria-hidden="true" />
+        <div className="vg-hero-beams" aria-hidden="true" />
+
+        <div className="vg-hero-center">
+          <div className="vg-hero-badge-row">
+            <span className="vg-hero-mascot" data-testid="home-mascota">
+              <img src={pub("img/mascota.webp")} alt="Mascota oficial de VANTS" width={30} height={30} />
+            </span>
+            <span className="vg-online-dot" aria-hidden />
+            <strong>CIRCUITO LATAM</strong>
+            <span className="vg-hero-badge-sep">·</span>
+            <span>{liveCount > 0 ? `${liveCount} streams en vivo ahora` : "Temporada 4 activa"}</span>
           </div>
 
-          {/* 3 tarjetas escalonadas: Jugador #1 · Tú (elevada) · Jugador #2 */}
-          <div className="vg-cards-trio" aria-label="Competidores destacados">
-            <article className="vg-player-card vg-player-card-left">
-              <div className="vg-player-ring" data-testid="home-mascota">
-                <img
-                  src={destacado1?.avatar || pub("img/mascota.webp")}
-                  alt={destacado1?.nick || "Mascota oficial de VANTS"}
-                  width={76}
-                  height={76}
-                  referrerPolicy="no-referrer"
-                />
-              </div>
-              <div className="vg-player-name">
-                <span>{destacado1?.nick || "VANTS Pro"}</span>
-                <CheckCircle2 size={14} className="vg-verif" aria-hidden />
-              </div>
-              <small className="vg-player-sub">{destacado1?.puntos || "Temporada 4"}</small>
-            </article>
+          <h1 className="vg-hero-display" data-testid="home-titular">
+            <span>DEMUESTRA TU</span>
+            <span>
+              TALENTO Y CONSIGUE <span className="vg-accent">VISIBILIDAD.</span>
+            </span>
+          </h1>
 
-            <Link href="/registro" className="vg-player-card vg-player-card-you">
-              <div className="vg-you-avatar" aria-hidden>
-                <User size={34} strokeWidth={1.8} />
-              </div>
-              <strong className="vg-you-label">Tú</strong>
-              <small className="vg-you-sub">Crea tu cuenta</small>
+          <p className="vg-hero-subtitle">
+            Arma tu escuadra o únete a un torneo oficial en Latinoamérica. Compite en brackets verificados, sube en los rankings reales y muestra tu potencial sin techo.
+          </p>
+
+          <div className="vg-hero-actions">
+            <Link href="/torneos" className="vg-chamfer-btn vg-chamfer-primary">
+              <Trophy size={15} aria-hidden />
+              VER TORNEOS
             </Link>
+            <Link href="/registro" className="vg-chamfer-btn vg-chamfer-light" data-testid="hero-registro">
+              <Swords size={15} aria-hidden />
+              JUGAR AHORA
+            </Link>
+            <Link href="/riot" className="vg-chamfer-btn vg-chamfer-riot" data-testid="hero-riot">
+              <Shield size={14} className="text-[#ff4655]" aria-hidden />
+              CONECTAR CON RIOT
+            </Link>
+          </div>
+        </div>
 
-            <article className="vg-player-card vg-player-card-right">
-              <div className="vg-player-ring">
-                <img
-                  src={destacado2?.avatar || pub("img/home-trofeo.webp")}
-                  alt={destacado2?.nick || "Campeón VANTS"}
-                  width={76}
-                  height={76}
-                  referrerPolicy="no-referrer"
-                />
-              </div>
-              <div className="vg-player-name">
-                <span>{destacado2?.nick || "Top LATAM"}</span>
-                <CheckCircle2 size={14} className="vg-verif" aria-hidden />
-              </div>
-              <small className="vg-player-sub">{destacado2?.puntos || "Circuito oficial"}</small>
-            </article>
+        {/* Tira horizontal de títulos oficiales anclada al pie del hero */}
+        <div className="vg-game-strip" aria-label="Juegos del circuito VANTS">
+          <div className="vg-game-strip-inner">
+            {juegosStrip.map((g) => (
+              <Link key={g.slug} href={`/torneos?juego=${g.slug}`} className="vg-game-strip-item">
+                <span className="vg-game-strip-dot" aria-hidden="true" />
+                <span>{g.label}</span>
+              </Link>
+            ))}
           </div>
         </div>
       </section>
@@ -297,273 +352,332 @@ function PortadaInvitado() {
       {/* 1B. BLOQUE OFICIAL DE RIOT SIGN ON (VISIBLE EN PORTADA PÚBLICA PARA JUGADORES Y REVISIÓN RIOT) */}
       <RiotSignOnBanner variant="guest" />
 
-      {/* 2. MÁS QUE SOLO PARTIDAS (grid 2x2 + fila de juegos) */}
-      <section className="vg-sec vg-dark">
-        <div className="vg-wrap">
-          <div className="vg-sec-head">
-            <h2 className="vg-h2">
-              MÁS QUE SOLO
-              <br />
-              PARTIDAS.
-            </h2>
-            <p className="vg-sub">
-              VANTS es el hogar de cada ambición competitiva, ofreciendo formatos oficiales en los juegos principales para cada tipo de jugador y escuadra.
-            </p>
+      {/* 2. MEJORES TORNEOS (4 tarjetas verticales biseladas + texto fantasma gigante detrás) */}
+      <section className="vg-sec vg-dark vg-ghost-wrap">
+        <span className="vg-ghost-word" aria-hidden="true">TORNEOS</span>
+        <div className="vg-wrap vg-rel">
+          <div className="vg-section-bar">
+            <h2 className="vg-h2-bar">MEJORES TORNEOS</h2>
+            <Link href="/torneos" className="vg-view-all">
+              VER TODOS LOS JUEGOS <ArrowRight size={15} aria-hidden />
+            </Link>
           </div>
 
-          <div className="vg-posters-strip" role="group" aria-label="Juegos del circuito">
-            {postersFormatos.map((g) => (
-              <button
-                key={g.slug}
-                type="button"
-                onClick={() => setJuegoFormato(g.slug)}
-                className={"vg-poster-btn" + (juegoFormato === g.slug ? " on" : "")}
-                aria-pressed={juegoFormato === g.slug}
-                title={g.nombre}
-              >
-                {g.img ? <img src={pub(g.img)} alt={g.nombre} loading="lazy" /> : <span>{g.label}</span>}
-              </button>
-            ))}
-          </div>
-
-          <div className="vg-formats-grid">
-            <article className="vg-format-card">
-              <span className="vg-pill vg-pill-live">
-                <span className="vg-online-dot" aria-hidden /> EN VIVO
-              </span>
-              <h3>Torneos Oficiales</h3>
-              <p>
-                Compite en solitario o con tu escuadra en brackets verificados de {JUEGOS.find((j) => j.slug === juegoFormato)?.label || "VALORANT"} con seguimiento en tiempo real.
-              </p>
-              <div className="vg-format-actions">
-                <Link href="/registro" className="vg-btn-outline">JUGAR AHORA</Link>
-              </div>
-            </article>
-
-            <article className="vg-format-card">
-              <span className="vg-pill">TEMPORADA 4 · INSCRIPCIÓN ABIERTA</span>
-              <h3>Ligas de Equipos</h3>
-              <p>
-                Demuestra hasta dónde puede llegar tu roster compitiendo en divisiones semanales contra escuadras de toda Latinoamérica.
-              </p>
-              <div className="vg-format-actions">
-                <Link href="/registro" className="vg-btn-outline">BUSCAR EQUIPO</Link>
-                <Link href="/entrar" className="vg-btn-outline">UNIRSE AHORA</Link>
-              </div>
-            </article>
-
-            <article className="vg-format-card">
-              <span className="vg-pill">CADA SEMANA</span>
-              <h3>Copas Comunitarias</h3>
-              <p>
-                Compite con tu equipo en un calendario constante de copas abiertas para todos los rangos y acumula XP y recompensas.
-              </p>
-              <div className="vg-format-actions">
-                <Link href="/copas" className="vg-btn-outline">DESCUBRIR COPAS</Link>
-              </div>
-            </article>
-
-            <article className="vg-format-card">
-              <span className="vg-pill">INSCRIPCIONES ABIERTAS</span>
-              <h3>Clasificatorios Oficiales</h3>
-              <p>
-                Explora competiciones abiertas, suma puntos de temporada y construye tu historial competitivo verificado en VANTS.
-              </p>
-              <div className="vg-format-actions">
-                <Link href="/registro" className="vg-btn-outline">REGISTRAR EQUIPO</Link>
-              </div>
-            </article>
+          <div className="vg-cards-grid-4">
+            {juegosMejores.map((g) => {
+              const activos = conteosJuego[g.slug] || 0;
+              return (
+                <Link key={g.slug} href={`/torneos?juego=${g.slug}`} className="vg-game-card">
+                  <div className="vg-game-card-art">
+                    {g.img ? (
+                      <img src={pub(g.img)} alt={g.nombre} loading="lazy" />
+                    ) : (
+                      <div className="vg-game-card-fallback">{g.label}</div>
+                    )}
+                    <div className="vg-game-card-scrim" aria-hidden="true" />
+                    <span className="vg-game-card-plat">{g.plataforma}</span>
+                  </div>
+                  <div className="vg-game-card-foot">
+                    <strong>{g.nombre}</strong>
+                    <span className="vg-game-card-meta">
+                      <Trophy size={13} aria-hidden />
+                      {activos > 0
+                        ? `${activos} ${activos === 1 ? "torneo activo" : "torneos activos"}`
+                        : "Circuito oficial"}
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* 3. CLASIFICACIÓN PARA JUGADORES Y EQUIPOS */}
-      <section className="vg-sec vg-dark">
+      {/* 3. BANNER BISELADO DE RANKING (Figma 65:98 → VANTS Carmesí) + TABLA EN VIVO */}
+      <section className="vg-sec vg-dark vg-rank-sec">
         <div className="vg-wrap">
-          <div className="vg-sec-head">
-            <h2 className="vg-h2">
-              CLASIFICACIÓN PARA
-              <br />
-              JUGADORES Y
-              <br />
-              EQUIPOS.
-            </h2>
-            <p className="vg-sub">
-              Escala posiciones en VANTS como jugador individual o en equipo y comprueba tu lugar frente a los mejores competidores. ¿Aún sin escuadra? Forma equipo y entra a las ligas oficiales.
-            </p>
-          </div>
-
-          <div className="vg-lb-controls">
-            <div className="vg-lb-games">
-              {posterCs2 && (
-                <button
-                  type="button"
-                  onClick={() => setJuegoTabla("cs2")}
-                  className={"vg-poster-btn" + (juegoTabla === "cs2" ? " on" : "")}
-                  aria-pressed={juegoTabla === "cs2"}
-                  title="Counter-Strike 2"
-                >
-                  {posterCs2.img ? <img src={pub(posterCs2.img)} alt="CS2" loading="lazy" /> : <span>CS2</span>}
-                </button>
-              )}
-              {posterVal && (
-                <button
-                  type="button"
-                  onClick={() => setJuegoTabla("valorant")}
-                  className={"vg-poster-btn" + (juegoTabla === "valorant" ? " on" : "")}
-                  aria-pressed={juegoTabla === "valorant"}
-                  title="VALORANT"
-                >
-                  {posterVal.img ? <img src={pub(posterVal.img)} alt="VALORANT" loading="lazy" /> : <span>VAL</span>}
-                </button>
-              )}
+          <div className="vg-rank-banner">
+            <div className="vg-rank-banner-rays" aria-hidden="true" />
+            <div className="vg-rank-banner-copy">
+              <div className="vg-rank-kicker">
+                <span className="vg-rank-line" aria-hidden="true" />
+                <span>MUÉSTRALO AL MUNDO</span>
+              </div>
+              <h2 className="vg-rank-h2">
+                SUBE TU CLASIFICACIÓN
+                <br />
+                A LA CIMA DEL RANK
+              </h2>
+              <p className="vg-rank-lead">
+                Escala posiciones en CS2 (FACEIT), VALORANT y XP VANTS. Compite en solitario o con tu escuadra verificada.
+              </p>
+              <div className="vg-rank-actions">
+                <Link href="/clasificacion" className="vg-chamfer-btn vg-chamfer-rank">
+                  VER CLASIFICACIÓN
+                </Link>
+                <Link href="/registro" className="vg-chamfer-btn vg-chamfer-dark">
+                  CREAR CUENTA
+                </Link>
+              </div>
             </div>
 
-            <div className="vg-seg-toggle" role="tablist" aria-label="Tipo de tabla">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={modoTabla === "jugadores"}
-                className={modoTabla === "jugadores" ? "on" : undefined}
-                onClick={() => setModoTabla("jugadores")}
-              >
-                Jugadores
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={modoTabla === "equipos"}
-                className={modoTabla === "equipos" ? "on" : undefined}
-                onClick={() => setModoTabla("equipos")}
-              >
-                Equipos
-              </button>
+            <div className="vg-rank-visual" aria-label="Competidores destacados">
+              <div
+                className="vg-rank-art-bg"
+                aria-hidden="true"
+                style={{ backgroundImage: `url(${pub("img/juegos/cs2/darryl.webp")})` }}
+              />
+              <div className="vg-rank-podium">
+                <article className="vg-podium-chip">
+                  <img
+                    src={destacado1?.avatar || pub("img/home-trofeo.webp")}
+                    alt={destacado1?.nick || "Líder VANTS"}
+                    width={46}
+                    height={46}
+                    referrerPolicy="no-referrer"
+                  />
+                  <div>
+                    <span className="vg-podium-tag">#1 TOP LATAM</span>
+                    <strong>{destacado1?.nick || "VANTS Pro"}</strong>
+                    <small>{destacado1?.puntos || "Temporada 4"}</small>
+                  </div>
+                </article>
+                <article className="vg-podium-chip vg-podium-chip-2">
+                  <img
+                    src={destacado2?.avatar || pub("img/mascota.webp")}
+                    alt={destacado2?.nick || "Top 2 VANTS"}
+                    width={46}
+                    height={46}
+                    referrerPolicy="no-referrer"
+                  />
+                  <div>
+                    <span className="vg-podium-tag">#2 CIRCUITO</span>
+                    <strong>{destacado2?.nick || "Escuadra LATAM"}</strong>
+                    <small>{destacado2?.puntos || "Rank verificado"}</small>
+                  </div>
+                </article>
+              </div>
             </div>
           </div>
 
-          <div className="vg-lb-table" role="table" aria-label="Tabla competitiva VANTS">
-            {modoTabla === "jugadores" ? (
-              <>
-                <div className="vg-lb-row vg-lb-head" role="row">
-                  <span role="columnheader">Rango</span>
-                  <span role="columnheader">Jugador</span>
-                  <span role="columnheader">País</span>
-                  <span role="columnheader">Nivel de habilidad</span>
-                  <span role="columnheader" className="text-right">
-                    {juegoTabla === "valorant" ? "Región" : "ELO / XP"}
+          {/* Tabla en vivo de jugadores y equipos */}
+          <div className="vg-lb-block">
+            <div className="vg-lb-controls">
+              <div className="vg-lb-games">
+                {posterCs2 && (
+                  <button
+                    type="button"
+                    onClick={() => setJuegoTabla("cs2")}
+                    className={"vg-poster-btn" + (juegoTabla === "cs2" ? " on" : "")}
+                    aria-pressed={juegoTabla === "cs2"}
+                    title="Counter-Strike 2"
+                  >
+                    {posterCs2.img ? <img src={pub(posterCs2.img)} alt="CS2" loading="lazy" /> : <span>CS2</span>}
+                  </button>
+                )}
+                {posterVal && (
+                  <button
+                    type="button"
+                    onClick={() => setJuegoTabla("valorant")}
+                    className={"vg-poster-btn" + (juegoTabla === "valorant" ? " on" : "")}
+                    aria-pressed={juegoTabla === "valorant"}
+                    title="VALORANT"
+                  >
+                    {posterVal.img ? <img src={pub(posterVal.img)} alt="VALORANT" loading="lazy" /> : <span>VAL</span>}
+                  </button>
+                )}
+              </div>
+
+              <div className="vg-seg-toggle" role="tablist" aria-label="Tipo de tabla">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={modoTabla === "jugadores"}
+                  className={modoTabla === "jugadores" ? "on" : undefined}
+                  onClick={() => setModoTabla("jugadores")}
+                >
+                  Jugadores
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={modoTabla === "equipos"}
+                  className={modoTabla === "equipos" ? "on" : undefined}
+                  onClick={() => setModoTabla("equipos")}
+                >
+                  Equipos
+                </button>
+              </div>
+            </div>
+
+            <div className="vg-lb-table" role="table" aria-label="Tabla competitiva VANTS">
+              {modoTabla === "jugadores" ? (
+                <>
+                  <div className="vg-lb-row vg-lb-head" role="row">
+                    <span role="columnheader">Rango</span>
+                    <span role="columnheader">Jugador</span>
+                    <span role="columnheader">País</span>
+                    <span role="columnheader">Nivel de habilidad</span>
+                    <span role="columnheader" className="text-right">
+                      {juegoTabla === "valorant" ? "Región" : "ELO / XP"}
+                    </span>
+                  </div>
+                  {rk.isLoading && rv.isLoading ? (
+                    <div className="vg-lb-empty">Cargando tabla en vivo…</div>
+                  ) : topJugadores.length === 0 ? (
+                    <div className="vg-lb-empty">
+                      Crea tu cuenta y vincula tu perfil competitivo para liderar la clasificación.
+                    </div>
+                  ) : (
+                    topJugadores.map((row) => {
+                      const content = (
+                        <>
+                          <span className="vg-lb-pos num">{row.pos}</span>
+                          <span className="vg-lb-user">
+                            <AvatarImg src={row.avatar || undefined} name={row.nick} size={38} />
+                            <span className="truncate font-bold">{row.nick}</span>
+                            <CheckCircle2 size={14} className="vg-verif shrink-0" aria-hidden />
+                          </span>
+                          <span>
+                            <BanderaPais code={row.pais} size={20} />
+                          </span>
+                          <span>
+                            <span className={"vg-skill-pill pos-" + Math.min(row.pos, 4)}>{row.nivel}</span>
+                          </span>
+                          <span className="vg-lb-elo num">{row.puntos}</span>
+                        </>
+                      );
+                      return row.pid ? (
+                        <Link key={`${row.pos}-${row.nick}`} href={`/u/${row.pid}`} className="vg-lb-row vg-lb-item" role="row">
+                          {content}
+                        </Link>
+                      ) : (
+                        <div key={`${row.pos}-${row.nick}`} className="vg-lb-row vg-lb-item" role="row">
+                          {content}
+                        </div>
+                      );
+                    })
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="vg-lb-row vg-lb-head" role="row">
+                    <span role="columnheader">Rango</span>
+                    <span role="columnheader">Equipo</span>
+                    <span role="columnheader">Juego</span>
+                    <span role="columnheader">Integrantes</span>
+                    <span role="columnheader" className="text-right">Puntos</span>
+                  </div>
+                  {topEquipos.length === 0 ? (
+                    <div className="vg-lb-empty">
+                      Registra tu equipo en VANTS para aparecer en la clasificación oficial de escuadras.
+                    </div>
+                  ) : (
+                    topEquipos.map((eq, i) => (
+                      <Link key={eq.nombre} href="/clasificacion" className="vg-lb-row vg-lb-item" role="row">
+                        <span className="vg-lb-pos num">{i + 1}</span>
+                        <span className="vg-lb-user">
+                          <span className="vg-team-tag">{eq.tag || eq.nombre.slice(0, 3).toUpperCase()}</span>
+                          <span className="truncate font-bold">{eq.nombre}</span>
+                        </span>
+                        <span className="text-xs uppercase text-white/65">{eq.juego || "Circuito"}</span>
+                        <span>
+                          <span className="vg-skill-pill pos-4">{eq.miembros} jugadores</span>
+                        </span>
+                        <span className="vg-lb-elo num">{eq.puntos.toLocaleString("es-VE")}</span>
+                      </Link>
+                    ))
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. TORNEIOS EN VIVO (4 tarjetas biseladas con etiqueta vertical + marca de agua 1V1/5V5) */}
+      <section className="vg-sec vg-dark vg-ghost-wrap">
+        <span className="vg-ghost-word" aria-hidden="true">EN VIVO</span>
+        <div className="vg-wrap vg-rel">
+          <div className="vg-section-bar">
+            <h2 className="vg-h2-bar">TORNEOS EN VIVO</h2>
+            <Link href="/en-vivo" className="vg-view-all">
+              VER DIRECTOS Y AGENDA <ArrowRight size={15} aria-hidden />
+            </Link>
+          </div>
+
+          <div className="vg-cards-grid-4">
+            {tarjetasEnVivo.map((card) => (
+              <Link key={card.key} href={card.href} className="vg-live-card">
+                <div className="vg-live-card-art">
+                  <img
+                    src={card.src}
+                    alt={card.titulo}
+                    loading="lazy"
+                    style={{ objectPosition: card.objectPosition }}
+                  />
+                  <div className="vg-live-card-scrim" aria-hidden="true" />
+                  <span className={"vg-live-vertical" + (card.esVivo ? " is-live" : "")}>
+                    {card.esVivo && <i aria-hidden="true" />}
+                    {card.etiquetaLateral}
+                  </span>
+                  <span className="vg-live-mode-bg" aria-hidden="true">{card.modo}</span>
+                  <div className="vg-live-card-overlay">
+                    <span className="vg-live-game-label">{card.juegoLabel}</span>
+                  </div>
+                </div>
+                <div className="vg-game-card-foot">
+                  <strong className="truncate">{card.titulo}</strong>
+                  <span className="vg-game-card-meta">
+                    <Trophy size={13} aria-hidden />
+                    {card.meta}
                   </span>
                 </div>
-                {rk.isLoading && rv.isLoading ? (
-                  <div className="vg-lb-empty">Cargando tabla en vivo…</div>
-                ) : topJugadores.length === 0 ? (
-                  <div className="vg-lb-empty">
-                    Crea tu cuenta y vincula tu perfil competitivo para liderar la clasificación.
-                  </div>
-                ) : (
-                  topJugadores.map((row) => {
-                    const content = (
-                      <>
-                        <span className="vg-lb-pos num">{row.pos}</span>
-                        <span className="vg-lb-user">
-                          <AvatarImg src={row.avatar || undefined} name={row.nick} size={38} />
-                          <span className="truncate font-bold">{row.nick}</span>
-                          <CheckCircle2 size={14} className="vg-verif shrink-0" aria-hidden />
-                        </span>
-                        <span>
-                          <BanderaPais code={row.pais} size={20} />
-                        </span>
-                        <span>
-                          <span className={"vg-skill-pill pos-" + Math.min(row.pos, 4)}>{row.nivel}</span>
-                        </span>
-                        <span className="vg-lb-elo num">{row.puntos}</span>
-                      </>
-                    );
-                    return row.pid ? (
-                      <Link key={`${row.pos}-${row.nick}`} href={`/u/${row.pid}`} className="vg-lb-row vg-lb-item" role="row">
-                        {content}
-                      </Link>
-                    ) : (
-                      <div key={`${row.pos}-${row.nick}`} className="vg-lb-row vg-lb-item" role="row">
-                        {content}
-                      </div>
-                    );
-                  })
-                )}
-              </>
-            ) : (
-              <>
-                <div className="vg-lb-row vg-lb-head" role="row">
-                  <span role="columnheader">Rango</span>
-                  <span role="columnheader">Equipo</span>
-                  <span role="columnheader">Juego</span>
-                  <span role="columnheader">Integrantes</span>
-                  <span role="columnheader" className="text-right">Puntos</span>
-                </div>
-                {topEquipos.length === 0 ? (
-                  <div className="vg-lb-empty">
-                    Registra tu equipo en VANTS para aparecer en la clasificación oficial de escuadras.
-                  </div>
-                ) : (
-                  topEquipos.map((eq, i) => (
-                    <Link key={eq.nombre} href="/clasificacion" className="vg-lb-row vg-lb-item" role="row">
-                      <span className="vg-lb-pos num">{i + 1}</span>
-                      <span className="vg-lb-user">
-                        <span className="vg-team-tag">{eq.tag || eq.nombre.slice(0, 3).toUpperCase()}</span>
-                        <span className="truncate font-bold">{eq.nombre}</span>
-                      </span>
-                      <span className="text-xs uppercase text-white/65">{eq.juego || "Circuito"}</span>
-                      <span>
-                        <span className="vg-skill-pill pos-4">{eq.miembros} jugadores</span>
-                      </span>
-                      <span className="vg-lb-elo num">{eq.puntos.toLocaleString("es-VE")}</span>
-                    </Link>
-                  ))
-                )}
-              </>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* 4. EL DEPORTE DEL GAMING ES MÁS GRANDE QUE UN SOLO TÍTULO */}
-      <section className="vg-sec vg-dark vg-centered-sec">
-        <div className="vg-wrap vg-centered-inner">
-          <h2 className="vg-h2 vg-h2-center">
-            EL DEPORTE DEL
-            <br />
-            GAMING ES MÁS GRANDE
-            <br />
-            QUE UN SOLO TÍTULO.
-          </h2>
-          <p className="vg-sub vg-sub-center">
-            Cada título en VANTS tiene sus propios formatos y herramientas: compite en torneos oficiales, ligas por división y copas semanales. Construye tu perfil competitivo con estadísticas reales y sube de nivel en el circuito LATAM.
-          </p>
-
-          <div className="vg-carousel-strip" aria-label="Catálogo de títulos">
-            {postersCarrusel.map((g) => (
-              <Link key={g.slug} href="/copas" className="vg-carousel-card" title={g.nombre}>
-                {g.img ? <img src={pub(g.img)} alt={g.nombre} loading="lazy" /> : <span>{g.label}</span>}
               </Link>
             ))}
           </div>
-
-          <Link href="/registro" className="vg-btn-outline vg-btn-lg">
-            EMPEZAR AHORA
-          </Link>
         </div>
       </section>
 
-      {/* 5. CTA FINAL: ¿LISTO PARA DESAFIAR TU JUEGO? */}
-      <section className="vg-sec vg-dark vg-final-cta">
-        <div className="vg-wrap vg-centered-inner">
-          <h2 className="vg-final-h2">
-            ¿LISTO PARA DESAFIAR
-            <br />
-            TU <span className="vg-accent">JUEGO</span>?
-          </h2>
-          <Link href="/registro" className="vg-btn-solid vg-btn-lg">
-            JUGAR AHORA
-          </Link>
+      {/* 5. BANNER DIVIDIDO COMUNIDAD Y ESCUADRAS (Figma split chamfered block) */}
+      <section className="vg-sec vg-dark vg-squad-sec">
+        <div className="vg-wrap">
+          <div className="vg-squad-split">
+            <div className="vg-squad-photo">
+              <img
+                src={pub("img/juegos/fortnite/manic-highground.webp")}
+                alt="Escuadras compitiendo en VANTS GAMES"
+                loading="lazy"
+              />
+              <div className="vg-squad-photo-scrim" aria-hidden="true" />
+              <p className="vg-squad-photo-caption">
+                Compite en torneos oficiales, ligas de equipos y copas comunitarias cada semana en toda Latinoamérica.
+              </p>
+            </div>
+            <div className="vg-squad-panel">
+              <span className="vg-squad-ghost" aria-hidden="true">GRUPOS</span>
+              <div className="vg-squad-kicker">
+                <Users size={15} aria-hidden />
+                <span>COMUNIDAD Y ESCUADRAS</span>
+              </div>
+              <h2 className="vg-squad-h2">
+                REÚNE A TUS AMIGOS O
+                <br />
+                ÚNETE A UN EQUIPO
+              </h2>
+              <p className="vg-squad-text">
+                Registra tu roster oficial, participa en copas creadas por la comunidad y construye tu historial competitivo verificado en VANTS GAMES.
+              </p>
+              <div className="vg-squad-actions">
+                <Link href="/registro" className="vg-chamfer-btn vg-chamfer-dark">
+                  EMPEZAR AHORA
+                </Link>
+                <Link href="/copas" className="vg-chamfer-btn vg-chamfer-squad-outline">
+                  EXPLORAR COPAS
+                </Link>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     </div>

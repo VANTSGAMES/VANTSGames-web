@@ -45,10 +45,16 @@ const FACEIT = 'https://open.faceit.com/data/v4';
 const cache = new Map(); // caché en memoria del isolate
 
 // ---------------------------------------------------------------- utilidades
-function cors(env, req) {
-  const origin = req.headers.get('origin') || '';
-  const permitidos = String(env.SITE_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
-  const ok = !origin || permitidos.includes(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin);
+export function cors(env, req) {
+  const origin = (req.headers.get('origin') || '').trim().replace(/\/+$/, '');
+  const permitidos = String(env.SITE_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  const ok =
+    !origin ||
+    permitidos.includes(origin) ||
+    /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
   return {
     'Access-Control-Allow-Origin': ok && origin ? origin : permitidos[0] || '*',
     'Access-Control-Allow-Headers': 'authorization, content-type, x-firebase-appcheck',

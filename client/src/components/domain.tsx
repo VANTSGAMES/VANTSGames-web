@@ -49,6 +49,8 @@ export function TorneoCard({ t }: { t: Tournament }) {
   const arte = obtenerArteTorneo(t, "card");
   const finalizado = t.estado === "archive" || t.estado === "finished";
   const regionLabel = (t.region || "LATAM").trim();
+  const modoMatch = (t.formato || "").toUpperCase().match(/\b([1-5]V[1-5]|BO[135])\b/);
+  const modoAgua = modoMatch ? modoMatch[1] : "5V5";
   return (
     <Link
       href={"/torneos/" + t.slug}
@@ -64,6 +66,7 @@ export function TorneoCard({ t }: { t: Tournament }) {
           style={{ objectPosition: arte.objectPosition }}
         />
         <div className="v5-torneo-scrim" aria-hidden="true" />
+        <span className="v5-torneo-watermark" aria-hidden="true">{modoAgua}</span>
         <div className="v5-torneo-badges">
           <GameTag g={t.game} />
           <span className={e.c}>{e.l}</span>
