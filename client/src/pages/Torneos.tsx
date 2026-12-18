@@ -819,24 +819,24 @@ export function UpsellPlan({ motivo }: { motivo: "inscripcion" | "ranked" | "cli
   );
 }
 
-const MAP_POOLS: Record<string, { nombre: string; bombs: string; nota: string }[]> = {
+const MAP_POOLS: Record<string, { nombre: string; bombs: string; nota: string; img?: string }[]> = {
   valorant: [
-    { nombre: "Bind", bombs: "2 Bombs", nota: "Teletransportadores directos sin zona central." },
-    { nombre: "Haven", bombs: "3 Bombs", nota: "Tres sitios de spike y rotaciones tácticas rápidas." },
-    { nombre: "Split", bombs: "2 Bombs", nota: "Control vertical por medio y cuerdas elevadas." },
-    { nombre: "Ascent", bombs: "2 Bombs", nota: "Puertas blindadas y disputas clave en el medio." },
-    { nombre: "Lotus", bombs: "3 Bombs", nota: "Puertas giratorias y tres puntos de control." },
-    { nombre: "Sunset", bombs: "2 Bombs", nota: "Duelos agresivos en el carril central." },
-    { nombre: "Abyss", bombs: "2 Bombs", nota: "Mapa sin bordes con saltos de alto riesgo." },
+    { nombre: "Bind", bombs: "2 Bombs", nota: "Teletransportadores directos sin zona central.", img: "img/mapas/valorant-bind.jpg" },
+    { nombre: "Haven", bombs: "3 Bombs", nota: "Tres sitios de spike y rotaciones tácticas rápidas.", img: "img/mapas/valorant-haven.jpg" },
+    { nombre: "Split", bombs: "2 Bombs", nota: "Control vertical por medio y cuerdas elevadas.", img: "img/mapas/valorant-split.jpg" },
+    { nombre: "Ascent", bombs: "2 Bombs", nota: "Puertas blindadas y disputas clave en el medio.", img: "img/mapas/valorant-ascent.jpg" },
+    { nombre: "Lotus", bombs: "3 Bombs", nota: "Puertas giratorias y tres puntos de control.", img: "img/mapas/valorant-haven.jpg" },
+    { nombre: "Sunset", bombs: "2 Bombs", nota: "Duelos agresivos en el carril central.", img: "img/mapas/valorant-ascent.jpg" },
+    { nombre: "Abyss", bombs: "2 Bombs", nota: "Mapa sin bordes con saltos de alto riesgo.", img: "img/mapas/valorant-split.jpg" },
   ],
   cs2: [
-    { nombre: "Mirage", bombs: "2 Bombs", nota: "Clásico táctico con dominio vital del medio." },
-    { nombre: "Inferno", bombs: "2 Bombs", nota: "Control estrecho en Banana y ejecuciones rápidas." },
-    { nombre: "Dust II", bombs: "2 Bombs", nota: "Duelos largos de precisión y rotaciones directas." },
-    { nombre: "Ancient", bombs: "2 Bombs", nota: "Combates cerrados y utilidades en templo." },
-    { nombre: "Anubis", bombs: "2 Bombs", nota: "Múltiples accesos por canales hacia ambos sitios." },
-    { nombre: "Nuke", bombs: "2 Bombs", nota: "Dos niveles verticales y control de exterior." },
-    { nombre: "Train", bombs: "2 Bombs", nota: "Ángulos largos entre vagones y retakes tácticos." },
+    { nombre: "Mirage", bombs: "2 Bombs", nota: "Clásico táctico con dominio vital del medio.", img: "img/mapas/cs2-mirage.jpg" },
+    { nombre: "Inferno", bombs: "2 Bombs", nota: "Control estrecho en Banana y ejecuciones rápidas.", img: "img/mapas/cs2-inferno.jpg" },
+    { nombre: "Dust II", bombs: "2 Bombs", nota: "Duelos largos de precisión y rotaciones directas.", img: "img/mapas/cs2-dust2.jpg" },
+    { nombre: "Ancient", bombs: "2 Bombs", nota: "Combates cerrados y utilidades en templo.", img: "img/mapas/cs2-ancient.jpg" },
+    { nombre: "Anubis", bombs: "2 Bombs", nota: "Múltiples accesos por canales hacia ambos sitios.", img: "img/mapas/cs2-mirage.jpg" },
+    { nombre: "Nuke", bombs: "2 Bombs", nota: "Dos niveles verticales y control de exterior.", img: "img/mapas/cs2-inferno.jpg" },
+    { nombre: "Train", bombs: "2 Bombs", nota: "Ángulos largos entre vagones y retakes tácticos.", img: "img/mapas/cs2-dust2.jpg" },
   ],
 };
 
@@ -1164,12 +1164,12 @@ export function TorneoDetalle() {
                   {mapasVisibles.map((m) => (
                     <article key={m.nombre} className="td-map-card">
                       <img
-                        src={pub(arteCard.src)}
+                        src={pub(m.img || arteCard.src)}
                         alt=""
                         aria-hidden="true"
                         loading="lazy"
                         className="td-map-bg"
-                        style={{ objectPosition: arteCard.objectPosition }}
+                        style={{ objectPosition: m.img ? "center center" : arteCard.objectPosition }}
                       />
                       <div className="td-map-scrim" aria-hidden="true" />
                       <span className="td-map-watermark" aria-hidden="true">
