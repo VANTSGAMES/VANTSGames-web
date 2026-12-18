@@ -140,10 +140,10 @@ export function TorneosHub({ juegoFiltro }: { juegoFiltro?: string } = {}) {
       >
         <JuegoShaderFondo juego={arteHero.tema.slug} opacity={0.45} />
         <ImagenPixelReveal
-          key={arteHero.src}
-          src={pub(arteHero.src)}
+          key={arteHero.tema.slug === "valorant" ? "img/figma-valorant-hero.png" : arteHero.src}
+          src={pub(arteHero.tema.slug === "valorant" ? "img/figma-valorant-hero.png" : arteHero.src)}
           alt={arteHero.alt}
-          objectPosition={arteHero.objectPosition}
+          objectPosition={arteHero.tema.slug === "valorant" ? "center 20%" : arteHero.objectPosition}
           gridSize={20}
           duration={0.95}
           direction="left"
