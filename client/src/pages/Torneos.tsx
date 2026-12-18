@@ -1,5 +1,17 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
+import {
+  CalendarClock,
+  CheckCircle2,
+  Gamepad2,
+  GitBranch,
+  Globe,
+  MapPin,
+  Swords,
+  Trophy,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { useApi } from "@/lib/useApi";
 import { api, assetUrl, pub, type Paged, type Tournament, type Match } from "@/lib/api";
 import { useAuth, AUTH_ENABLED } from "@/lib/auth";
@@ -127,6 +139,62 @@ function ResumenTorneos({ proxN, cursoN, totalN, cargando }: { proxN: number; cu
   );
 }
 
+/** Tarjeta ancha 16:9 estilo Figma «Todos os torneios - Jogo selecionado» (132:133). */
+function FigmaTorneoCard({
+  t,
+  destacadoFecha = false,
+  compact = false,
+}: {
+  t: Tournament;
+  destacadoFecha?: boolean;
+  compact?: boolean;
+}) {
+  const arte = obtenerArteTorneo(t, "card");
+  const premioTxt = t.prize && t.prize.value > 0 ? dinero(t.prize.value, t.prize.currency) : null;
+  const regionLabel = (t.region || "LATAM").trim();
+  const modoMatch = (t.formato || "").toUpperCase().match(/\b([1-5]V[1-5]|BO[135])\b/);
+  const modoAgua = modoMatch ? modoMatch[1] : "5V5";
+  const vivo = t.estado === "ongoing" || t.estado === "live";
+  const fechaLabel = vivo
+    ? "EN VIVO AHORA"
+    : t.starts_at
+      ? `${fecha(t.starts_at)}${hora(t.starts_at) ? `, ${hora(t.starts_at)}` : ""}`
+      : "FECHA POR ANUNCIAR";
+
+  return (
+    <Link
+      href={"/torneos/" + t.slug}
+      className={"tg-card" + (compact ? " compact" : "")}
+      data-testid={"row-torneo-" + t.slug}
+      data-juego-arte={arte.tema.slug}
+    >
+      <div className="tg-card-media">
+        <img
+          src={pub(arte.src)}
+          alt={arte.alt}
+          loading="lazy"
+          style={{ objectPosition: arte.objectPosition }}
+        />
+        <div className="tg-card-scrim" aria-hidden="true" />
+        <span className="tg-card-brand">VANTS GAMES</span>
+        <span className="tg-card-watermark" aria-hidden="true">{modoAgua}</span>
+        <span className="tg-card-game">{arte.tema.etiqueta}</span>
+      </div>
+
+      <div className="tg-card-info">
+        <span className={"tg-card-date num" + (destacadoFecha || vivo ? " highlight" : "")}>
+          {fechaLabel}
+        </span>
+        <h3 className="tg-card-title truncate">{t.nombre}</h3>
+        <p className="tg-card-meta">
+          {regionLabel} • {t.formato || modoAgua} • {premioTxt || (t.fee > 0 ? dinero(t.fee, t.prize?.currency || "USD") : "Gratis")}
+          {t.max_teams ? ` • ${t.max_teams} equipos` : ""}
+        </p>
+      </div>
+    </Link>
+  );
+}
+
 export function TorneosLista({ competir = false, embedded = false }: { competir?: boolean; embedded?: boolean }) {
   const [location] = useLocation();
   const searchStr = useSearch();
@@ -212,6 +280,17 @@ export function TorneosLista({ competir = false, embedded = false }: { competir?
 
   const juegoActivo = juego ? JUEGO_POR_SLUG[juego] || null : null;
   const arteCta = obtenerArtePorJuego(juego || null, "banner");
+  const archItemsVisibles = useMemo(() => {
+    const raw = (archQ.data?.data?.items || []).filter((t) => !t.is_demo);
+    return filterAndSortTournaments(raw, { juego, query: busqueda, sort: "fecha" }).slice(0, 6);
+  }, [archQ.data, juego, busqueda]);
+
+  const tituloSeccion =
+    estado === "ongoing"
+      ? "TORNEOS EN CURSO"
+      : estado === "archive"
+        ? "TORNEOS ANTERIORES"
+        : "PRÓXIMOS TORNEOS";
 
   return (
     <>
@@ -228,134 +307,199 @@ export function TorneosLista({ competir = false, embedded = false }: { competir?
           </Link>
         </div>
       )}
-      <div className={(embedded ? "" : "wrap ") + "grid gap-4 pb-12"}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {!competir ? (
-            <div className="flex flex-wrap gap-1.5" role="tablist">
-              {TABS_T.map((t) => (
-                <button
-                  key={t.v}
-                  type="button"
-                  role="tab"
-                  className={"v5-mem-pill" + (estado === t.v ? " activo" : "")}
-                  aria-selected={estado === t.v}
-                  onClick={() => { setEstado(t.v); setPag(1); }}
-                  data-testid={"tab-" + t.v}
-                >
-                  {t.l} {tabCounts[t.v] > 0 ? `(${tabCounts[t.v]})` : ""}
-                </button>
-              ))}
+      <div className={(embedded ? "" : "wrap ") + "grid gap-5 pb-14"}>
+        <div className={!embedded ? "tg-section" : ""}>
+          {!embedded && (
+            <>
+              <span className="tg-ghost-word" aria-hidden="true">
+                {estado === "archive" ? "ANTERIORES" : "TORNEOS"}
+              </span>
+              <div className="tg-section-head">
+                <h2 className="tg-section-h2">{tituloSeccion}</h2>
+                {juego ? (
+                  <button
+                    type="button"
+                    onClick={() => handleJuegoChange("")}
+                    className="tg-ver-todos"
+                    data-testid="button-ver-todos-juegos-top"
+                  >
+                    VER TODOS LOS JUEGOS <span aria-hidden>→</span>
+                  </button>
+                ) : (
+                  <Link href="/torneos/crear" className="tg-ver-todos">
+                    CREAR TORNEO <span aria-hidden>→</span>
+                  </Link>
+                )}
+              </div>
+            </>
+          )}
+
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-4">
+            {!competir ? (
+              <div className="flex flex-wrap gap-1.5" role="tablist">
+                {TABS_T.map((t) => (
+                  <button
+                    key={t.v}
+                    type="button"
+                    role="tab"
+                    className={"v5-mem-pill" + (estado === t.v ? " activo" : "")}
+                    aria-selected={estado === t.v}
+                    onClick={() => { setEstado(t.v); setPag(1); }}
+                    data-testid={"tab-" + t.v}
+                  >
+                    {t.l} {tabCounts[t.v] > 0 ? `(${tabCounts[t.v]})` : ""}
+                  </button>
+                ))}
+              </div>
+            ) : <span />}
+            <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+              <input
+                type="search"
+                className="input h-10 w-full sm:w-56"
+                placeholder={juegoActivo ? `Buscar en ${juegoActivo.label}…` : "Buscar torneo, región…"}
+                aria-label="Buscar torneo"
+                value={busqueda}
+                onChange={(e) => { setBusqueda(e.target.value); setPag(1); }}
+                data-testid="input-buscar-torneo"
+              />
+              <select
+                className="input h-10 w-full sm:w-44"
+                aria-label="Filtrar torneos por región"
+                value={region}
+                onChange={(e) => { setRegion(e.target.value); setPag(1); }}
+                data-testid="select-region-torneo"
+              >
+                <option value="">Región: Todas</option>
+                {regionesDisponibles.map((r) => (
+                  <option key={r} value={r}>{r}</option>
+                ))}
+              </select>
+              <select
+                className="input h-10 w-full sm:w-48"
+                aria-label="Filtrar torneos por juego"
+                value={juego}
+                onChange={(e) => handleJuegoChange(e.target.value)}
+                data-testid="select-juego-torneo"
+              >
+                {JUEGOS.map((j) => {
+                  const n = j.v ? conteosPorJuego[j.v] : todosItems.length;
+                  return (
+                    <option key={j.v || "todos"} value={j.v}>
+                      {j.v ? `${j.l}${n ? ` (${n})` : ""}` : `Juegos: Todos${todosItems.length ? ` (${todosItems.length})` : ""}`}
+                    </option>
+                  );
+                })}
+              </select>
+              <select
+                className="input h-10 w-full sm:w-48"
+                aria-label="Ordenar torneos"
+                value={orden}
+                onChange={(e) => { setOrden(e.target.value as TorneoOrden); setPag(1); }}
+                data-testid="select-orden-torneo"
+              >
+                <option value="fecha">Ordenar: Próximos</option>
+                <option value="premio">Ordenar: Mayor premio</option>
+                <option value="plazas">Ordenar: Más plazas</option>
+              </select>
             </div>
-          ) : <span />}
-          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            <input
-              type="search"
-              className="input h-10 w-full sm:w-52"
-              placeholder={juegoActivo ? `Buscar en ${juegoActivo.label}…` : "Buscar torneo, región…"}
-              aria-label="Buscar torneo"
-              value={busqueda}
-              onChange={(e) => { setBusqueda(e.target.value); setPag(1); }}
-              data-testid="input-buscar-torneo"
-            />
-            <select
-              className="input h-10 w-full sm:w-40"
-              aria-label="Filtrar torneos por región"
-              value={region}
-              onChange={(e) => { setRegion(e.target.value); setPag(1); }}
-              data-testid="select-region-torneo"
-            >
-              <option value="">Región: Todas</option>
-              {regionesDisponibles.map((r) => (
-                <option key={r} value={r}>{r}</option>
-              ))}
-            </select>
-            <select
-              className="input h-10 w-full sm:w-44"
-              aria-label="Filtrar torneos por juego"
-              value={juego}
-              onChange={(e) => handleJuegoChange(e.target.value)}
-              data-testid="select-juego-torneo"
-            >
-              {JUEGOS.map((j) => {
-                const n = j.v ? conteosPorJuego[j.v] : todosItems.length;
-                return (
-                  <option key={j.v || "todos"} value={j.v}>
-                    {j.v ? `${j.l}${n ? ` (${n})` : ""}` : `Juegos: Todos${todosItems.length ? ` (${todosItems.length})` : ""}`}
-                  </option>
-                );
-              })}
-            </select>
-            <select
-              className="input h-10 w-full sm:w-44"
-              aria-label="Ordenar torneos"
-              value={orden}
-              onChange={(e) => { setOrden(e.target.value as TorneoOrden); setPag(1); }}
-              data-testid="select-orden-torneo"
-            >
-              <option value="fecha">Ordenar: Próximos</option>
-              <option value="premio">Ordenar: Mayor premio</option>
-              <option value="plazas">Ordenar: Más plazas</option>
-            </select>
+          </div>
+
+          <div className="relative z-10 mb-5">
+            <ResumenTorneos proxN={proxN} cursoN={cursoN} totalN={proxN + cursoN + archN} cargando={proxQ.isLoading || cursoQ.isLoading} />
+          </div>
+
+          <div className={"relative z-10 " + (itemsVisibles.length && !q.isLoading && !q.error ? "" : "panel")} data-testid="panel-lista-torneos">
+            {q.isLoading ? (
+              <Skel />
+            ) : q.error ? (
+              <ErrorBox error={q.error} what="los torneos" onRetry={() => q.refetch()} />
+            ) : itemsVisibles.length === 0 ? (
+              <Empty
+                code={"torneos · " + estado + (juegoActivo ? " · " + juegoActivo.slug : "")}
+                title={
+                  busqueda
+                    ? "Ningún torneo coincide con tu búsqueda"
+                    : juegoActivo
+                      ? `No hay torneos de ${juegoActivo.nombre} en esta categoría`
+                      : competir
+                        ? "No hay inscripciones abiertas"
+                        : "No hay torneos en esta categoría"
+                }
+                text={
+                  busqueda
+                    ? "Prueba con otro término o limpia el filtro de juego."
+                    : juegoActivo
+                      ? `Cuando la organización o la comunidad publiquen un torneo de ${juegoActivo.nombre}, aparecerá exclusivamente aquí.`
+                      : "Los torneos los publica la organización desde el panel interno. Vuelve más tarde o sigue los anuncios en Comunidad."
+                }
+                action={
+                  busqueda ? (
+                    <button type="button" className="btn btn-sm" onClick={() => setBusqueda("")}>
+                      Limpiar búsqueda
+                    </button>
+                  ) : juegoActivo ? (
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" className="btn btn-sm" onClick={() => handleJuegoChange("")} data-testid="button-ver-todos-juegos">
+                        Ver todos los juegos
+                      </button>
+                      <Link
+                        href={"/torneos/crear?juego=" + encodeURIComponent(juegoActivo.slug)}
+                        className="btn btn-sm btn-rojo"
+                      >
+                        Crear torneo de {juegoActivo.label}
+                      </Link>
+                    </div>
+                  ) : (
+                    <Link href="/comunidad" className="link-arrow">
+                      Ver comunidad <span aria-hidden>→</span>
+                    </Link>
+                  )
+                }
+              />
+            ) : embedded ? (
+              <>
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{paginados.map((t) => <TorneoCard key={t.slug} t={t} />)}</div>
+                <Pager pag={pag} total={itemsVisibles.length} por={POR_PAGINA} onPage={setPag} />
+              </>
+            ) : (
+              <>
+                <div className={estado === "archive" ? "tg-grid-3" : "tg-grid-2"}>
+                  {paginados.map((t, idx) => (
+                    <FigmaTorneoCard
+                      key={t.slug}
+                      t={t}
+                      destacadoFecha={estado !== "archive" && pag === 1 && idx === 0}
+                      compact={estado === "archive"}
+                    />
+                  ))}
+                </div>
+                <Pager pag={pag} total={itemsVisibles.length} por={POR_PAGINA} onPage={setPag} />
+              </>
+            )}
           </div>
         </div>
 
-        <ResumenTorneos proxN={proxN} cursoN={cursoN} totalN={proxN + cursoN + archN} cargando={proxQ.isLoading || cursoQ.isLoading} />
-
-        <div className={itemsVisibles.length && !q.isLoading && !q.error ? "" : "panel"} data-testid="panel-lista-torneos">
-          {q.isLoading ? (
-            <Skel />
-          ) : q.error ? (
-            <ErrorBox error={q.error} what="los torneos" onRetry={() => q.refetch()} />
-          ) : itemsVisibles.length === 0 ? (
-            <Empty
-              code={"torneos · " + estado + (juegoActivo ? " · " + juegoActivo.slug : "")}
-              title={
-                busqueda
-                  ? "Ningún torneo coincide con tu búsqueda"
-                  : juegoActivo
-                    ? `No hay torneos de ${juegoActivo.nombre} en esta categoría`
-                    : competir
-                      ? "No hay inscripciones abiertas"
-                      : "No hay torneos en esta categoría"
-              }
-              text={
-                busqueda
-                  ? "Prueba con otro término o limpia el filtro de juego."
-                  : juegoActivo
-                    ? `Cuando la organización o la comunidad publiquen un torneo de ${juegoActivo.nombre}, aparecerá exclusivamente aquí.`
-                    : "Los torneos los publica la organización desde el panel interno. Vuelve más tarde o sigue los anuncios en Comunidad."
-              }
-              action={
-                busqueda ? (
-                  <button type="button" className="btn btn-sm" onClick={() => setBusqueda("")}>
-                    Limpiar búsqueda
-                  </button>
-                ) : juegoActivo ? (
-                  <div className="flex flex-wrap gap-2">
-                    <button type="button" className="btn btn-sm" onClick={() => handleJuegoChange("")} data-testid="button-ver-todos-juegos">
-                      Ver todos los juegos
-                    </button>
-                    <Link
-                      href={"/torneos/crear?juego=" + encodeURIComponent(juegoActivo.slug)}
-                      className="btn btn-sm btn-rojo"
-                    >
-                      Crear torneo de {juegoActivo.label}
-                    </Link>
-                  </div>
-                ) : (
-                  <Link href="/comunidad" className="link-arrow">
-                    Ver comunidad <span aria-hidden>→</span>
-                  </Link>
-                )
-              }
-            />
-          ) : (
-            <>
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{paginados.map((t) => <TorneoCard key={t.slug} t={t} />)}</div>
-              <Pager pag={pag} total={itemsVisibles.length} por={POR_PAGINA} onPage={setPag} />
-            </>
-          )}
-        </div>
+        {/* Sección TORNEOS ANTERIORES (grid 3 cols · Figma 155:67) cuando estamos viendo próximos/en curso */}
+        {!embedded && estado !== "archive" && archItemsVisibles.length > 0 && (
+          <section className="tg-section" data-testid="torneos-anteriores">
+            <span className="tg-ghost-word" aria-hidden="true">ANTERIORES</span>
+            <div className="tg-section-head">
+              <h2 className="tg-section-h2">TORNEOS ANTERIORES</h2>
+              <button
+                type="button"
+                onClick={() => { setEstado("archive"); setPag(1); }}
+                className="tg-ver-todos"
+              >
+                VER HISTORIAL COMPLETO <span aria-hidden>→</span>
+              </button>
+            </div>
+            <div className="tg-grid-3">
+              {archItemsVisibles.map((t) => (
+                <FigmaTorneoCard key={"arch-" + t.slug} t={t} compact />
+              ))}
+            </div>
+          </section>
+        )}
 
         <div className="v5-pat-final mt-4" data-testid="torneos-organizar-cta" data-juego-arte={arteCta.tema.slug}>
           <img
@@ -675,74 +819,389 @@ export function UpsellPlan({ motivo }: { motivo: "inscripcion" | "ranked" | "cli
   );
 }
 
+const MAP_POOLS: Record<string, { nombre: string; bombs: string; nota: string }[]> = {
+  valorant: [
+    { nombre: "Bind", bombs: "2 Bombs", nota: "Teletransportadores directos sin zona central." },
+    { nombre: "Haven", bombs: "3 Bombs", nota: "Tres sitios de spike y rotaciones tácticas rápidas." },
+    { nombre: "Split", bombs: "2 Bombs", nota: "Control vertical por medio y cuerdas elevadas." },
+    { nombre: "Ascent", bombs: "2 Bombs", nota: "Puertas blindadas y disputas clave en el medio." },
+    { nombre: "Lotus", bombs: "3 Bombs", nota: "Puertas giratorias y tres puntos de control." },
+    { nombre: "Sunset", bombs: "2 Bombs", nota: "Duelos agresivos en el carril central." },
+    { nombre: "Abyss", bombs: "2 Bombs", nota: "Mapa sin bordes con saltos de alto riesgo." },
+  ],
+  cs2: [
+    { nombre: "Mirage", bombs: "2 Bombs", nota: "Clásico táctico con dominio vital del medio." },
+    { nombre: "Inferno", bombs: "2 Bombs", nota: "Control estrecho en Banana y ejecuciones rápidas." },
+    { nombre: "Dust II", bombs: "2 Bombs", nota: "Duelos largos de precisión y rotaciones directas." },
+    { nombre: "Ancient", bombs: "2 Bombs", nota: "Combates cerrados y utilidades en templo." },
+    { nombre: "Anubis", bombs: "2 Bombs", nota: "Múltiples accesos por canales hacia ambos sitios." },
+    { nombre: "Nuke", bombs: "2 Bombs", nota: "Dos niveles verticales y control de exterior." },
+    { nombre: "Train", bombs: "2 Bombs", nota: "Ángulos largos entre vagones y retakes tácticos." },
+  ],
+};
+
+function regionesDeTorneo(region?: string | null): { code: string; label: string }[] {
+  const raw = (region || "LATAM").trim();
+  const norm = raw.toUpperCase();
+  if (norm === "LATAM" || norm.includes("LATAM") || norm.includes("SUR")) {
+    return [
+      { code: "VE", label: "Venezuela" },
+      { code: "CO", label: "Colombia" },
+      { code: "MX", label: "México" },
+      { code: "BR", label: "Brasil" },
+    ];
+  }
+  return [
+    { code: norm.slice(0, 2) || "GL", label: raw },
+    { code: "LA", label: "LATAM" },
+  ];
+}
+
 export function TorneoDetalle() {
   const { slug } = useParams<{ slug: string }>();
   const q = useApi<{ data: Tournament }>("/api/tournaments/" + slug);
+  const brQ = useApi<{ equipos: any[]; bracket: Llave[] }>(
+    slug ? "/api/torneos/bracket?torneo=" + encodeURIComponent(slug) : null,
+  );
   const [tab, setTab] = useState("resumen");
+  const [verTodosMapas, setVerTodosMapas] = useState(false);
+
   if (q.isLoading) return <div className="wrap py-16"><Skel n={4} /></div>;
-  if (q.error) return <div className="wrap py-16">{q.error.status === 404 ? <Empty code="404 · torneo" title="Este torneo no existe o fue retirado" action={<Link href="/torneos" className="link-arrow">Volver a torneos →</Link>} /> : <ErrorBox error={q.error} what="el torneo" onRetry={() => q.refetch()} />}</div>;
+  if (q.error) {
+    return (
+      <div className="wrap py-16">
+        {q.error.status === 404 ? (
+          <Empty
+            code="404 · torneo"
+            title="Este torneo no existe o fue retirado"
+            action={<Link href="/torneos" className="link-arrow">Volver a torneos →</Link>}
+          />
+        ) : (
+          <ErrorBox error={q.error} what="el torneo" onRetry={() => q.refetch()} />
+        )}
+      </div>
+    );
+  }
+
   const t = q.data!.data;
-  const premio = t.prize ? dinero(t.prize.value, t.prize.currency) : null;
+  const premio = t.prize && t.prize.value > 0 ? dinero(t.prize.value, t.prize.currency) : null;
   const arteBanner = obtenerArteTorneo(t, "banner");
   const arteCard = obtenerArteTorneo(t, "card");
+  const todosEquipos = brQ.data?.equipos || [];
+  const equiposConfirmados = todosEquipos.filter((e) => e.status !== "pendiente" && e.status !== "rechazado");
+  const gameSlug = arteBanner.tema.slug;
+  const mapas = MAP_POOLS[gameSlug] || [];
+  const mapasVisibles = verTodosMapas ? mapas : mapas.slice(0, 4);
+  const regiones = regionesDeTorneo(t.region);
+  const plazasRestantes = t.max_teams ? Math.max(0, t.max_teams - equiposConfirmados.length) : null;
+
+  const irAInscripcion = () => {
+    setTab("resumen");
+    setTimeout(() => {
+      document.getElementById("td-inscripcion")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 40);
+  };
+
+  const formatoCards = [
+    {
+      k: "Juego",
+      v: t.game?.nombre || arteBanner.tema.nombre,
+      Icon: Gamepad2,
+    },
+    {
+      k: "Período de check-in",
+      v: t.starts_at ? "45 min antes de comenzar" : "Horario por anunciar",
+      Icon: CalendarClock,
+    },
+    {
+      k: "Tamaño de equipo",
+      v: t.formato || "5v5 + suplentes",
+      Icon: Users,
+    },
+    {
+      k: "Cuota de entrada",
+      v: t.fee > 0 ? dinero(t.fee, t.prize?.currency || "USD") : "Entrada gratuita",
+      Icon: Wallet,
+    },
+    {
+      k: "Premio",
+      v: premio || "Puntos de ranking y XP",
+      Icon: Trophy,
+    },
+    {
+      k: "Formato",
+      v: t.formato || "Eliminación simple",
+      Icon: GitBranch,
+    },
+  ];
+
   return (
-    <>
-      <header className="vt-detail-hero" data-juego-arte={arteBanner.tema.slug}>
-        <JuegoShaderFondo juego={arteBanner.tema.slug} opacity={0.55} />
+    <div className="td-page">
+      {/* 1. HERO FULL-BLEED DEL TORNEO (Figma 157:109 / Mobile 238:852) */}
+      <header className="td-hero" data-juego-arte={arteBanner.tema.slug}>
+        <JuegoShaderFondo juego={arteBanner.tema.slug} opacity={0.48} />
         <img
           src={pub(arteBanner.src)}
           alt=""
           aria-hidden="true"
-          className="vt-detail-bg"
+          className="td-hero-bg"
           style={{ objectPosition: arteBanner.objectPosition }}
         />
-        <div className="vt-detail-scrim" aria-hidden="true" />
-        <div className="wrap relative z-10 py-10 md:py-14 grid gap-8 md:grid-cols-[1fr_auto] items-end">
-          <div>
-            <Link href="/torneos" className="link-arrow mb-5">← Torneos</Link>
-            <div className="flex flex-wrap gap-1.5 mb-4"><GameTag g={t.game} />{t.major && <span className="tag tag-rojo">Major</span>}{t.region && <span className="tag">{t.region}</span>}{t.is_demo && <span className="tag tag-aviso">Demo</span>}</div>
-            <h1 className="d-1">{t.nombre}</h1>
-            {t.descripcion && <p className="lead mt-4">{t.descripcion}</p>}
-          </div>
-          {t.logo_url ? (
-            <img src={assetUrl(t.logo_url)!} alt="" width={120} height={120} className="chamfer" />
-          ) : (
-            <div className="vt-detail-card-art hidden md:block" style={{ borderColor: arteCard.tema.accentBorder }}>
+        <div className="td-hero-scrim" aria-hidden="true" />
+        <div className="td-hero-beams" aria-hidden="true" />
+
+        <div className="wrap td-hero-inner">
+          <Link href="/torneos" className="td-back-link">← Volver a torneos</Link>
+
+          <div className="td-hero-main">
+            <div className="td-hero-copy">
+              <div className="td-org-row">
+                <span className="td-org-logo">
+                  {t.logo_url ? (
+                    <img src={assetUrl(t.logo_url)!} alt="" width={36} height={36} />
+                  ) : (
+                    <img src={pub("img/mascota.webp")} alt="VANTS GAMES" width={36} height={36} />
+                  )}
+                </span>
+                <span className="td-org-label">Organizado por <strong>VANTS GAMES</strong></span>
+                <CheckCircle2 size={16} className="text-[#ff0d2e] shrink-0" aria-hidden />
+                <div className="flex flex-wrap gap-1.5">
+                  <GameTag g={t.game} />
+                  {t.major && <span className="tag tag-rojo">Major</span>}
+                  {t.is_demo && <span className="tag tag-aviso">Demo</span>}
+                </div>
+              </div>
+
+              <h1 className="td-hero-h1">{t.nombre}</h1>
+
+              <p className="td-hero-summary">
+                {(t.region || "LATAM").trim()} • {t.formato || "Eliminación simple"} •{" "}
+                {premio || (t.fee > 0 ? dinero(t.fee, t.prize?.currency || "USD") : "Entrada gratuita")}
+                {t.max_teams ? ` • ${t.max_teams} cupos` : ""}
+                {t.starts_at ? ` • ${fecha(t.starts_at, { day: "2-digit", month: "short" })} ${hora(t.starts_at)}` : ""}
+              </p>
+
+              <div className="td-hero-actions">
+                <button
+                  type="button"
+                  onClick={irAInscripcion}
+                  className="th-cta"
+                  data-testid="cta-participar-torneo"
+                >
+                  <Swords size={16} aria-hidden />
+                  {t.estado === "upcoming" ? "Participar en el torneo" : "Ver estado e inscripción"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab("bracket")}
+                  className="th-cta-secondary"
+                >
+                  Ver bracket
+                </button>
+              </div>
+            </div>
+
+            <div className="td-hero-art-card hidden lg:block">
               <img
                 src={pub(arteCard.src)}
                 alt={arteCard.alt}
                 style={{ objectPosition: arteCard.objectPosition }}
               />
             </div>
-          )}
-        </div>
-        <div className="wrap relative z-10 grid grid-cols-2 md:grid-cols-5 gap-px pb-0" style={{ background: "var(--linea-suave)" }}>
-          {[
-            ["Inicio", t.starts_at ? fecha(t.starts_at, { day: "2-digit", month: "short", year: "numeric" }) + " " + hora(t.starts_at) : "Por anunciar"],
-            ["Fin", t.ends_at ? fecha(t.ends_at, { day: "2-digit", month: "short", year: "numeric" }) : "—"],
-            ["Formato", t.formato || "—"],
-            ["Plazas", t.max_teams ? String(t.max_teams) + " equipos" : "—"],
-            ["Premio", premio || "—"],
-          ].map(([k, v]) => <div key={k} className="p-4" style={{ background: "rgba(17,17,20,0.9)" }}><div className="eyebrow mb-1">{k}</div><div className="num">{v}</div></div>)}
+          </div>
         </div>
       </header>
-      <div className="wrap mt-6">
+
+      {/* 2. PESTAÑAS (Resumen · Bracket · Partidos) */}
+      <div className="wrap td-tabs-wrap">
         <div className="tabs" role="tablist">
-          {[["resumen", "Resumen"], ["bracket", "Bracket"], ["partidos", "Partidos"]].map(([v, l]) => <button key={v} role="tab" className="tab" aria-selected={tab === v} onClick={() => setTab(v)} data-testid={"tab-torneo-" + v}>{l}</button>)}
+          {[["resumen", "Resumen"], ["bracket", "Bracket"], ["partidos", "Partidos"]].map(([v, l]) => (
+            <button
+              key={v}
+              role="tab"
+              className="tab"
+              aria-selected={tab === v}
+              onClick={() => setTab(v)}
+              data-testid={"tab-torneo-" + v}
+            >
+              {l}
+            </button>
+          ))}
         </div>
       </div>
+
+      {/* 3. RESUMEN (Figma 157:108 Desktop 2 cols / 238:851 Mobile) */}
       {tab === "resumen" && (
-        <div className="wrap py-8 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
-          <div className="grid gap-6 content-start">
-            <div><h2 className="d-3 mb-2">Inscripción</h2><p className="muted small">Cuota: {t.fee ? dinero(t.fee, "EUR") : "Sin coste"}. Cierre: {t.starts_at ? fecha(t.starts_at, { day: "2-digit", month: "long" }) : "por anunciar"}.</p></div>
-            <div><h2 className="d-3 mb-3">Equipos confirmados</h2><Participantes slug={t.slug} /></div>
+        <div className="wrap td-content-grid">
+          <div className="td-col-main">
+            {/* FORMATO (6 tarjetas 3×2 en desktop, carrusel horizontal en móvil) */}
+            <section className="td-sec" aria-labelledby="td-h-formato">
+              <h2 id="td-h-formato" className="td-sec-h2">Formato</h2>
+              <div className="td-format-grid">
+                {formatoCards.map(({ k, v, Icon }) => (
+                  <article key={k} className="td-format-card">
+                    <span className="td-format-ico" aria-hidden="true">
+                      <Icon size={20} />
+                    </span>
+                    <div className="td-format-label">{k}</div>
+                    <div className="td-format-val">{v}</div>
+                  </article>
+                ))}
+              </div>
+            </section>
+
+            {/* REGIONES (barra horizontal de regiones) */}
+            <section className="td-sec" aria-labelledby="td-h-regiones">
+              <h2 id="td-h-regiones" className="td-sec-h2">Regiones</h2>
+              <div className="td-regions-row">
+                {regiones.map((r) => (
+                  <div key={r.label} className="td-region-chip">
+                    <span className="td-region-badge" aria-hidden="true">
+                      <Globe size={16} />
+                    </span>
+                    <strong>{r.label}</strong>
+                  </div>
+                ))}
+                <Link href="/torneos" className="td-region-chip td-region-more">
+                  <strong>VER TODOS</strong>
+                </Link>
+              </div>
+            </section>
+
+            {/* INFORMACIÓN (Reglas + Premiación + Equipos confirmados) */}
+            <section className="td-sec" aria-labelledby="td-h-info">
+              <h2 id="td-h-info" className="td-sec-h2">Información</h2>
+              <div className="td-info-box">
+                <div className="td-info-block">
+                  <h3>Reglas · {t.game?.nombre || "Circuito VANTS"}</h3>
+                  <p>
+                    {t.descripcion ||
+                      "Torneo oficial del circuito VANTS GAMES. Todos los capitanes deben completar el check-in antes del inicio y jugar con el roster registrado en la plataforma. Los resultados y llaves se validan en el servidor."}
+                  </p>
+                </div>
+
+                <div className="td-info-block">
+                  <h3>Premiación · {t.game?.nombre || "Circuito VANTS"}</h3>
+                  <p>
+                    {premio
+                      ? `Bolsa oficial de ${premio} distribuida entre los finalistas del circuito. Cuota de entrada: ${t.fee > 0 ? dinero(t.fee, t.prize?.currency || "USD") : "Gratis"}.`
+                      : `Entrada ${t.fee > 0 ? dinero(t.fee, t.prize?.currency || "USD") : "gratuita"} · Suma puntos oficiales para el ranking de temporada y XP VANTS.`}
+                  </p>
+                </div>
+
+                <div className="td-info-block">
+                  <h3>Equipos confirmados</h3>
+                  <Participantes slug={t.slug} />
+                </div>
+              </div>
+            </section>
           </div>
-          <aside className="panel panel-pad chamfer content-start"><h2 className="d-3 mb-4">Inscribir equipo</h2><Inscripcion t={t} /></aside>
+
+          {/* COLUMNA DERECHA (Equipos · Inscripción · Mapas) */}
+          <aside className="td-col-side">
+            {/* Tarjeta EQUIPOS (Figma 160:306) */}
+            <section className="td-sec" aria-labelledby="td-h-equipos">
+              <h2 id="td-h-equipos" className="td-sec-h2">Equipos</h2>
+              <div className="td-teams-card">
+                <div className="td-teams-confirmed">
+                  <small>Confirmados</small>
+                  <strong className="num">
+                    {equiposConfirmados.length}{" "}
+                    {equiposConfirmados.length === 1 ? "equipo" : "equipos"}
+                  </strong>
+                </div>
+                <div className="td-teams-row">
+                  <span>Inscritos</span>
+                  <strong className="num">{todosEquipos.length} equipos</strong>
+                </div>
+                <div className="td-teams-row">
+                  <span>Cupos</span>
+                  <strong className="num">
+                    {plazasRestantes !== null
+                      ? `${plazasRestantes} disponibles`
+                      : t.max_teams
+                        ? `${t.max_teams} cupos`
+                        : "Abierto"}
+                  </strong>
+                </div>
+                <div className="td-teams-row td-teams-avatars-row">
+                  <span>Equipos inscritos</span>
+                  <div className="td-avatar-stack" aria-label="Equipos registrados">
+                    {equiposConfirmados.slice(0, 3).map((eq) => (
+                      <span key={eq.id} className="td-avatar-dot" title={eq.name}>
+                        {(eq.tag || eq.name || "VN").slice(0, 2).toUpperCase()}
+                      </span>
+                    ))}
+                    <span className="td-avatar-dot td-avatar-plus">
+                      {equiposConfirmados.length > 3 ? `+${equiposConfirmados.length - 3}` : "+"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Panel INSCRIBIR EQUIPO */}
+            <section id="td-inscripcion" className="td-sec" aria-labelledby="td-h-inscribir">
+              <h2 id="td-h-inscribir" className="td-sec-h2">Inscribir equipo</h2>
+              <div className="td-inscripcion-card">
+                <Inscripcion t={t} />
+              </div>
+            </section>
+
+            {/* MAPAS (Figma 161:110 — solo juegos con pool táctico de mapas) */}
+            {mapas.length > 0 && (
+              <section className="td-sec" aria-labelledby="td-h-mapas">
+                <h2 id="td-h-mapas" className="td-sec-h2">Mapas</h2>
+                <div className="td-veto-bar">
+                  <span className="inline-flex items-center gap-2">
+                    <MapPin size={15} className="text-[#ff0d2e]" aria-hidden />
+                    Veto de mapas
+                  </span>
+                  <strong className="td-veto-on">Activo</strong>
+                </div>
+
+                <div className="td-maps-list">
+                  {mapasVisibles.map((m) => (
+                    <article key={m.nombre} className="td-map-card">
+                      <img
+                        src={pub(arteCard.src)}
+                        alt=""
+                        aria-hidden="true"
+                        loading="lazy"
+                        className="td-map-bg"
+                        style={{ objectPosition: arteCard.objectPosition }}
+                      />
+                      <div className="td-map-scrim" aria-hidden="true" />
+                      <span className="td-map-watermark" aria-hidden="true">
+                        {arteBanner.tema.etiqueta}
+                      </span>
+                      <div className="td-map-body">
+                        <small>{m.bombs}</small>
+                        <strong>{m.nombre}</strong>
+                        <p>{m.nota}</p>
+                      </div>
+                      <span className="td-map-side-bar" aria-hidden="true" />
+                    </article>
+                  ))}
+                </div>
+
+                {mapas.length > 4 && (
+                  <button
+                    type="button"
+                    onClick={() => setVerTodosMapas((v) => !v)}
+                    className="td-maps-toggle"
+                  >
+                    {verTodosMapas ? "VER MENOS" : `VER TODOS (${mapas.length})`}
+                  </button>
+                )}
+              </section>
+            )}
+          </aside>
         </div>
       )}
       {tab === "bracket" && <div className="wrap py-8"><Bracket torneo={t.slug} /></div>}
       {tab === "partidos" && <TorneoPartidos slug={t.slug} juego={t.game?.slug} />}
-    </>
+    </div>
   );
 }
 
