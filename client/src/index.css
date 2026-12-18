@@ -1,4 +1,6 @@
 /* Fuentes autoalojadas (OFL 1.1, subconjunto latín): sin conexión a Google Fonts y precargables. */
+@font-face { font-family: "Oxanium"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/oxanium-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Oxanium"; font-style: normal; font-weight: 800; font-display: swap; src: url("/fonts/oxanium-latin-800-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 @font-face { font-family: "Saira Condensed"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/saira-condensed-latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 @font-face { font-family: "Saira Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/saira-condensed-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 @font-face { font-family: "Saira Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/saira-condensed-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
@@ -37,7 +39,7 @@
   --ok: #3ddc84;
   --aviso: #f5c044;
 
-  --f-display: "Saira Condensed", "Arial Narrow", sans-serif;
+  --f-display: "Oxanium", "Saira Condensed", "Arial Narrow", sans-serif;
   --f-body: "Inter", system-ui, sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, monospace;
 
@@ -3514,9 +3516,9 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 .vg-accent { color: #ff0d2e; }
 .vg-rel { position: relative; z-index: 2; }
 .vg-wrap {
-  max-width: 1180px;
+  max-width: 1142px;
   margin: 0 auto;
-  padding-inline: clamp(18px, 3vw, 32px);
+  padding-inline: clamp(20px, 3vw, 30px);
 }
 .vg-online-dot {
   width: 8px;
@@ -3533,12 +3535,13 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 46px;
-  padding: 0 24px;
-  font-family: var(--f-display);
-  font-size: 0.96rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
+  min-height: 50px;
+  padding: 12px 30px;
+  font-family: var(--f-body);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   text-decoration: none;
   border: 1px solid transparent;
@@ -3585,7 +3588,7 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 /* 1. Hero full-bleed oscuro con corte diagonal inferior derecho (Figma 62:415) */
 .vg-hero-stage {
   position: relative;
-  min-height: clamp(540px, 76vh, 700px);
+  min-height: clamp(600px, 80vh, 786px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -3668,19 +3671,22 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
   margin: 0;
   display: grid;
   font-family: var(--f-display);
-  font-size: clamp(2.8rem, 6.2vw, 5.15rem);
+  font-size: clamp(2.5rem, 5.55vw, 80px);
   font-weight: 800;
-  line-height: 0.92;
-  letter-spacing: -0.015em;
+  line-height: 1.09;
+  letter-spacing: 0;
   text-transform: uppercase;
   color: #ffffff;
   text-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
 }
 .vg-hero-subtitle {
   margin: 0;
-  max-width: 56ch;
-  font-size: 15px;
-  line-height: 1.6;
+  max-width: 54ch;
+  font-family: var(--f-body);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
   color: #c4c7d0;
 }
 .vg-hero-actions {
@@ -3690,6 +3696,11 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
   align-items: center;
   gap: 12px;
   margin-top: 6px;
+}
+.vg-hero-actions .vg-chamfer-primary {
+  font-size: 18px;
+  min-height: 54px;
+  padding: 12px 34px;
 }
 
 /* Tira horizontal de juegos al pie del hero */
@@ -3737,16 +3748,16 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 .vg-ghost-wrap { position: relative; overflow: hidden; }
 .vg-ghost-word {
   position: absolute;
-  top: clamp(10px, 2vw, 24px);
-  left: max(12px, calc((100% - 1180px) / 2 - 12px));
-  font-family: var(--f-display);
-  font-size: clamp(4.8rem, 13vw, 10.5rem);
-  font-weight: 800;
-  line-height: 0.84;
-  letter-spacing: 0.02em;
+  top: clamp(4px, 1.5vw, 18px);
+  left: max(12px, calc((100% - 1142px) / 2 - 12px));
+  font-family: var(--f-body);
+  font-size: clamp(6rem, 16.6vw, 240px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
   text-transform: uppercase;
   color: transparent;
-  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.055);
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.1);
   pointer-events: none;
   user-select: none;
   white-space: nowrap;
@@ -3763,32 +3774,33 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 .vg-h2-bar {
   margin: 0;
   font-family: var(--f-display);
-  font-size: clamp(1.9rem, 3.4vw, 2.75rem);
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-size: clamp(1.5rem, 2.8vw, 40px);
+  font-weight: 700;
+  letter-spacing: 0;
   text-transform: uppercase;
   color: #fff;
-  line-height: 1;
+  line-height: 1.35;
 }
 .vg-view-all {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-family: var(--f-display);
-  font-size: 0.92rem;
-  font-weight: 800;
-  letter-spacing: 0.09em;
+  font-family: var(--f-body);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: -0.03em;
   text-transform: uppercase;
   color: #3ddc84;
   transition: color 140ms ease, transform 140ms ease;
 }
 .vg-view-all:hover { color: #ff3350; transform: translateX(2px); }
 
-/* 2. Grid de 4 tarjetas verticales biseladas (Mejores Torneos) */
+/* 2. Grid de 4 tarjetas verticales biseladas (Figma 4×263px, gap 30px = 1142px) */
 .vg-cards-grid-4 {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 20px;
+  gap: 30px;
 }
 @media (max-width: 980px) {
   .vg-cards-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -3808,7 +3820,7 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 .vg-game-card-art,
 .vg-live-card-art {
   position: relative;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 263 / 343;
   overflow: hidden;
   background: #141419;
   border: 0;
@@ -3866,10 +3878,12 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
   min-width: 0;
 }
 .vg-game-card-foot strong {
-  font-size: 15px;
-  font-weight: 800;
+  font-family: var(--f-body);
+  font-size: 20px;
+  font-weight: 700;
   color: #f4f4f5;
-  line-height: 1.25;
+  line-height: 1.4;
+  letter-spacing: -0.035em;
 }
 .vg-game-card-meta {
   display: inline-flex;
@@ -3933,17 +3947,21 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 .vg-rank-h2 {
   margin: 0;
   font-family: var(--f-display);
-  font-size: clamp(2.15rem, 4.4vw, 3.5rem);
-  font-weight: 800;
-  line-height: 0.94;
+  font-size: clamp(2rem, 3.35vw, 48px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
   text-transform: uppercase;
   color: #ffffff;
 }
 .vg-rank-lead {
   margin: 0;
   max-width: 44ch;
-  font-size: 14.5px;
-  line-height: 1.55;
+  font-family: var(--f-body);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
   color: rgba(255, 255, 255, 0.88);
 }
 .vg-rank-actions {
@@ -3951,6 +3969,10 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 4px;
+}
+.vg-rank-actions .vg-chamfer-btn,
+.vg-squad-actions .vg-chamfer-btn {
+  min-height: 58px;
 }
 
 .vg-rank-visual {
@@ -4306,17 +4328,21 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 .vg-squad-h2 {
   margin: 0;
   font-family: var(--f-display);
-  font-size: clamp(2rem, 3.8vw, 3.1rem);
-  font-weight: 800;
-  line-height: 0.96;
+  font-size: clamp(2rem, 3.35vw, 48px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0;
   text-transform: uppercase;
   color: #ffffff;
 }
 .vg-squad-text {
   margin: 0;
   max-width: 44ch;
-  font-size: 14px;
-  line-height: 1.55;
+  font-family: var(--f-body);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
   color: rgba(255, 255, 255, 0.9);
 }
 .vg-squad-actions {
@@ -4328,9 +4354,10 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
 
 /* === Versión Móvil Fiel a Figma 238:532 (nodo 238:537 · 428px) === */
 @media (max-width: 768px) {
-  /* Hero móvil: alineado a la izquierda, 652px de presencia y tira horizontal deslizable */
+  /* Hero móvil: 428×570, H1 40px (109%), márgenes 30px (Figma 238:532) */
+  .vg-wrap { padding-inline: 30px; }
   .vg-hero-stage {
-    min-height: 580px;
+    min-height: 570px;
   }
   .vg-hero-bg {
     background-position: 62% 20%;
@@ -4341,19 +4368,21 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
     align-items: flex-start;
     text-align: left;
     margin: 0;
-    padding: 40px 22px 28px;
+    padding: 40px 30px 28px;
     gap: 15px;
   }
   .vg-hero-badge-row {
     justify-content: flex-start;
-    font-size: 11.5px;
+    font-size: 12px;
   }
   .vg-hero-display {
-    font-size: clamp(2.65rem, 11vw, 3.4rem);
-    line-height: 0.92;
+    font-size: 40px;
+    line-height: 1.09;
+    letter-spacing: 0;
   }
   .vg-hero-subtitle {
-    font-size: 13.5px;
+    font-size: 16px;
+    line-height: 1.5;
     max-width: 38ch;
   }
   .vg-hero-actions {
@@ -4382,12 +4411,13 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
     font-size: 0.92rem;
   }
 
-  /* Secciones Mejores Torneos y Torneos en Vivo: cabecera izquierda + carrusel horizontal con peek (Figma 238:599-608 & 238:684-739) */
+  /* Secciones Mejores Torneos y Torneos en Vivo: H2 24px, watermark 128px, tarjetas 262×343 (Figma 238:599-739) */
   .vg-sec { padding: 48px 0; }
   .vg-ghost-word {
     left: -12px;
     top: 10px;
-    font-size: clamp(4.2rem, 22vw, 6.2rem);
+    font-size: 128px;
+    letter-spacing: 0;
   }
   .vg-section-bar {
     flex-direction: column;
@@ -4395,21 +4425,21 @@ a.a5-marca-slot:hover { color: #fff; border-color: rgba(255,31,61,0.45); }
     gap: 8px;
     margin-bottom: 20px;
   }
-  .vg-h2-bar { font-size: 2rem; }
+  .vg-h2-bar { font-size: 24px; line-height: 1.4; }
   .vg-cards-grid-4 {
     display: grid;
     grid-template-columns: none;
     grid-auto-flow: column;
-    grid-auto-columns: 256px;
-    gap: 16px;
+    grid-auto-columns: 262px;
+    gap: 24px;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
-    scroll-padding-inline: 20px;
+    scroll-padding-inline: 30px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
-    margin-inline: calc(clamp(18px, 3vw, 32px) * -1);
-    padding-inline: clamp(18px, 3vw, 32px);
+    margin-inline: -30px;
+    padding-inline: 30px;
     padding-bottom: 6px;
   }
   .vg-cards-grid-4::-webkit-scrollbar { display: none; }
