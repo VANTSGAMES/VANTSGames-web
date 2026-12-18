@@ -293,7 +293,7 @@ function PortadaInvitado() {
         <div
           className="vg-hero-bg"
           aria-hidden="true"
-          style={{ backgroundImage: `url(${pub("img/juegos/valorant/neon.webp")})` }}
+          style={{ backgroundImage: `url(${pub("img/hero-figma-yoru.png")})` }}
         />
         <div className="vg-hero-scrim" aria-hidden="true" />
         <div className="vg-hero-beams" aria-hidden="true" />
